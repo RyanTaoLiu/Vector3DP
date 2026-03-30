@@ -354,15 +354,20 @@ class threeAxisSlicer(AlgorithmBase):
                 if key in container:
                     del container[key]
 
+    def _validate_tetrahedral_mesh(self, mesh):
+        if not isinstance(mesh, pv.UnstructuredGrid):
+            raise TypeError("3-Axis Scalar Field expects a tetrahedral UnstructuredGrid.")
+
+        celltypes = np.asarray(mesh.celltypes)
+        if celltypes.size == 0 or np.any(celltypes != pv.CellType.TETRA):
+            raise ValueError("3-Axis Scalar Field only supports tetrahedral meshes.")
+
     def run(self, params: Parameters, **kwargs):
         source_mesh = kwargs['mesh'].pv_mesh
         field_name = kwargs['field_name']
         mesh = source_mesh.copy(deep=True)
 
-        if not isinstance(mesh, pv.UnstructuredGrid):
-            raise TypeError("3-Axis Scalar Field expects a tetrahedral UnstructuredGrid.")
-        if pv.CellType.TETRA not in mesh.cells_dict:
-            raise ValueError("3-Axis Scalar Field only supports tetrahedral meshes.")
+        self._validate_tetrahedral_mesh(mesh)
 
         stress_vectors = self._prepare_point_stress_field(mesh, field_name)
         stress_direction, stress_weight, clip_value = self._compute_stress_direction_and_weight(
@@ -385,14 +390,9 @@ class threeAxisSlicer(AlgorithmBase):
                 self._validate_and_clamp_specified_direction(params, nozzle_angle_rad)
             )
             reconstruction_direction = np.tile(used_specified_direction[None, :], (n_points, 1))
-            scalar_field, cell_gradient, reconstructed_direction = self._reconstruct_scalar_from_direction(
+            scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
                 mesh,
                 reconstruction_direction,
-            )
-            final_direction = self._clamp_to_nozzle_cone(
-                reconstructed_direction,
-                nozzle_angle_rad,
-                fallback_vectors=reconstruction_direction,
             )
             final_target_direction = reconstruction_direction.copy()
         else:
@@ -431,14 +431,9 @@ class threeAxisSlicer(AlgorithmBase):
                 )
 
             reconstruction_direction = current_direction
-            scalar_field, cell_gradient, reconstructed_direction = self._reconstruct_scalar_from_direction(
+            scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
                 mesh,
                 reconstruction_direction,
-            )
-            final_direction = self._clamp_to_nozzle_cone(
-                reconstructed_direction,
-                nozzle_angle_rad,
-                fallback_vectors=reconstruction_direction,
             )
             final_target_direction = self._compute_target_direction(
                 final_direction,

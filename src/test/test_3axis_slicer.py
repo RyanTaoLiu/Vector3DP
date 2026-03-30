@@ -40,6 +40,63 @@ def _build_tetra_mesh_with_principal_stress() -> pv.UnstructuredGrid:
     return mesh
 
 
+def _build_two_tetra_mesh_with_principal_stress() -> pv.UnstructuredGrid:
+    points = np.asarray(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [1.0, 1.0, 0.3],
+        ],
+        dtype=float,
+    )
+    cells = np.asarray(
+        [
+            4, 0, 1, 2, 3,
+            4, 1, 2, 3, 4,
+        ],
+        dtype=np.int64,
+    )
+    celltypes = np.asarray([pv.CellType.TETRA, pv.CellType.TETRA], dtype=np.uint8)
+    mesh = pv.UnstructuredGrid(cells, celltypes, points)
+    mesh.point_data["principal_stress"] = np.asarray(
+        [
+            [1.0, 0.0, 0.0],
+            [0.8, 0.2, 0.0],
+            [0.2, 0.9, 0.0],
+            [0.0, 0.2, 0.98],
+            [0.6, 0.4, 0.3],
+        ],
+        dtype=float,
+    )
+    return mesh
+
+
+def _build_mixed_cell_mesh_with_principal_stress() -> pv.UnstructuredGrid:
+    points = np.asarray(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [1.0, 1.0, 0.0],
+        ],
+        dtype=float,
+    )
+    cells = np.asarray(
+        [
+            4, 0, 1, 2, 3,
+            3, 1, 2, 4,
+        ],
+        dtype=np.int64,
+    )
+    celltypes = np.asarray([pv.CellType.TETRA, pv.CellType.TRIANGLE], dtype=np.uint8)
+    mesh = pv.UnstructuredGrid(cells, celltypes, points)
+    mesh.point_data["principal_stress"] = np.tile(np.asarray([[1.0, 0.0, 0.0]], dtype=float), (points.shape[0], 1))
+    return mesh
+
+
 def _make_params(**overrides):
     base = dict(
         nozzleApexAngleDeg=30.0,
@@ -144,7 +201,7 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         )
         self.assertEqual(output_mesh.field_data["specified_direction_clamped"].reshape(-1)[0], 0)
 
-    def test_specified_mode_exports_validated_final_direction_after_reconstruction_clamp(self):
+    def test_specified_mode_raises_when_reconstruction_remains_outside_nozzle_cone(self):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
@@ -168,37 +225,8 @@ class ThreeAxisSlicerTests(unittest.TestCase):
 
         algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
 
-        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
-        exported_direction = output_mesh.point_data["gradient_point"]
-        expected_final_direction = np.tile(
-            np.asarray([[math.sin(math.radians(30.0)), 0.0, math.cos(math.radians(30.0))]], dtype=float),
-            (mesh.n_points, 1),
-        )
-
-        np.testing.assert_allclose(exported_direction, expected_final_direction, atol=1e-6)
-        np.testing.assert_allclose(
-            output_mesh.point_data["nozzle_tilt_deg"],
-            np.degrees(np.arccos(np.clip(exported_direction[:, 2], -1.0, 1.0))),
-            atol=1e-6,
-        )
-        np.testing.assert_allclose(
-            output_mesh.point_data["orthogonality_error_deg"],
-            np.degrees(
-                np.arcsin(
-                    np.clip(
-                        np.abs(
-                            np.sum(
-                                exported_direction * output_mesh.point_data["stress_direction"],
-                                axis=1,
-                            )
-                        ),
-                        0.0,
-                        1.0,
-                    )
-                )
-            ),
-            atol=1e-6,
-        )
+        with self.assertRaisesRegex(ValueError, "violates nozzleApexAngleDeg"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
     def test_zero_specified_direction_raises_value_error(self):
         algorithm = threeAxisSlicer()
@@ -214,9 +242,18 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "zero"):
             algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
-    def test_auto_mode_keeps_gradient_within_nozzle_cone(self):
+    def test_mixed_cell_unstructured_grid_is_rejected(self):
         algorithm = threeAxisSlicer()
-        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh = _build_mixed_cell_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(directionMode="Auto")
+
+        with self.assertRaisesRegex(ValueError, "only supports tetrahedral meshes"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+    def test_auto_mode_keeps_gradient_within_nozzle_cone_on_multi_tetra_mesh(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_two_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
         params = _make_params(
             directionMode="Auto",
@@ -230,10 +267,14 @@ class ThreeAxisSlicerTests(unittest.TestCase):
 
         self.assertIn("slicer_value", output_mesh.point_data)
         self.assertIn("target_direction", output_mesh.point_data)
+        self.assertIn("gradient_point", output_mesh.point_data)
         self.assertIn("orthogonality_error_deg", output_mesh.point_data)
         self.assertIn("nozzle_tilt_deg", output_mesh.point_data)
+        self.assertIn("gradient", output_mesh.cell_data)
         self.assertEqual(output_mesh.field_data["direction_mode"].reshape(-1)[0], "Auto")
         self.assertGreaterEqual(output_mesh.point_data["gradient_point"][:, 2].min(), math.cos(math.radians(35.0)) - 1e-6)
+        self.assertEqual(output_mesh.point_data["gradient_point"].shape, (mesh.n_points, 3))
+        self.assertEqual(output_mesh.cell_data["gradient"].shape, (mesh.n_cells, 3))
         np.testing.assert_allclose(
             output_mesh.point_data["nozzle_tilt_deg"],
             np.degrees(np.arccos(np.clip(output_mesh.point_data["gradient_point"][:, 2], -1.0, 1.0))),
