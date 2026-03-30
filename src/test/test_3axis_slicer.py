@@ -84,15 +84,16 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         )
 
         output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+        used_direction = output_mesh.field_data["specified_nozzle_direction_used"].reshape(-1, 3)
 
         np.testing.assert_allclose(
             output_mesh.point_data["target_direction"],
-            np.tile(np.asarray([1.0, 0.0, 0.0], dtype=float), (mesh.n_points, 1)),
+            np.tile(used_direction[0], (mesh.n_points, 1)),
             atol=1e-8,
         )
         np.testing.assert_allclose(
-            output_mesh.field_data["specified_nozzle_direction_used"].reshape(-1, 3),
-            np.asarray([[1.0, 0.0, 0.0]], dtype=float),
+            used_direction,
+            np.asarray([[math.sin(math.radians(89.0)), 0.0, math.cos(math.radians(89.0))]], dtype=float),
             atol=1e-8,
         )
         self.assertEqual(output_mesh.field_data["direction_mode"].reshape(-1)[0], "Specified")
