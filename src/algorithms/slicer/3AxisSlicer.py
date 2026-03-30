@@ -452,7 +452,7 @@ class threeAxisSlicer(AlgorithmBase):
 
         self._validate_final_direction_field(final_direction, nozzle_angle_rad)
 
-        cell_reference = np.mean(reconstruction_direction[mesh.cells.reshape(-1, 5)[:, 1:]], axis=1)
+        cell_reference = np.mean(final_direction[mesh.cells.reshape(-1, 5)[:, 1:]], axis=1)
         flip_cell = np.sum(cell_gradient * cell_reference, axis=1) < 0.0
         cell_gradient[flip_cell] *= -1.0
         cell_gradient = self._normalize_vectors(
@@ -460,16 +460,16 @@ class threeAxisSlicer(AlgorithmBase):
             fallback=np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_cells, 1)),
         )
 
-        stress_alignment = np.sum(reconstruction_direction * stress_direction, axis=1)
+        stress_alignment = np.sum(final_direction * stress_direction, axis=1)
         stress_alignment = np.clip(np.abs(stress_alignment), 0.0, 1.0)
         orthogonality_error_deg = np.degrees(np.arcsin(stress_alignment))
-        nozzle_tilt_deg = np.degrees(np.arccos(np.clip(reconstruction_direction[:, 2], -1.0, 1.0)))
+        nozzle_tilt_deg = np.degrees(np.arccos(np.clip(final_direction[:, 2], -1.0, 1.0)))
 
         mesh.point_data['slicer_value'] = scalar_field
         mesh.point_data['stress_direction'] = stress_direction
         mesh.point_data['stress_weight'] = stress_weight
         mesh.point_data['target_direction'] = final_target_direction
-        mesh.point_data['gradient_point'] = reconstruction_direction
+        mesh.point_data['gradient_point'] = final_direction
         mesh.point_data['orthogonality_error_deg'] = orthogonality_error_deg
         mesh.point_data['nozzle_tilt_deg'] = nozzle_tilt_deg
         mesh.cell_data['gradient'] = cell_gradient
