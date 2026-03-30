@@ -40,6 +40,19 @@ def _build_tetra_mesh_with_principal_stress() -> pv.UnstructuredGrid:
     return mesh
 
 
+def _make_params(**overrides):
+    base = dict(
+        nozzleApexAngleDeg=30.0,
+        maxStressClipPercent=30.0,
+        iterationCount=3,
+        iterationStepAngleDeg=5.0,
+        smoothingWeight=0.15,
+        minActiveStressWeight=0.05,
+    )
+    base.update(overrides)
+    return threeAxisSlicer.Parameters(**base)
+
+
 class ThreeAxisSlicerTests(unittest.TestCase):
     def test_parameters_only_expose_direction_mode_and_nozzle_controls(self):
         self.assertEqual(
@@ -62,17 +75,12 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
-        params = threeAxisSlicer.Parameters(
+        params = _make_params(
             directionMode="Specified",
             nozzleDirectionX=1.0,
             nozzleDirectionY=0.0,
             nozzleDirectionZ=0.0,
             nozzleApexAngleDeg=89.0,
-            maxStressClipPercent=30.0,
-            iterationCount=3,
-            iterationStepAngleDeg=5.0,
-            smoothingWeight=0.15,
-            minActiveStressWeight=0.05,
         )
 
         output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
@@ -80,10 +88,12 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         np.testing.assert_allclose(
             output_mesh.point_data["target_direction"],
             np.tile(np.asarray([1.0, 0.0, 0.0], dtype=float), (mesh.n_points, 1)),
+            atol=1e-8,
         )
         np.testing.assert_allclose(
-            output_mesh.point_data["specified_nozzle_direction_used"],
-            np.asarray([1.0, 0.0, 0.0], dtype=float),
+            output_mesh.field_data["specified_nozzle_direction_used"].reshape(-1, 3),
+            np.asarray([[1.0, 0.0, 0.0]], dtype=float),
+            atol=1e-8,
         )
         self.assertEqual(output_mesh.field_data["direction_mode"].reshape(-1)[0], "Specified")
 
@@ -91,22 +101,17 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
-        params = threeAxisSlicer.Parameters(
+        params = _make_params(
             directionMode="Specified",
             nozzleDirectionX=1.0,
             nozzleDirectionY=0.0,
             nozzleDirectionZ=0.0,
             nozzleApexAngleDeg=30.0,
-            maxStressClipPercent=30.0,
-            iterationCount=3,
-            iterationStepAngleDeg=5.0,
-            smoothingWeight=0.15,
-            minActiveStressWeight=0.05,
         )
 
         output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
-        used_direction = output_mesh.point_data["specified_nozzle_direction_used"]
+        used_direction = output_mesh.field_data["specified_nozzle_direction_used"].reshape(-1, 3)[0]
         self.assertGreaterEqual(used_direction[2], math.cos(math.radians(30.0)) - 1e-6)
         self.assertEqual(output_mesh.field_data["specified_direction_clamped"].reshape(-1)[0], 1)
 
@@ -114,17 +119,11 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
-        params = threeAxisSlicer.Parameters(
+        params = _make_params(
             directionMode="Specified",
             nozzleDirectionX=0.0,
             nozzleDirectionY=0.0,
             nozzleDirectionZ=0.0,
-            nozzleApexAngleDeg=30.0,
-            maxStressClipPercent=30.0,
-            iterationCount=3,
-            iterationStepAngleDeg=5.0,
-            smoothingWeight=0.15,
-            minActiveStressWeight=0.05,
         )
 
         with self.assertRaisesRegex(ValueError, "zero"):
@@ -134,17 +133,12 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
-        params = threeAxisSlicer.Parameters(
+        params = _make_params(
             directionMode="Auto",
             nozzleDirectionX=1.0,
             nozzleDirectionY=0.0,
             nozzleDirectionZ=0.0,
             nozzleApexAngleDeg=35.0,
-            maxStressClipPercent=30.0,
-            iterationCount=3,
-            iterationStepAngleDeg=5.0,
-            smoothingWeight=0.15,
-            minActiveStressWeight=0.05,
         )
 
         output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
