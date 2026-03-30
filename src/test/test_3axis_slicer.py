@@ -328,6 +328,16 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "zero"):
             algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
+    def test_non_finite_stress_vectors_raise_value_error(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh.point_data["principal_stress"][0] = np.asarray([np.nan, 0.0, 0.0], dtype=float)
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(directionMode="Auto")
+
+        with self.assertRaisesRegex(ValueError, "finite values"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
     def test_mixed_cell_unstructured_grid_is_rejected(self):
         algorithm = threeAxisSlicer()
         mesh = _build_mixed_cell_mesh_with_principal_stress()

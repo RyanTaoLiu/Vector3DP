@@ -136,6 +136,8 @@ class threeAxisSlicer(AlgorithmBase):
             raise ValueError(
                 f"Converted stress field has {vectors.shape[0]} entries, expected {mesh.n_points} point vectors."
             )
+        if not np.all(np.isfinite(vectors)):
+            raise ValueError("Selected stress field must contain only finite values.")
         return vectors
 
     def _compute_stress_direction_and_weight(self, stress_vectors, clip_percent: float):
