@@ -180,6 +180,33 @@ class ThreeAxisSlicerTests(unittest.TestCase):
             atol=1e-6,
         )
 
+    def test_specified_mode_negative_z_clamp_preserves_azimuth(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=1.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=-1.0,
+            nozzleApexAngleDeg=30.0,
+        )
+
+        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+        used_direction = output_mesh.field_data["specified_nozzle_direction_used"].reshape(-1, 3)
+
+        np.testing.assert_allclose(
+            output_mesh.field_data["specified_nozzle_direction_original"].reshape(-1, 3),
+            np.asarray([[1.0, 0.0, -1.0]], dtype=float),
+            atol=1e-8,
+        )
+        np.testing.assert_allclose(
+            used_direction,
+            np.asarray([[math.sin(math.radians(30.0)), 0.0, math.cos(math.radians(30.0))]], dtype=float),
+            atol=1e-8,
+        )
+        self.assertEqual(output_mesh.field_data["specified_direction_clamped"].reshape(-1)[0], 1)
+
     def test_specified_mode_inside_cone_keeps_direction_without_clamping(self):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()

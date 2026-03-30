@@ -236,11 +236,24 @@ class threeAxisSlicer(AlgorithmBase):
             raise ValueError("Specified nozzle direction cannot be the zero vector.")
 
         normalized_direction = original_direction / direction_norm
-        clamped_direction = self._clamp_to_nozzle_cone(
-            normalized_direction[None, :],
-            nozzle_angle_rad,
-            fallback_vectors=np.array([[0.0, 0.0, 1.0]], dtype=float),
-        )[0]
+        cos_alpha = float(np.cos(nozzle_angle_rad))
+        sin_alpha = float(np.sin(nozzle_angle_rad))
+        clamped_direction = normalized_direction.copy()
+
+        if clamped_direction[2] < cos_alpha:
+            horizontal = clamped_direction[:2]
+            horizontal_norm = float(np.linalg.norm(horizontal))
+            if horizontal_norm > 1e-12:
+                horizontal_dir = horizontal / horizontal_norm
+            else:
+                horizontal_dir = np.array([1.0, 0.0], dtype=float)
+
+            clamped_direction = np.array(
+                [sin_alpha * horizontal_dir[0], sin_alpha * horizontal_dir[1], cos_alpha],
+                dtype=float,
+            )
+
+        clamped_direction = clamped_direction / float(np.linalg.norm(clamped_direction))
         clamped = not np.allclose(clamped_direction, normalized_direction, atol=1e-8, rtol=1e-8)
         return original_direction, clamped_direction, clamped
 
