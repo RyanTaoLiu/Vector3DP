@@ -109,6 +109,15 @@ class threeAxisSlicer(AlgorithmBase):
         normalized[~valid] = fallback[~valid]
         return normalized
 
+    def _validate_non_degenerate_vectors(self, vectors, field_name: str, tolerance: float = 1e-12):
+        vectors = np.asarray(vectors, dtype=float)
+        if not np.all(np.isfinite(vectors)):
+            raise ValueError(f"{field_name} contains non-finite values.")
+
+        norms = np.linalg.norm(vectors, axis=1)
+        if np.any(norms <= tolerance):
+            raise ValueError(f"{field_name} contains degenerate zero or near-zero vectors.")
+
     def _prepare_point_stress_field(self, mesh, field_name: str):
         if field_name in mesh.point_data:
             vectors = np.asarray(mesh.point_data[field_name], dtype=float)
@@ -261,6 +270,8 @@ class threeAxisSlicer(AlgorithmBase):
         direction_field = np.asarray(direction_field, dtype=float)
         if not np.all(np.isfinite(direction_field)):
             raise ValueError("Final reconstructed direction field contains non-finite values.")
+        if np.any(np.linalg.norm(direction_field, axis=1) <= 1e-12):
+            raise ValueError("Final reconstructed direction field contains degenerate zero or near-zero vectors.")
 
         cos_alpha = float(np.cos(nozzle_angle_rad))
         if np.any(direction_field[:, 2] < (cos_alpha - tolerance)):
@@ -334,6 +345,7 @@ class threeAxisSlicer(AlgorithmBase):
         work_mesh.cell_data['_iter_cell_vector'] = cell_vectors
         point_mesh = work_mesh.cell_data_to_point_data()
         point_vectors = np.asarray(point_mesh.point_data['_iter_cell_vector'], dtype=float)
+        self._validate_non_degenerate_vectors(point_vectors, "Realized reconstructed direction field")
         point_vectors = self._normalize_vectors(point_vectors, fallback=reference_vectors)
 
         flip_mask = np.sum(point_vectors * reference_vectors, axis=1) < 0.0
@@ -472,6 +484,7 @@ class threeAxisSlicer(AlgorithmBase):
         cell_reference = np.mean(final_direction[mesh.cells.reshape(-1, 5)[:, 1:]], axis=1)
         flip_cell = np.sum(cell_gradient * cell_reference, axis=1) < 0.0
         cell_gradient[flip_cell] *= -1.0
+        self._validate_non_degenerate_vectors(cell_gradient, "Exported cell gradient field")
         cell_gradient = self._normalize_vectors(
             cell_gradient,
             fallback=np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_cells, 1)),

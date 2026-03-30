@@ -287,6 +287,33 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cell gradient.*violates nozzleApexAngleDeg"):
             algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
+    def test_specified_mode_raises_when_reconstructed_gradients_are_degenerate(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+            nozzleApexAngleDeg=30.0,
+        )
+
+        forced_point_direction = np.zeros((mesh.n_points, 3), dtype=float)
+        forced_cell_gradient = np.zeros((mesh.n_cells, 3), dtype=float)
+
+        def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                forced_cell_gradient.copy(),
+                forced_point_direction.copy(),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        with self.assertRaisesRegex(ValueError, "degenerate"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
     def test_zero_specified_direction_raises_value_error(self):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
