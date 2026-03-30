@@ -226,6 +226,11 @@ class ThreeAxisSlicerTests(unittest.TestCase):
             np.asarray([[0.0, 0.0, 1.0]], dtype=float),
             atol=1e-8,
         )
+        np.testing.assert_allclose(
+            output_mesh.point_data["gradient_point"],
+            np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_points, 1)),
+            atol=1e-6,
+        )
         self.assertEqual(output_mesh.field_data["specified_direction_clamped"].reshape(-1)[0], 0)
 
     def test_specified_mode_raises_when_reconstruction_remains_outside_nozzle_cone(self):
@@ -253,6 +258,33 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
 
         with self.assertRaisesRegex(ValueError, "violates nozzleApexAngleDeg"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+    def test_specified_mode_raises_when_exported_cell_gradient_violates_nozzle_cone(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+            nozzleApexAngleDeg=30.0,
+        )
+
+        forced_point_direction = np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_points, 1))
+        forced_cell_gradient = np.tile(np.asarray([[1.0, 0.0, 0.0]], dtype=float), (mesh.n_cells, 1))
+
+        def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                forced_cell_gradient.copy(),
+                forced_point_direction.copy(),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        with self.assertRaisesRegex(ValueError, "cell gradient.*violates nozzleApexAngleDeg"):
             algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
     def test_zero_specified_direction_raises_value_error(self):
@@ -300,6 +332,7 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         self.assertIn("gradient", output_mesh.cell_data)
         self.assertEqual(output_mesh.field_data["direction_mode"].reshape(-1)[0], "Auto")
         self.assertGreaterEqual(output_mesh.point_data["gradient_point"][:, 2].min(), math.cos(math.radians(35.0)) - 1e-6)
+        self.assertGreaterEqual(output_mesh.cell_data["gradient"][:, 2].min(), math.cos(math.radians(35.0)) - 1e-6)
         self.assertEqual(output_mesh.point_data["gradient_point"].shape, (mesh.n_points, 3))
         self.assertEqual(output_mesh.cell_data["gradient"].shape, (mesh.n_cells, 3))
         np.testing.assert_allclose(

@@ -266,6 +266,15 @@ class threeAxisSlicer(AlgorithmBase):
         if np.any(direction_field[:, 2] < (cos_alpha - tolerance)):
             raise ValueError("Final reconstructed direction field violates nozzleApexAngleDeg.")
 
+    def _validate_exported_cell_gradient_field(self, cell_gradient, nozzle_angle_rad: float, tolerance: float = 1e-6):
+        cell_gradient = np.asarray(cell_gradient, dtype=float)
+        if not np.all(np.isfinite(cell_gradient)):
+            raise ValueError("Exported cell gradient field contains non-finite values.")
+
+        cos_alpha = float(np.cos(nozzle_angle_rad))
+        if np.any(cell_gradient[:, 2] < (cos_alpha - tolerance)):
+            raise ValueError("Exported cell gradient field violates nozzleApexAngleDeg.")
+
     def _compute_target_direction(self, current_direction, stress_direction, stress_weight, nozzle_angle_rad):
         vertical = np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (current_direction.shape[0], 1))
         orthogonal_direction = self._project_current_to_stress_orthogonal(current_direction, stress_direction)
@@ -467,6 +476,7 @@ class threeAxisSlicer(AlgorithmBase):
             cell_gradient,
             fallback=np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_cells, 1)),
         )
+        self._validate_exported_cell_gradient_field(cell_gradient, nozzle_angle_rad)
 
         stress_alignment = np.sum(final_direction * stress_direction, axis=1)
         stress_alignment = np.clip(np.abs(stress_alignment), 0.0, 1.0)
