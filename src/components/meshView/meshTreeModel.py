@@ -3,15 +3,16 @@ from PyQt5.QtGui import QBrush, QColor
 import pyvista as pv
 import qtawesome as qta
 from components.meshView.meshItem import MeshItem
-from utils.meshType import meshType
+from utils.meshType import coerce_mesh_type, meshType, mesh_type_name
 
 class MeshTreeModel(QAbstractItemModel):
     mesh_visibility_changed = pyqtSignal(str, bool)
     mesh_display_mode_changed = pyqtSignal(str, str)
+    mesh_geometry_changed = pyqtSignal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.root_item = MeshItem(None, "root", mesh_type='FOLDER')
+        self.root_item = MeshItem(None, "root", mesh_type=meshType.FOLDER)
         self._pending_removed_actors = []
         ###
         self.MESH_TYPE_ICONS = {
@@ -31,7 +32,7 @@ class MeshTreeModel(QAbstractItemModel):
         return parent_item.child_count()
 
     def columnCount(self, parent=QModelIndex()):
-        return 4  # 0: name, 1: visible, 2: display mode, 3: scalar field
+        return 4  # 0: name, 1: visible, 2: display mode, 3: active field
 
     def data(self, index, role=Qt.DisplayRole):
         if not index.isValid():
@@ -49,7 +50,7 @@ class MeshTreeModel(QAbstractItemModel):
             return ""
         elif role == Qt.DecorationRole:
             if col == 0:
-                return self.MESH_TYPE_ICONS.get(item.mesh_type, None)
+                return self.MESH_TYPE_ICONS.get(mesh_type_name(item.mesh_type), None)
         return QVariant()
 
 
@@ -181,7 +182,7 @@ class MeshTreeModel(QAbstractItemModel):
                     break
 
         self.beginInsertRows(parent_index, parent_item.child_count(), parent_item.child_count())
-        mesh_item = MeshItem(pv_mesh, mesh_name, mesh_type, parent_item)
+        mesh_item = MeshItem(pv_mesh, mesh_name, coerce_mesh_type(mesh_type), parent_item)
         parent_item.add_child(mesh_item)
         self.endInsertRows()
 
@@ -193,6 +194,8 @@ class MeshTreeModel(QAbstractItemModel):
                 return  # Or raise an error
             if mesh_item.pv_actor:
                 self._pending_removed_actors.append(mesh_item.pv_actor)
+            if getattr(mesh_item, "pv_vector_actor", None):
+                self._pending_removed_actors.append(mesh_item.pv_vector_actor)
                 
             parent_index = self.parent(mesh_index)
             self.beginRemoveRows(parent_index, mesh_index.row(), mesh_index.row())
@@ -234,6 +237,9 @@ class MeshTreeModel(QAbstractItemModel):
             folder_item.parent.children.pop(folder_index.row())
             self.endRemoveRows()
 
+    def remove_folder(self, folder_name):
+        self.remove_folder_item(folder_name)
+
     def get_mesh(self, mesh_name):
         idx = self.get_index_by_mesh_name(mesh_name)
         if idx.isValid():
@@ -256,6 +262,13 @@ class MeshTreeModel(QAbstractItemModel):
             mesh_item.display_mode = mode
             self.mesh_display_mode_changed.emit(mesh_name, mode)
 
+    def notify_mesh_geometry_changed(self, mesh_name):
+        mesh_item = self.get_mesh(mesh_name)
+        if mesh_item is None:
+            return
+        mesh_item.info = mesh_item._extract_info()
+        self.mesh_geometry_changed.emit(mesh_name)
+
     def get_index_by_mesh_name(self, mesh_name, column=0):
         """
         Recursively search for the QModelIndex of the MeshItem with the given mesh_name.
@@ -274,29 +287,25 @@ class MeshTreeModel(QAbstractItemModel):
 
     def get_indices_by_mesh_type(self, mesh_type, column=0):
         indices = []
-        if isinstance(mesh_type, str):
+        if not isinstance(mesh_type, (list, tuple, set)):
             mesh_type = [mesh_type]
+        requested_types = {coerce_mesh_type(it) for it in mesh_type}
 
-        if 'ALL' in mesh_type:
-            def recursive_search(item, parent_index, indices):
-                for row, child in enumerate(item.children):
-                        indices.append(self.createIndex(row, column, child))
-            recursive_search(self.root_item, QModelIndex(), indices)
-        
-        elif 'MESH' in mesh_type:
-            def recursive_search(item, parent_index, indices):
-                for row, child in enumerate(item.children):
-                    if child.mesh_type != 'FOLDER':
-                        indices.append(self.createIndex(row, column, child))
-                    # Search recursively in children
-            recursive_search(self.root_item, QModelIndex(), indices)
-        
-        else:
-            def recursive_search(item, parent_index, indices):
-                for row, child in enumerate(item.children):
-                    if child.mesh_type in mesh_type:
-                        indices.append(self.createIndex(row, column, child))
-                    # Search recursively in children
-            recursive_search(self.root_item, QModelIndex(), indices)
+        def recursive_search(item):
+            for row, child in enumerate(item.children):
+                child_index = self.createIndex(row, column, child)
+
+                if meshType.ALL in requested_types:
+                    indices.append(child_index)
+                elif meshType.MESH in requested_types:
+                    if child.mesh_type != meshType.FOLDER:
+                        indices.append(child_index)
+                elif child.mesh_type in requested_types:
+                    indices.append(child_index)
+
+                if child.children:
+                    recursive_search(child)
+
+        recursive_search(self.root_item)
         
         return indices

@@ -196,7 +196,9 @@ class MainWindow(QMainWindow):
     
     def connectFileMenuActions(self):
         self.file_menu_actions['import_mesh_action'].triggered.connect(self.data_manager.importMesh)
-        self.file_menu_actions['export_mesh_action'].triggered.connect(self.data_manager.exportMesh)
+        self.file_menu_actions['export_mesh_action'].triggered.connect(
+            lambda: self.data_manager.exportMesh(self.mesh_tree_view.get_selected_mesh())
+        )
 
     def closeEvent(self, event):
         """

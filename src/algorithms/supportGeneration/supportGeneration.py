@@ -2,8 +2,9 @@ import tetgen
 from scipy import spatial
 
 from algorithms.algorithmBase import AlgorithmBase
-from pydantic import Field
+from pydantic import BaseModel, Field
 from utils.lazyImports import require
+from utils.meshType import meshType
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -19,14 +20,14 @@ if TYPE_CHECKING:
 
 class SupportGeneration(AlgorithmBase):
 
-    class Parameters():
-        cliffAngle: float = Field(title="CliffAngle", default=45, ge=0, le=90, decimal_places=1)
-        movingRatio: float = Field(title="MovingRatio", default=20, ge=0, le=100, decimal_places=1)
+    class Parameters(BaseModel):
+        cliffAngle: float = Field(title="CliffAngle", default=45.0, ge=0, le=90)
+        movingRatio: int = Field(title="MovingRatio", default=20, ge=0, le=100)
         layerThickness: float = Field(title="LayerThickness", default=0.8, ge=0.1, le=2)
         supportRadius: float = Field(title="SupportRadius", default=1.6, ge=0.01, le=10)
 
         iterationStep: float = Field(title="IterationStep", default=0.8, ge=0.01, le=1)
-        iterationCurvatureRadius: float = Field(title="IterationCurvatureRadius", default=15, ge=0, le=90, decimal_places=1)
+        iterationCurvatureRadius: float = Field(title="IterationCurvatureRadius", default=15.0, ge=0, le=90)
     
     def lazyimport(self):
         require(globals(), pv='pyvista')
@@ -229,7 +230,6 @@ class SupportGeneration(AlgorithmBase):
         print(envelop_gradient)
         envelop_gradient = envelop_gradient / np.linalg.norm(envelop_gradient, axis=1, keepdims=True)
         envelope.point_data['field'] = envelop_gradient
-        envelope.save('envelope.vtk')
         draw = False
         if draw:
             plt = pv.Plotter()
@@ -237,6 +237,32 @@ class SupportGeneration(AlgorithmBase):
             plt.add_mesh(tetMesh)
             plt.add_arrows(envelope.points, envelop_gradient)
             plt.show()
+        return envelope
+
+    def _build_skeleton_mesh(self, support_skeleton):
+        points = []
+        lines = []
+        offset = 0
+
+        for path in support_skeleton:
+            if len(path) < 2:
+                continue
+            path_np = np.asarray(path, dtype=float)
+            points.append(path_np)
+            lines.append(np.hstack(([len(path_np)], np.arange(offset, offset + len(path_np), dtype=np.int64))))
+            offset += len(path_np)
+
+        skeleton = pv.PolyData()
+        skeleton.field_data["mesh_type"] = np.array([int(meshType.SUPPORT_SKELETON)])
+
+        if not points:
+            return skeleton
+
+        skeleton_points = np.vstack(points)
+        skeleton_lines = np.hstack(lines)
+        skeleton = pv.PolyData(skeleton_points, lines=skeleton_lines)
+        skeleton.field_data["mesh_type"] = np.array([int(meshType.SUPPORT_SKELETON)])
+        return skeleton
 
     def rotate_vector(self, vectors, axes, angles):
         """
@@ -320,6 +346,12 @@ class SupportGeneration(AlgorithmBase):
         fieldRBF = ssi.NearestNDInterpolator(envelope.points, lpd)
         unsupportedPointsUpperThanZPlane = unsupportedPoints[unsupportedPoints[:, 2] > 0]
         startPoints = unsupportedPointsUpperThanZPlane
+
+        if len(startPoints) == 0:
+            skeleton = self._build_skeleton_mesh([])
+            return {
+                "skeleton": skeleton,
+            }
         
         supportSkeleton = [[startPoints[i].copy()] for i in range(len(startPoints))]
         allPoints = None
@@ -441,10 +473,37 @@ class SupportGeneration(AlgorithmBase):
             if np.all(~needToIterate):
                 break
 
+        skeleton = self._build_skeleton_mesh(supportSkeleton)
+        result = {"skeleton": skeleton}
+
+        if skeleton.n_cells > 0 and self.params.supportRadius > 0:
+            support_mesh = skeleton.tube(radius=self.params.supportRadius)
+            result["support"] = support_mesh
+
+        return result
+
     def __init__(self, parent=None, params=None, **kwargs):
         super().__init__(parent)
         self.kwargs = kwargs
 
+    def _resolve_lpd_field(self, mesh, field_name):
+        if field_name in mesh.cell_data:
+            lpd = mesh.cell_data[field_name]
+        elif field_name in mesh.point_data:
+            converted = mesh.point_data_to_cell_data(pass_point_data=True)
+            lpd = converted.cell_data[field_name]
+        else:
+            available = list(mesh.cell_data.keys()) + list(mesh.point_data.keys())
+            raise KeyError(
+                f"Field '{field_name}' not found on mesh. Available fields: {available}"
+            )
+
+        if getattr(lpd, "ndim", 1) != 2 or lpd.shape[1] != 3:
+            raise ValueError(
+                f"Support Generation requires a 3-component vector field, got '{field_name}' "
+                f"with shape {getattr(lpd, 'shape', None)}"
+            )
+        return lpd
 
     
 
@@ -452,12 +511,13 @@ class SupportGeneration(AlgorithmBase):
         self.params = params
         self.mesh = kwargs['mesh'].pv_mesh
         self.lpd_scalar_name = kwargs['field_name']
-        self.mesh.cell_data['lpd'] = self.mesh.cell_data[self.lpd_scalar_name]
+        self.mesh.cell_data['lpd'] = self._resolve_lpd_field(self.mesh, self.lpd_scalar_name)
 
         envelope = self._domain_generation()
-        # self._envelope_extrapolation(envelope)
-        envelope = pv.read('envelope.vtk')
-        self._support_skeleton_generation(envelope)
+        envelope = self._envelope_extrapolation(envelope)
+        result = self._support_skeleton_generation(envelope)
+        result["envelope"] = envelope
+        return result
 
     @classmethod
     def name(self):
@@ -473,11 +533,11 @@ class SupportGeneration(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(self):
-        return "TETRA"
+        return meshType.TETRA
     
     @classmethod
     def inputFieldTypes(self):
-        return "point_scalar"
+        return ["cell_vector", "point_vector"]
 
 
 if __name__ == "__main__":

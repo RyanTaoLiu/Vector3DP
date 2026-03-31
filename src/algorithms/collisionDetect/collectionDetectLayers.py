@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from utils.lazyImports import require
 from algorithms.algorithmBase import AlgorithmBase
+from utils.meshType import meshType
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -231,12 +232,12 @@ class CollectionDetectLayers(AlgorithmBase):
         return 'CollectionDetectLayers help.'
     
     @classmethod
-    def inputMeshTypes(cls)->list[str]|str|None:
-        return 'MULTIBLOCK'
+    def inputMeshTypes(cls) -> list[meshType] | meshType | None:
+        return meshType.MULTIBLOCK
     
     @classmethod
-    def inputMeshTypes_1(cls)->list[str]|str|None:
-        return 'POLY'
+    def inputMeshTypes_1(cls) -> list[meshType] | meshType | None:
+        return meshType.POLY
     
     @classmethod
     def inputFieldTypes(cls)->list[str]|str|None:

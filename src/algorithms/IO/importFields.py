@@ -4,6 +4,7 @@ from pathlib import Path
 
 from utils.lazyImports import require
 from utils.globalVars import DEFAULT_MESH_DIR
+from utils.meshType import meshType
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import numpy as np
@@ -59,7 +60,7 @@ class ImportFields(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(cls):
-        return "MESH"
+        return meshType.MESH
     
     @classmethod
     def inputFieldTypes(cls):

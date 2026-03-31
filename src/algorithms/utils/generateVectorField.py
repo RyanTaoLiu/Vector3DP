@@ -1,6 +1,7 @@
 from algorithms.algorithmBase import AlgorithmBase
 from pydantic import BaseModel, Field
 from utils.lazyImports import require
+from utils.meshType import meshType
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import pyvista as pv
@@ -40,7 +41,7 @@ class generateVectorField(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(self):
-        return ["MESH"]
+        return [meshType.MESH]
     
     @classmethod
     def inputFieldTypes(self):

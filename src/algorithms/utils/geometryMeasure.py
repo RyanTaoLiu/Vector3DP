@@ -1,4 +1,5 @@
 from algorithms.algorithmBase import AlgorithmBase
+from utils.meshType import meshType
 
 class geometryMeasure(AlgorithmBase):
     def __init__(self, parent=None):
@@ -34,7 +35,7 @@ class geometryMeasure(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(self):
-        return ['MESH']
+        return [meshType.MESH]
     
     @classmethod
     def inputFieldTypes(self):

@@ -8,6 +8,7 @@ from PyQt5.QtGui import QBrush, QColor, QIcon, QPainter
 from components.meshView.meshTreeModel import MeshTreeModel
 import qtawesome as qta
 import pyvista as pv
+from utils.meshType import meshType
 
 class ScalarFieldDelegate(QStyledItemDelegate):
     class ScrollableComboBox(QComboBox):
@@ -199,8 +200,8 @@ class MeshTreeView(QWidget):
         self.tree_view.setDropIndicatorShown(True)
         self.tree_view.setDefaultDropAction(Qt.MoveAction)
 
-    def add_mesh(self, mesh_id, pv_mesh, mesh_name, mesh_type='poly'):
-        self.model.add_mesh(mesh_id, pv_mesh, mesh_name, mesh_type)
+    def add_mesh(self, pv_mesh, mesh_name, mesh_type=meshType.POLY):
+        self.model.add_mesh(pv_mesh, mesh_name, mesh_type)
 
     def remove_mesh(self, mesh_name):
         self.model.remove_mesh(mesh_name)
@@ -226,7 +227,7 @@ class MeshTreeView(QWidget):
         if index.isValid():
             item = index.internalPointer()
             # 判断是网格还是folder，调用不同的删除方法
-            if item.mesh_type == "folder":
+            if item.mesh_type == meshType.FOLDER:
                 self.model.remove_folder(item.mesh_name)
             else:
                 self.model.remove_mesh(item.mesh_name)
@@ -242,7 +243,7 @@ class MeshTreeView(QWidget):
 
         action = menu.exec_(self.tree_view.viewport().mapToGlobal(pos))
         if action == del_action:
-            if item.mesh_type == "folder":
+            if item.mesh_type == meshType.FOLDER:
                 self.model.remove_folder(item.mesh_name)
             else:
                 self.model.remove_mesh(item.mesh_name)
@@ -254,4 +255,3 @@ class MeshTreeView(QWidget):
                 self.model.rename_mesh(mesh_item.mesh_name, newName)
 
         
-

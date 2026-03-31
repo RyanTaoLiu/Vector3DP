@@ -28,6 +28,38 @@ class meshType(IntEnum):
     MESH = 1000 # all the mesh types <200
     ALL = 1001 # all the mesh types <1000
 
+
+def coerce_mesh_type(value) -> meshType:
+    if isinstance(value, meshType):
+        return value
+
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+
+    if isinstance(value, (list, tuple)) and len(value) == 1:
+        value = value[0]
+
+    if isinstance(value, bytes):
+        value = value.decode()
+
+    if isinstance(value, str):
+        normalized = value.strip()
+        if normalized in meshType.__members__:
+            return meshType[normalized]
+
+        upper_name = normalized.upper()
+        if upper_name in meshType.__members__:
+            return meshType[upper_name]
+
+        if normalized.isdigit():
+            return meshType(int(normalized))
+
+    return meshType(value)
+
+
+def mesh_type_name(value) -> str:
+    return coerce_mesh_type(value).name
+
 from pydantic_core import core_schema
 
 class MESH_INPUT:

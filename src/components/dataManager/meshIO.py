@@ -1,9 +1,10 @@
 import os
+import numpy as np
 import pyvista as pv
 from pyvista.core.pointset import CellType
 
-from utils.tetIO import loadTet
-from utils.meshType import meshType
+from utils.tetIO import loadTet, saveTet
+from utils.meshType import coerce_mesh_type, meshType
 
 class meshIO:
     def __init__(self):
@@ -34,7 +35,7 @@ class meshIO:
     def describe_cell_types(grid):
         if 'mesh_type' in grid.field_data:
             tp = grid.field_data['mesh_type']
-            return meshType[tp]
+            return coerce_mesh_type(tp)
 
         if isinstance(grid, pv.PolyData):
             return meshType.POLY
@@ -46,7 +47,38 @@ class meshIO:
         readable = [CellType(int(t)).name for t in unique_types]
 
         if len(unique_types) == 1:
-            return meshType(readable[0])
+            try:
+                return coerce_mesh_type(readable[0])
+            except (KeyError, ValueError):
+                return meshType.MIXED
         else:
             return meshType.MIXED
+
+    @staticmethod
+    def exportMesh(mesh, file_path: str):
+        if not file_path:
+            raise ValueError("No export file path provided.")
+        if mesh is None:
+            raise ValueError("No mesh was provided for export.")
+
+        if file_path.endswith('.tet'):
+            if not isinstance(mesh, pv.UnstructuredGrid):
+                raise ValueError("Tet export requires an UnstructuredGrid.")
+
+            celltypes = np.asarray(mesh.celltypes)
+            if celltypes.size == 0 or np.any(celltypes != pv.CellType.TETRA):
+                raise ValueError("Tet export only supports tetrahedral meshes.")
+
+            elem = np.asarray(mesh.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+            saveTet(file_path, np.asarray(mesh.points, dtype=float), elem)
+            return
+
+        if isinstance(mesh, pv.MultiBlock):
+            mesh.save(file_path)
+            return
+
+        try:
+            mesh.save(file_path)
+        except Exception:
+            pv.save_meshio(file_path, mesh)
     

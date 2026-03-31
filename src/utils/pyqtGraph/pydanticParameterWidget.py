@@ -83,7 +83,8 @@ class MeshHandler(ParameterHandler):
             return {"name": name, 
                     "type": "list", 
                     "value": mesh_names[0], 
-                    "limits": mesh_names}
+                    "limits": mesh_names,
+                    "ori_type": default}
 
     def post_process(self, param, widget):
         try:
@@ -104,10 +105,75 @@ class MeshHandler(ParameterHandler):
 
 class DefaultHandler(ParameterHandler):
     def match(self, annotation, metadata): return True
-    def build(self, name, default, annotation, metadata):
+    def _extract_limits(self, metadata):
+        min_value = None
+        max_value = None
+
+        for meta in metadata or []:
+            if hasattr(meta, "ge"):
+                min_value = meta.ge
+            elif hasattr(meta, "gt"):
+                min_value = meta.gt
+
+            if hasattr(meta, "le"):
+                max_value = meta.le
+            elif hasattr(meta, "lt"):
+                max_value = meta.lt
+
+        if min_value is None and max_value is None:
+            return None
+        return (min_value, max_value)
+
+    def _infer_decimals(self, value):
+        text = str(value)
+        if "." not in text:
+            return 3
+        fractional = text.split(".", 1)[1].rstrip("0")
+        if not fractional:
+            return 3
+        return max(3, len(fractional))
+
+    def _infer_float_step(self, name, default):
+        text = str(default)
+        if "." in text:
+            fractional = text.split(".", 1)[1].rstrip("0")
+            if fractional:
+                return 10 ** (-len(fractional))
+
+        if name.upper() == "S":
+            return 0.1
+
+        try:
+            if abs(float(default)) <= 10:
+                return 0.1
+        except Exception:
+            pass
+        return 1.0
+
+    def build(self, name, default, info, model):
+        annotation = info.annotation
         typemap = {int: "int", float: "float", bool: "bool"}
         typ = typemap.get(annotation, "str")
-        return {"name": name, "type": typ, "value": default}
+        param = {"name": name, "type": typ, "value": default}
+
+        if typ in {"int", "float"}:
+            limits = self._extract_limits(info.metadata)
+            if limits is not None:
+                param["limits"] = limits
+
+            param["delay"] = 0
+            param["delayUntilEditFinished"] = False
+
+            if typ == "int":
+                param["step"] = 1
+                param["minStep"] = 1
+            else:
+                step = self._infer_float_step(name, default)
+                param["step"] = step
+                param["minStep"] = step
+                param["decimals"] = self._infer_decimals(default)
+
+        return param
 
 class PydanticParameterWidget:
     def __init__(self, model_cls, mesh_model):

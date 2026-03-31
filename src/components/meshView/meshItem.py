@@ -1,17 +1,15 @@
 import pyvista as pv
 from collections import defaultdict
-from utils.noOp import NoOp
-
-from typing import Annotated
-from enum import Enum
+from utils.meshType import coerce_mesh_type
 
 class MeshItem:
     """Represents a single mesh in the tree."""
     def __init__(self, pv_mesh, mesh_name, mesh_type, parent=None):
         self.pv_mesh = pv_mesh if pv_mesh is not None else pv.PolyData()
         self.pv_actor = None  # Set by viewer
+        self.pv_vector_actor = None  # Optional overlay actor for vector glyphs
         self.mesh_name = mesh_name # unique name
-        self.mesh_type = mesh_type  # ['TETRA'(pyvista.CellType) ... + 'POLY','MULTIBLOCK','MIXED','MESH','FOLDER','ALL']
+        self.mesh_type = coerce_mesh_type(mesh_type)
         self.visible = True
         self.display_mode = 'surface'  # 'surface', 'wireframe', 'points'
         self.info = self._extract_info()
@@ -27,6 +25,21 @@ class MeshItem:
                 self.pv_mesh.set_active_scalars(name)
                 return name
         return None
+
+    def field_components(self, name=None):
+        mesh = self.pv_mesh
+        if name is None:
+            name = self.active_scalars_name
+        if name is None or mesh is None or isinstance(mesh, pv.MultiBlock):
+            return 0
+        if name in mesh.point_data:
+            return mesh.point_data[name].GetNumberOfComponents()
+        if name in mesh.cell_data:
+            return mesh.cell_data[name].GetNumberOfComponents()
+        return 0
+
+    def is_vector_field(self, name=None):
+        return self.field_components(name) == 3
 
     def _extract_info(self):
         if isinstance(self.pv_mesh, pv.PolyData) or isinstance(self.pv_mesh, pv.UnstructuredGrid):

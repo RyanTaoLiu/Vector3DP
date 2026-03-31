@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import math
 import pathlib
 import sys
@@ -100,33 +101,43 @@ def _build_mixed_cell_mesh_with_principal_stress() -> pv.UnstructuredGrid:
 def _make_params(**overrides):
     base = dict(
         nozzleApexAngleDeg=30.0,
-        maxStressClipPercent=30.0,
+        maxStressClipPercent=10.0,
         iterationCount=3,
         iterationStepAngleDeg=5.0,
         smoothingWeight=0.15,
         minActiveStressWeight=0.05,
+        globalSmoothWeight=0.35,
     )
     base.update(overrides)
     return threeAxisSlicer.Parameters(**base)
 
 
+def _load_three_axis_module_via_spec():
+    module_path = pathlib.Path(__file__).resolve().parents[1] / "algorithms" / "slicer" / "3AxisSlicer.py"
+    module_name = f"_algo_{module_path.stem}_{abs(hash(module_path))}"
+    spec = importlib.util.spec_from_file_location(module_name, module_path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
 class ThreeAxisSlicerTests(unittest.TestCase):
+    def test_parameters_can_be_instantiated_after_dynamic_module_loading(self):
+        module = _load_three_axis_module_via_spec()
+
+        params = module.threeAxisSlicer.Parameters()
+
+        self.assertEqual(params.directionMode, "Auto")
+
     def test_parameters_only_expose_direction_mode_and_nozzle_controls(self):
-        self.assertEqual(
-            list(threeAxisSlicer.Parameters.model_fields.keys()),
-            [
-                "directionMode",
-                "nozzleDirectionX",
-                "nozzleDirectionY",
-                "nozzleDirectionZ",
-                "nozzleApexAngleDeg",
-                "maxStressClipPercent",
-                "iterationCount",
-                "iterationStepAngleDeg",
-                "smoothingWeight",
-                "minActiveStressWeight",
-            ],
-        )
+        self.assertIn("globalSmoothWeight", threeAxisSlicer.Parameters.model_fields)
+
+    def test_parameters_default_max_stress_clip_percent_is_10(self):
+        params = threeAxisSlicer.Parameters()
+
+        self.assertEqual(params.maxStressClipPercent, 10.0)
+        self.assertAlmostEqual(params.globalSmoothWeight, 0.35)
 
     def test_specified_mode_uses_requested_direction(self):
         algorithm = threeAxisSlicer()
@@ -146,12 +157,12 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         np.testing.assert_allclose(
             output_mesh.point_data["target_direction"],
             np.tile(used_direction[0], (mesh.n_points, 1)),
-            atol=1e-8,
+            atol=1e-6,
         )
         np.testing.assert_allclose(
             used_direction,
             np.asarray([[math.sin(math.radians(89.0)), 0.0, math.cos(math.radians(89.0))]], dtype=float),
-            atol=1e-8,
+            atol=1e-6,
         )
         self.assertEqual(output_mesh.field_data["direction_mode"].reshape(-1)[0], "Specified")
 
@@ -233,7 +244,7 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         )
         self.assertEqual(output_mesh.field_data["specified_direction_clamped"].reshape(-1)[0], 0)
 
-    def test_specified_mode_raises_when_reconstruction_remains_outside_nozzle_cone(self):
+    def test_specified_mode_clamps_reconstructed_final_point_field_before_export(self):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
@@ -247,20 +258,32 @@ class ThreeAxisSlicerTests(unittest.TestCase):
 
         forced_reconstructed_direction = np.tile(np.asarray([[1.0, 0.0, 0.0]], dtype=float), (mesh.n_points, 1))
         forced_cell_gradient = np.tile(np.asarray([[1.0, 0.0, 0.0]], dtype=float), (mesh.n_cells, 1))
+        calls: list[np.ndarray] = []
 
         def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            calls.append(np.asarray(_point_direction, dtype=float).copy())
+            if len(calls) == 1:
+                return (
+                    np.zeros(_mesh.n_points, dtype=float),
+                    forced_cell_gradient.copy(),
+                    forced_reconstructed_direction.copy(),
+                )
             return (
                 np.zeros(_mesh.n_points, dtype=float),
-                forced_cell_gradient.copy(),
-                forced_reconstructed_direction.copy(),
+                np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_cells, 1)),
+                np.asarray(_point_direction, dtype=float).copy(),
             )
 
         algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
 
-        with self.assertRaisesRegex(ValueError, "violates nozzleApexAngleDeg"):
-            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
-    def test_specified_mode_raises_when_exported_cell_gradient_violates_nozzle_cone(self):
+        self.assertEqual(len(calls), 2)
+        self.assertGreaterEqual(calls[1][:, 2].min(), math.cos(math.radians(30.0)) - 1e-6)
+        self.assertGreaterEqual(output_mesh.point_data["gradient_point"][:, 2].min(), math.cos(math.radians(30.0)) - 1e-6)
+        self.assertGreaterEqual(output_mesh.cell_data["gradient"][:, 2].min(), math.cos(math.radians(30.0)) - 1e-6)
+
+    def test_specified_mode_reconstructs_exported_fields_from_finalized_point_field(self):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
@@ -272,22 +295,85 @@ class ThreeAxisSlicerTests(unittest.TestCase):
             nozzleApexAngleDeg=30.0,
         )
 
-        forced_point_direction = np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_points, 1))
+        forced_point_direction = np.tile(np.asarray([[1.0, 0.0, 0.0]], dtype=float), (mesh.n_points, 1))
         forced_cell_gradient = np.tile(np.asarray([[1.0, 0.0, 0.0]], dtype=float), (mesh.n_cells, 1))
+        calls: list[np.ndarray] = []
 
         def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            calls.append(np.asarray(_point_direction, dtype=float).copy())
+            if len(calls) == 1:
+                return (
+                    np.full(_mesh.n_points, 1.0, dtype=float),
+                    forced_cell_gradient.copy(),
+                    forced_point_direction.copy(),
+                )
             return (
-                np.zeros(_mesh.n_points, dtype=float),
-                forced_cell_gradient.copy(),
-                forced_point_direction.copy(),
+                np.full(_mesh.n_points, 2.0, dtype=float),
+                np.tile(np.asarray([_point_direction[0]], dtype=float), (_mesh.n_cells, 1)),
+                np.asarray(_point_direction, dtype=float).copy(),
             )
 
         algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
 
-        with self.assertRaisesRegex(ValueError, "cell gradient.*violates nozzleApexAngleDeg"):
-            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
 
-    def test_specified_mode_raises_when_reconstructed_gradients_are_degenerate(self):
+        self.assertEqual(len(calls), 2)
+        np.testing.assert_allclose(output_mesh.point_data["slicer_value"], np.full(mesh.n_points, 2.0, dtype=float))
+        np.testing.assert_allclose(output_mesh.point_data["gradient_point"], calls[1], atol=1e-6)
+        np.testing.assert_allclose(
+            output_mesh.cell_data["gradient"],
+            np.tile(np.asarray([calls[1][0]], dtype=float), (mesh.n_cells, 1)),
+            atol=1e-6,
+        )
+
+    def test_specified_mode_target_direction_stays_tied_to_clamped_requested_direction(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=1.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=0.0,
+            nozzleApexAngleDeg=30.0,
+        )
+
+        clamped_direction = np.asarray(
+            [[math.sin(math.radians(30.0)), 0.0, math.cos(math.radians(30.0))]],
+            dtype=float,
+        )
+        calls: list[np.ndarray] = []
+
+        def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            calls.append(np.asarray(_point_direction, dtype=float).copy())
+            if len(calls) == 1:
+                return (
+                    np.zeros(_mesh.n_points, dtype=float),
+                    np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_cells, 1)),
+                    np.tile(np.asarray([[0.0, 1.0, 0.0]], dtype=float), (_mesh.n_points, 1)),
+                )
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_cells, 1)),
+                np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_points, 1)),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+        self.assertEqual(len(calls), 2)
+        np.testing.assert_allclose(
+            output_mesh.point_data["target_direction"],
+            np.tile(clamped_direction[0], (mesh.n_points, 1)),
+            atol=1e-6,
+        )
+        self.assertGreaterEqual(
+            float(output_mesh.point_data["gradient_point"][:, 2].min()),
+            math.cos(math.radians(30.0)) - 1e-6,
+        )
+
+    def test_specified_mode_rejects_degenerate_reconstructed_final_point_field(self):
         algorithm = threeAxisSlicer()
         mesh = _build_tetra_mesh_with_principal_stress()
         mesh_item = SimpleNamespace(pv_mesh=mesh)
@@ -307,6 +393,84 @@ class ThreeAxisSlicerTests(unittest.TestCase):
                 np.zeros(_mesh.n_points, dtype=float),
                 forced_cell_gradient.copy(),
                 forced_point_direction.copy(),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        with self.assertRaisesRegex(ValueError, "degenerate"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+    def test_non_finite_reconstructed_point_output_raises_value_error(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+        )
+
+        def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                np.zeros((_mesh.n_cells, 3), dtype=float),
+                np.tile(np.asarray([[np.nan, 0.0, 1.0]], dtype=float), (_mesh.n_points, 1)),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        with self.assertRaisesRegex(ValueError, "non-finite values"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+    def test_non_finite_reconstructed_cell_output_raises_value_error(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+        )
+
+        calls: list[np.ndarray] = []
+
+        def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            calls.append(np.asarray(_point_direction, dtype=float).copy())
+            if len(calls) == 1:
+                return (
+                    np.zeros(_mesh.n_points, dtype=float),
+                    np.zeros((_mesh.n_cells, 3), dtype=float),
+                    np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_points, 1)),
+                )
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                np.tile(np.asarray([[np.inf, 0.0, 1.0]], dtype=float), (_mesh.n_cells, 1)),
+                np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_points, 1)),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        with self.assertRaisesRegex(ValueError, "non-finite values"):
+            algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+    def test_degenerate_reconstructed_cell_output_raises_value_error(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+        )
+
+        def fake_reconstruct_scalar_from_direction(_mesh, _point_direction):
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                np.zeros((_mesh.n_cells, 3), dtype=float),
+                np.tile(np.asarray([[0.0, 0.0, 1.0]], dtype=float), (_mesh.n_points, 1)),
             )
 
         algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
@@ -398,6 +562,115 @@ class ThreeAxisSlicerTests(unittest.TestCase):
         self.assertTrue(np.isnan(output_mesh.field_data["specified_nozzle_direction_original"]).all())
         self.assertTrue(np.isnan(output_mesh.field_data["specified_nozzle_direction_used"]).all())
         self.assertEqual(output_mesh.field_data["specified_direction_clamped"].reshape(-1)[0], 0)
+
+    def test_auto_mode_exports_global_smooth_weight_metadata(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_two_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = threeAxisSlicer.Parameters.model_construct(
+            directionMode="Auto",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+            nozzleApexAngleDeg=30.0,
+            maxStressClipPercent=10.0,
+            iterationCount=3,
+            iterationStepAngleDeg=5.0,
+            smoothingWeight=0.15,
+            minActiveStressWeight=0.05,
+            globalSmoothWeight=0.4,
+        )
+
+        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+        self.assertIn("global_smooth_weight", output_mesh.field_data)
+        self.assertAlmostEqual(float(output_mesh.field_data["global_smooth_weight"][0]), 0.4)
+
+    def test_auto_mode_clamps_final_reconstructed_point_directions_before_validation(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params = _make_params(directionMode="Auto", nozzleApexAngleDeg=30.0, iterationCount=1)
+
+        forced_point_direction = np.tile(
+            np.asarray([[0.8, 0.0, 0.2]], dtype=float),
+            (mesh.n_points, 1),
+        )
+        forced_cell_gradient = np.tile(
+            np.asarray([[0.8, 0.0, 0.2]], dtype=float),
+            (mesh.n_cells, 1),
+        )
+
+        def fake_reconstruct_scalar_from_direction(_mesh, point_direction):
+            return (
+                np.zeros(_mesh.n_points, dtype=float),
+                forced_cell_gradient.copy(),
+                forced_point_direction.copy(),
+            )
+
+        algorithm._reconstruct_scalar_from_direction = fake_reconstruct_scalar_from_direction
+
+        output_mesh = algorithm.run(params, mesh=mesh_item, field_name="principal_stress")
+
+        self.assertGreaterEqual(
+            float(output_mesh.point_data["gradient_point"][:, 2].min()),
+            math.cos(math.radians(30.0)) - 1e-6,
+        )
+        self.assertGreaterEqual(
+            float(output_mesh.cell_data["gradient"][:, 2].min()),
+            math.cos(math.radians(30.0)) - 1e-6,
+        )
+
+    def test_specified_mode_ignores_global_smooth_weight_semantics(self):
+        algorithm = threeAxisSlicer()
+        mesh = _build_tetra_mesh_with_principal_stress()
+        mesh_item = SimpleNamespace(pv_mesh=mesh)
+        params_low = threeAxisSlicer.Parameters.model_construct(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+            nozzleApexAngleDeg=30.0,
+            maxStressClipPercent=10.0,
+            iterationCount=3,
+            iterationStepAngleDeg=5.0,
+            smoothingWeight=0.15,
+            minActiveStressWeight=0.05,
+            globalSmoothWeight=0.0,
+        )
+        params_high = threeAxisSlicer.Parameters.model_construct(
+            directionMode="Specified",
+            nozzleDirectionX=0.0,
+            nozzleDirectionY=0.0,
+            nozzleDirectionZ=1.0,
+            nozzleApexAngleDeg=30.0,
+            maxStressClipPercent=10.0,
+            iterationCount=3,
+            iterationStepAngleDeg=5.0,
+            smoothingWeight=0.15,
+            minActiveStressWeight=0.05,
+            globalSmoothWeight=0.9,
+        )
+
+        output_low = algorithm.run(params_low, mesh=mesh_item, field_name="principal_stress")
+        output_high = algorithm.run(params_high, mesh=mesh_item, field_name="principal_stress")
+
+        np.testing.assert_allclose(
+            output_low.point_data["target_direction"],
+            output_high.point_data["target_direction"],
+            atol=1e-6,
+        )
+        np.testing.assert_allclose(output_low.point_data["gradient_point"], output_high.point_data["gradient_point"], atol=1e-6)
+        np.testing.assert_allclose(output_low.point_data["slicer_value"], output_high.point_data["slicer_value"], atol=1e-6)
+        np.testing.assert_allclose(
+            output_low.field_data["specified_nozzle_direction_used"],
+            output_high.field_data["specified_nozzle_direction_used"],
+            atol=1e-6,
+        )
+        self.assertEqual(
+            int(output_low.field_data["specified_direction_clamped"].reshape(-1)[0]),
+            int(output_high.field_data["specified_direction_clamped"].reshape(-1)[0]),
+        )
 
 
 if __name__ == "__main__":

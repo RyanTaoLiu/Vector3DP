@@ -1,6 +1,7 @@
 from algorithms.algorithmBase import AlgorithmBase
 from utils.lazyImports import require
 from pydantic import BaseModel, Field
+from utils.meshType import meshType
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -94,7 +95,7 @@ class CalculateGradient(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(self):
-        return "TETRA"
+        return meshType.TETRA
     
     @classmethod
     def inputFieldTypes(self):

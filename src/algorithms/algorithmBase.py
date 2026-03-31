@@ -4,6 +4,7 @@ from PyQt5.QtCore import QObject, pyqtSignal
 from pydantic import BaseModel, Field
 
 from utils.lazyImports import require
+from utils.meshType import meshType
 
 class AlgorithmBase(QObject):
     progress_changed = pyqtSignal(int)     # 进度 0–100
@@ -59,12 +60,12 @@ class AlgorithmBase(QObject):
 
     @classmethod
     @abstractmethod
-    def inputMeshTypes(cls)->list[str]|str|None:
+    def inputMeshTypes(cls) -> list[meshType] | meshType | None:
         # ['POLY', 'TETRA', 'MIXED', 'MESH', 'FOLDER']
         return None
 
     @classmethod
-    def inputMeshTypes_1(cls) -> list[str] | str | None:
+    def inputMeshTypes_1(cls) -> list[meshType] | meshType | None:
         # ['POLY', 'TETRA', 'MIXED', 'MESH', 'FOLDER']
         return None
 
@@ -78,5 +79,17 @@ class AlgorithmBase(QObject):
     def inputFieldTypes_1(cls) -> list[str] | str | None:
         # ['point_scalar', 'point_vector', 'point_tensor', 'cell_scalar', 'cell_vector', 'cell_tensor',...]
         return None
+
+    @classmethod
+    def executionMode(cls) -> str:
+        return "thread"
+
+    @classmethod
+    def mutatesInputMesh(cls) -> bool:
+        return False
+
+    @classmethod
+    def livePreviewEnabled(cls) -> bool:
+        return False
 
     

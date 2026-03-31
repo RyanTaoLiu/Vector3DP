@@ -45,11 +45,18 @@ class threeAxisSlicer(AlgorithmBase):
             description="Maximum allowed angle between the layer normal and +Z.",
         )
         maxStressClipPercent: float = Field(
-            default=30.0,
+            default=10.0,
             ge=1.0,
             le=100.0,
             title="MaxStressClipPercent",
             description="Clip stress magnitude at this percentage of the global maximum before weighting.",
+        )
+        globalSmoothWeight: float = Field(
+            default=0.35,
+            ge=0.0,
+            le=1.0,
+            title="GlobalSmoothWeight",
+            description="Blend weight for a global printable reference direction in Auto mode.",
         )
         iterationCount: int = Field(
             default=20,
@@ -155,6 +162,22 @@ class threeAxisSlicer(AlgorithmBase):
         valid = stress_norm > 1e-12
         stress_direction[valid] = stress_vectors[valid] / stress_norm[valid, None]
         return stress_direction, stress_weight, clip_value
+
+    def _compute_global_printable_direction(self, point_vectors, nozzle_angle_rad: float):
+        point_vectors = np.asarray(point_vectors, dtype=float)
+        if point_vectors.ndim != 2 or point_vectors.shape[1] != 3:
+            raise ValueError("Global printable direction expects an (N, 3) vector field.")
+
+        reference = np.mean(point_vectors, axis=0, keepdims=True)
+        reference = self._normalize_vectors(reference, fallback=np.array([[0.0, 0.0, 1.0]], dtype=float))
+        reference = self._clamp_to_nozzle_cone(reference, nozzle_angle_rad, fallback_vectors=reference)
+        return np.tile(reference, (point_vectors.shape[0], 1))
+
+    def _blend_auto_targets(self, local_target, global_target, global_smooth_weight: float):
+        local_target = self._normalize_vectors(local_target)
+        global_target = self._normalize_vectors(global_target, fallback=local_target)
+        blended = (1.0 - global_smooth_weight) * local_target + global_smooth_weight * global_target
+        return self._normalize_vectors(blended, fallback=local_target)
 
     def _build_edge_list(self, mesh):
         edges = mesh.extract_all_edges()
@@ -287,6 +310,36 @@ class threeAxisSlicer(AlgorithmBase):
         cos_alpha = float(np.cos(nozzle_angle_rad))
         if np.any(cell_gradient[:, 2] < (cos_alpha - tolerance)):
             raise ValueError("Exported cell gradient field violates nozzleApexAngleDeg.")
+
+    def _finalize_point_direction_field(self, direction_field, nozzle_angle_rad: float, fallback_vectors=None):
+        direction_field = np.asarray(direction_field, dtype=float)
+        if not np.all(np.isfinite(direction_field)):
+            raise ValueError("Final reconstructed direction field contains non-finite values.")
+        self._validate_non_degenerate_vectors(direction_field, "Final reconstructed direction field")
+        direction_field = self._normalize_vectors(direction_field, fallback=fallback_vectors)
+        direction_field = self._clamp_to_nozzle_cone(
+            direction_field,
+            nozzle_angle_rad,
+            fallback_vectors=fallback_vectors,
+        )
+        self._validate_non_degenerate_vectors(direction_field, "Final reconstructed direction field")
+        self._validate_final_direction_field(direction_field, nozzle_angle_rad)
+        return direction_field
+
+    def _finalize_cell_gradient_field(self, cell_gradient, nozzle_angle_rad: float, fallback_vectors=None):
+        cell_gradient = np.asarray(cell_gradient, dtype=float)
+        if not np.all(np.isfinite(cell_gradient)):
+            raise ValueError("Exported cell gradient field contains non-finite values.")
+        self._validate_non_degenerate_vectors(cell_gradient, "Exported cell gradient field")
+        cell_gradient = self._normalize_vectors(cell_gradient, fallback=fallback_vectors)
+        cell_gradient = self._clamp_to_nozzle_cone(
+            cell_gradient,
+            nozzle_angle_rad,
+            fallback_vectors=fallback_vectors,
+        )
+        self._validate_non_degenerate_vectors(cell_gradient, "Exported cell gradient field")
+        self._validate_exported_cell_gradient_field(cell_gradient, nozzle_angle_rad)
+        return cell_gradient
 
     def _compute_target_direction(self, current_direction, stress_direction, stress_weight, nozzle_angle_rad):
         vertical = np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (current_direction.shape[0], 1))
@@ -430,15 +483,23 @@ class threeAxisSlicer(AlgorithmBase):
                 mesh,
                 reconstruction_direction,
             )
-            final_target_direction = reconstruction_direction.copy()
         else:
             current_direction = np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (n_points, 1))
             for _ in range(params.iterationCount):
-                target_direction = self._compute_target_direction(
+                local_target_direction = self._compute_target_direction(
                     current_direction,
                     stress_direction,
                     stress_weight,
                     nozzle_angle_rad,
+                )
+                global_target_direction = self._compute_global_printable_direction(
+                    current_direction,
+                    nozzle_angle_rad,
+                )
+                target_direction = self._blend_auto_targets(
+                    local_target_direction,
+                    global_target_direction,
+                    params.globalSmoothWeight,
                 )
                 updated_direction = self._rotate_towards(
                     current_direction,
@@ -460,38 +521,68 @@ class threeAxisSlicer(AlgorithmBase):
                     mesh,
                     updated_direction,
                 )
-                current_direction = self._clamp_to_nozzle_cone(
+                current_direction = self._finalize_point_direction_field(
                     reconstructed_direction,
                     nozzle_angle_rad,
                     fallback_vectors=updated_direction,
                 )
-
             reconstruction_direction = current_direction
             scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
                 mesh,
                 reconstruction_direction,
             )
-            final_target_direction = self._compute_target_direction(
+            final_direction = self._finalize_point_direction_field(
                 final_direction,
-                stress_direction,
-                stress_weight,
                 nozzle_angle_rad,
+                fallback_vectors=reconstruction_direction,
             )
             original_specified_direction = nan_direction[0]
             used_specified_direction = nan_direction[0]
             specified_direction_clamped = False
 
-        self._validate_final_direction_field(final_direction, nozzle_angle_rad)
+        final_direction = self._finalize_point_direction_field(
+            final_direction,
+            nozzle_angle_rad,
+            fallback_vectors=reconstruction_direction,
+        )
+        scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
+            mesh,
+            final_direction,
+        )
+        final_direction = self._finalize_point_direction_field(
+            final_direction,
+            nozzle_angle_rad,
+        )
+
+        if not np.all(np.isfinite(final_direction)):
+            raise ValueError("Final reconstructed direction field contains non-finite values.")
+        if not np.all(np.isfinite(cell_gradient)):
+            raise ValueError("Exported cell gradient field contains non-finite values.")
 
         cell_reference = np.mean(final_direction[mesh.cells.reshape(-1, 5)[:, 1:]], axis=1)
         flip_cell = np.sum(cell_gradient * cell_reference, axis=1) < 0.0
         cell_gradient[flip_cell] *= -1.0
-        self._validate_non_degenerate_vectors(cell_gradient, "Exported cell gradient field")
-        cell_gradient = self._normalize_vectors(
+        cell_gradient = self._finalize_cell_gradient_field(
             cell_gradient,
-            fallback=np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (mesh.n_cells, 1)),
+            nozzle_angle_rad,
         )
-        self._validate_exported_cell_gradient_field(cell_gradient, nozzle_angle_rad)
+
+        if params.directionMode == "Specified":
+            final_target_direction = reconstruction_direction.copy()
+        else:
+            final_target_direction = self._blend_auto_targets(
+                self._compute_target_direction(
+                    final_direction,
+                    stress_direction,
+                    stress_weight,
+                    nozzle_angle_rad,
+                ),
+                self._compute_global_printable_direction(
+                    final_direction,
+                    nozzle_angle_rad,
+                ),
+                params.globalSmoothWeight,
+            )
 
         stress_alignment = np.sum(final_direction * stress_direction, axis=1)
         stress_alignment = np.clip(np.abs(stress_alignment), 0.0, 1.0)
@@ -512,6 +603,7 @@ class threeAxisSlicer(AlgorithmBase):
         mesh.field_data['specified_nozzle_direction_used'] = used_specified_direction[None, :]
         mesh.field_data['specified_direction_clamped'] = np.array([int(specified_direction_clamped)], dtype=np.int64)
         mesh.field_data['max_stress_clip_value'] = np.array([clip_value], dtype=float)
+        mesh.field_data['global_smooth_weight'] = np.array([params.globalSmoothWeight], dtype=float)
         mesh.field_data['nozzle_apex_angle_deg'] = np.array([params.nozzleApexAngleDeg], dtype=float)
         mesh.field_data['iteration_count'] = np.array([params.iterationCount], dtype=np.int64)
         mesh.field_data['iteration_step_angle_deg'] = np.array([params.iterationStepAngleDeg], dtype=float)
@@ -543,3 +635,6 @@ class threeAxisSlicer(AlgorithmBase):
     @classmethod
     def inputFieldTypes(cls) -> list[str] | str | None:
         return ["point_vector", "cell_vector"]
+
+
+threeAxisSlicer.Parameters.model_rebuild(_types_namespace={"Literal": Literal})

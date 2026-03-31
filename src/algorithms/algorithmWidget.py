@@ -1,318 +1,522 @@
+import time
+import traceback
 from typing import Type
 
-from PyQt5.QtWidgets import (QWidget, QLabel, QPushButton, QVBoxLayout,
-                             QHBoxLayout, QProgressBar, QMessageBox, QComboBox, QHeaderView)
-from PyQt5.QtCore import pyqtSlot, QTimer
-import pyqtgraph.parametertree as pt
-from pydantic import BaseModel, DirectoryPath, FilePath
+from PyQt5.QtCore import pyqtSlot
+from PyQt5.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QHeaderView,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+from pydantic import BaseModel
+
 from algorithms.algorithmBase import AlgorithmBase
 from algorithms.algorithmThreadWrapper import AlgorithmThreadWrapper
 from components.dataManager.meshIO import meshIO
 from components.meshView.meshTreeModel import MeshTreeModel
-from pathlib import Path
-from typing import Literal, get_origin, get_args, Annotated
-from enum import Enum
 from utils.meshType import MESH_INPUT
-
-import pyqtgraph.parametertree as pt
-from pydantic import BaseModel, Field
 from utils.pyqtGraph.pydanticParameterWidget import PydanticParameterWidget
-'''
-def safe_issubclass(tp, cls) -> bool:
-    if isinstance(cls, Annotated):
-        cls = cls.__origin__
-    try:
-        return isinstance(tp, type) and issubclass(tp, cls)
-    except TypeError:
-        return False
-
-def _ptype_from_annotation(info):
-    anno = info.annotation
-    metadata = info.metadata
-    origin = get_origin(anno) or anno
-    extra = {}
-
-    # Literal 支持下拉框
-    if get_origin(anno) is Literal:
-        return "list", list(get_args(anno)), extra
 
 
-    # 支持 pydantic 的类型判断
-    if safe_issubclass(origin, Path):
-        extra = info.json_schema_extra or {}
-        if metadata is None:
-            return "file", None, extra
-        else:
-            path_type = metadata[0].path_type
-            if path_type == 'savepath':
-                path_type = 'file'
-                extra['fileMode'] = 'AnyFile'
-                extra['acceptMode'] = 'AcceptSave'
-            return path_type, None, extra
-
-    # Enum -> 下拉框
-    if safe_issubclass(origin, Enum):
-        return "list", [m.value for m in origin], extra
-
-    # 常规基本类型
-    if origin is int:
-        return "int", None, extra
-    if origin is float:
-        return "float", None, extra
-    if origin is bool:
-        return "bool", None, extra
-
-    # 默认：字符串输入框
-    return "str", None, extra
-
-
-def build_parameter_tree(model_cls: type[BaseModel]):
-    """Pydantic → ParameterTree 与 root Parameter"""
-    children = []
-    for name, info in model_cls.model_fields.items():
-
-        default = info.default
-        desc = info.description or name
-        ptype, choices, extra = _ptype_from_annotation(info)
-        child = {
-            "name": name,
-            "type": ptype,
-            "value": default if default is not None else "",
-            "tip": desc,
-        }
-
-        if choices is not None:
-            child["values"] = choices
-        if "nameFilter" in extra:
-            child["nameFilter"] = extra["nameFilter"]
-        if "path_type" in extra:
-            child["path_type"] = extra["path_type"]
-        if "fileMode" in extra:
-            child["fileMode"] = extra["fileMode"]
-        if "acceptMode" in extra:
-            child["acceptMode"] = extra["acceptMode"]
-        if child["type"] == "new":
-            child["type"] = "file"
-
-        children.append(child)
-    
-    root = pt.Parameter.create(name="params", type="group", children=children)
-    view = pt.ParameterTree()
-    view.setParameters(root, showTop=False)
-    
-    view.expandAll()                            # 确保所有行可见
-
-    header = view.header()
-    header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-    header.setSectionResizeMode(1, QHeaderView.Stretch)
-    # 触发一次重算，让 0 列按内容撑开
-    view.resizeColumnToContents(0)
-    min_w = 150
-    header.resizeSection(0, max(header.sectionSize(0), min_w))
-    return view, root
-'''
 def build_parameter_tree(model_cls: type[BaseModel], model: MeshTreeModel):
     widget = PydanticParameterWidget(model_cls, model)
     return widget.widget(), widget.root
 
+
 class AlgorithmWidget(QWidget):
     def __init__(self, algorithmCls: Type[AlgorithmBase], parent=None, model=None, data=None):
         super().__init__(parent)
-        self.model: 'MeshTreeModel' = model
-        self.data  = data
+        self.model: MeshTreeModel = model
+        self.data = data
         self.algorithmCls = algorithmCls
-        
-        # Set the window title
+        self.mesh_selector: QComboBox | None = None
+        self.field_selector: QComboBox | None = None
+        self.mesh_selector_1: QComboBox | None = None
+        self.field_selector_1: QComboBox | None = None
+        self.thread: AlgorithmThreadWrapper | None = None
+        self._last_input_dict: dict[str, object] = {}
+        self._sync_started_at: float | None = None
+        self._sync_finished_at: float | None = None
+        self._preview_mesh_item = None
+        self._preview_mesh_snapshot = None
+        self._live_preview_blocked = False
+        self._last_live_preview_signature = None
+
         self.setWindowTitle(self.algorithmCls.name())
-        
+
         self._build_ui()
-        # The thread wrapper is now created only when the algorithm is launched
         self.setMinimumWidth(600)
         self.setMinimumHeight(600)
 
-    # ---------- UI 构建 ----------
     def _build_ui(self):
         main = QVBoxLayout(self)
 
-        self.title  = QLabel(f"<b>{self.algorithmCls.name()}</b>")
-        self.intro  = QLabel(self.algorithmCls.introduction(), wordWrap=True)
+        self.title = QLabel(f"<b>{self.algorithmCls.name()}</b>")
+        self.intro = QLabel(self.algorithmCls.introduction(), wordWrap=True)
         main.addWidget(self.title)
         main.addWidget(self.intro)
 
-        # Mesh and scalar selector
-        inputMeshType = self.algorithmCls.inputMeshTypes()
-        inputScalarName = self.algorithmCls.inputFieldTypes()
-        if inputMeshType:
-            meshes = self.model.get_meshes_by_mesh_type(inputMeshType)
+        input_mesh_type = self.algorithmCls.inputMeshTypes()
+        input_field_type = self.algorithmCls.inputFieldTypes()
+        if input_mesh_type:
+            meshes = self.model.get_meshes_by_mesh_type(input_mesh_type)
             self.mesh_selector = QComboBox()
             for mesh in meshes:
                 self.mesh_selector.addItem(mesh.mesh_name)
             main.addWidget(self.mesh_selector)
 
-            if inputScalarName:
+            if input_field_type:
                 self.field_selector = QComboBox()
+                self.field_selector.setEnabled(False)
                 main.addWidget(self.field_selector)
-                self.on_mesh_item_changed()
+                self.on_mesh_item_changed(self.mesh_selector.currentText())
 
             self.mesh_selector.currentTextChanged.connect(self.on_mesh_item_changed)
 
-        inputMeshType = self.algorithmCls.inputMeshTypes_1()
-        inputScalarName = self.algorithmCls.inputFieldTypes_1()
-        if inputMeshType:
-            meshes = self.model.get_meshes_by_mesh_type(inputMeshType)
+        input_mesh_type_1 = self.algorithmCls.inputMeshTypes_1()
+        input_field_type_1 = self.algorithmCls.inputFieldTypes_1()
+        if input_mesh_type_1:
+            meshes = self.model.get_meshes_by_mesh_type(input_mesh_type_1)
             self.mesh_selector_1 = QComboBox()
             for mesh in meshes:
                 self.mesh_selector_1.addItem(mesh.mesh_name)
             main.addWidget(self.mesh_selector_1)
 
-            if inputScalarName:
+            if input_field_type_1:
                 self.field_selector_1 = QComboBox()
+                self.field_selector_1.setEnabled(False)
                 main.addWidget(self.field_selector_1)
-                self.on_mesh_item_changed()
+                self.on_mesh_item_changed_1(self.mesh_selector_1.currentText())
 
-            self.mesh_selector.currentTextChanged.connect(self.on_mesh_item_changed)
+            self.mesh_selector_1.currentTextChanged.connect(self.on_mesh_item_changed_1)
 
-        # 参数面板
-        self.has_params = len(self.algorithmCls.Parameters.model_fields)>0
+        self.has_params = len(self.algorithmCls.Parameters.model_fields) > 0
         if self.has_params:
             self.param_view, self.param_root = build_parameter_tree(
-            self.algorithmCls.Parameters, self.model
+                self.algorithmCls.Parameters, self.model
             )
             main.addWidget(self.param_view)
-            
+
         main.addStretch()
-        # 进度条
         self.pbar = QProgressBar()
+        self._reset_progress_bar()
         main.addWidget(self.pbar)
 
-        # 按钮
         btns = QHBoxLayout()
         self.default_btn = QPushButton("Default")
-        self.close_btn   = QPushButton("Close")
-        self.help_btn    = QPushButton("Help")
-        self.apply_btn   = QPushButton("Apply")
-        for b in (self.default_btn, self.help_btn,
-                  self.apply_btn, self.close_btn):
-            btns.addWidget(b)
+        self.close_btn = QPushButton("Close")
+        self.help_btn = QPushButton("Help")
+        self.apply_btn = QPushButton("Apply")
+        for button in (self.default_btn, self.help_btn, self.apply_btn, self.close_btn):
+            btns.addWidget(button)
         main.addLayout(btns)
 
-        # 连接槽
         self.default_btn.clicked.connect(self._reset_defaults)
         self.help_btn.clicked.connect(self._show_help)
         self.close_btn.clicked.connect(self.close)
         self.apply_btn.clicked.connect(self._launch)
 
-    # ---------- 槽函数 ----------
+        if self._supports_live_preview():
+            self.default_btn.setText("Reset")
+            self.apply_btn.setText("Bake")
+            self._connect_live_preview()
+            self._show_live_preview_editors()
+            if self.mesh_selector is not None:
+                self._on_live_preview_mesh_changed(self.mesh_selector.currentText())
+
     def _reset_defaults(self):
-        for ch in self.param_root:
-            ch.setValue(ch.opts['value'])   # 回到初值
+        if not self.has_params:
+            return
+
+        if self._supports_live_preview():
+            self._restore_preview_mesh()
+
+        self._set_param_values_to_defaults()
 
     def _show_help(self):
         QMessageBox.information(self, self.algorithmCls.name(), self.algorithmCls.help())
 
-    def _launch(self):
-        # 1) 收集参数
-        if self.has_params:
-            kwargs = {ch.name(): ch.value() for ch in self.param_root}
-            try:
-                params = self.algorithmCls.Parameters(**kwargs)  # 校验
-            except Exception as e:
-                QMessageBox.warning(self, "参数错误", str(e)); return
-        else:
-            params = None
+    def _set_progress_running(self):
+        self.pbar.setTextVisible(True)
+        self.pbar.setRange(0, 0)
+        self.pbar.setFormat("Running...")
 
-        # 自动替换类型为 MESH_INPUT 的字段
+    def _reset_progress_bar(self):
+        self.pbar.setRange(0, 100)
+        self.pbar.setValue(0)
+        self.pbar.setFormat("")
+        self.pbar.setTextVisible(True)
+
+    def _supports_live_preview(self) -> bool:
+        return (
+            self.algorithmCls.livePreviewEnabled()
+            and self.algorithmCls.executionMode() == "main_thread"
+            and self.algorithmCls.mutatesInputMesh()
+        )
+
+    def _set_param_values_to_defaults(self):
+        if not self.has_params:
+            return
+
+        self._live_preview_blocked = True
+        try:
+            for child in self.param_root:
+                child.setValue(child.opts["value"])
+        finally:
+            self._live_preview_blocked = False
+        self._last_live_preview_signature = None
+
+    def _collect_params(self, show_errors: bool):
+        if not self.has_params:
+            return None
+
+        kwargs = {child.name(): child.value() for child in self.param_root}
+        try:
+            params = self.algorithmCls.Parameters(**kwargs)
+        except Exception as exc:
+            if show_errors:
+                QMessageBox.warning(self, "Parameter Error", str(exc))
+            return None
+
         for name, field in self.algorithmCls.Parameters.model_fields.items():
-            if field.annotation is MESH_INPUT:
-                val = kwargs.get(name)
-                if isinstance(val, str):
-                    mesh_obj = self.model.get_mesh(val)
-                    if mesh_obj:
-                        kwargs[name] = mesh_obj
+            if field.annotation is not MESH_INPUT:
+                continue
 
-        # 2) 启动线程
-        inputDict = {}
-        '''
-        if self.algorithmCls.inputMeshTypes() and self.mesh_selector.currentText():
-            inputDict['mesh'] = self.model.get_mesh(self.mesh_selector.currentText())
-        if self.algorithmCls.inputFieldTypes() and self.field_selector.currentText():
-            inputDict['field_name'] = self.field_selector.currentText()
+            mesh_name = getattr(params, name, None)
+            if isinstance(mesh_name, str):
+                mesh_obj = self.model.get_mesh(mesh_name)
+                if mesh_obj is not None:
+                    setattr(params, name, mesh_obj)
 
-        if self.algorithmCls.inputMeshTypes_1() and self.mesh_selector_1.currentText():
-            inputDict['mesh1'] = self.model.get_mesh(self.mesh_selector_1.currentText())
-        if self.algorithmCls.inputFieldTypes_1() and self.field_selector_1.currentText():
-            inputDict['field_name1'] = self.field_selector_1.currentText()
-        '''
-        self.thread = AlgorithmThreadWrapper(self.algorithmCls, params, **inputDict)
+        return params
+
+    def _collect_input_dict(self, show_errors: bool):
+        input_dict = {}
+
+        if self.algorithmCls.inputMeshTypes() and self.mesh_selector is not None:
+            mesh_name = self.mesh_selector.currentText()
+            mesh_item = self.model.get_mesh(mesh_name) if mesh_name else None
+            if mesh_item is None:
+                if show_errors:
+                    QMessageBox.warning(self, "Input Error", "Please select a valid input mesh.")
+                return None
+            input_dict["mesh"] = mesh_item
+
+        if self.algorithmCls.inputFieldTypes() and self.field_selector is not None:
+            field_name = self.field_selector.currentText()
+            if not field_name:
+                if show_errors:
+                    QMessageBox.warning(self, "Input Error", "Please select a valid input field.")
+                return None
+            input_dict["field_name"] = field_name
+
+        if self.algorithmCls.inputMeshTypes_1() and self.mesh_selector_1 is not None:
+            mesh_name = self.mesh_selector_1.currentText()
+            mesh_item = self.model.get_mesh(mesh_name) if mesh_name else None
+            if mesh_item is None:
+                if show_errors:
+                    QMessageBox.warning(self, "Input Error", "Please select a valid secondary input mesh.")
+                return None
+            input_dict["mesh1"] = mesh_item
+
+        if self.algorithmCls.inputFieldTypes_1() and self.field_selector_1 is not None:
+            field_name = self.field_selector_1.currentText()
+            if not field_name:
+                if show_errors:
+                    QMessageBox.warning(self, "Input Error", "Please select a valid secondary input field.")
+                return None
+            input_dict["field_name1"] = field_name
+
+        return input_dict
+
+    def _connect_live_preview(self):
+        if not self.has_params:
+            return
+
+        for child in self.param_root:
+            child.sigValueChanged.connect(self._on_live_preview_param_changed)
+            if child.opts.get("type") in {"int", "float"}:
+                child.sigValueChanging.connect(self._on_live_preview_param_changing)
+
+    def _show_live_preview_editors(self):
+        if not self.has_params:
+            return
+
+        for item in self.param_view.listAllItems():
+            widget = getattr(item, "widget", None)
+            if widget is None:
+                continue
+            item.hideWidget = False
+            item.showEditor()
+
+    def _build_live_preview_signature(self, input_dict):
+        param_signature = ()
+        if self.has_params:
+            param_signature = tuple((child.name(), child.value()) for child in self.param_root)
+
+        input_signature = tuple(
+            (key, getattr(value, "mesh_name", value))
+            for key, value in sorted(input_dict.items())
+        )
+        return input_signature + param_signature
+
+    def _ensure_preview_snapshot(self, mesh_item):
+        if self._preview_mesh_item is not mesh_item or self._preview_mesh_snapshot is None:
+            self._preview_mesh_item = mesh_item
+            self._preview_mesh_snapshot = mesh_item.pv_mesh.copy(deep=True)
+
+    def _restore_preview_mesh(self, notify: bool = True):
+        if self._preview_mesh_item is None or self._preview_mesh_snapshot is None:
+            return
+
+        self._preview_mesh_item.pv_mesh.copy_from(self._preview_mesh_snapshot)
+        self._last_live_preview_signature = None
+        if notify:
+            self.model.notify_mesh_geometry_changed(self._preview_mesh_item.mesh_name)
+
+    def _apply_live_preview(self):
+        if not self._supports_live_preview() or self._live_preview_blocked:
+            return
+
+        params = self._collect_params(show_errors=False)
+        if self.has_params and params is None:
+            return
+
+        input_dict = self._collect_input_dict(show_errors=False)
+        if input_dict is None:
+            return
+
+        mesh_item = input_dict.get("mesh")
+        if mesh_item is None:
+            return
+
+        signature = self._build_live_preview_signature(input_dict)
+        if signature == self._last_live_preview_signature:
+            return
+
+        self._ensure_preview_snapshot(mesh_item)
+        self._restore_preview_mesh(notify=False)
+        self._last_input_dict = input_dict
+
+        try:
+            algorithm = self.algorithmCls()
+            algorithm.run(params, **input_dict)
+        except Exception:
+            self._restore_preview_mesh()
+            print(traceback.format_exc())
+            return
+
+        self._last_live_preview_signature = signature
+        self.model.notify_mesh_geometry_changed(mesh_item.mesh_name)
+
+    def _commit_live_preview(self, params, input_dict):
+        mesh_item = input_dict.get("mesh")
+        if mesh_item is None:
+            return
+
+        self._apply_live_preview()
+        self._preview_mesh_item = mesh_item
+        self._preview_mesh_snapshot = mesh_item.pv_mesh.copy(deep=True)
+        self._set_param_values_to_defaults()
+
+    def _on_live_preview_param_changing(self, *_args):
+        self._apply_live_preview()
+
+    def _on_live_preview_param_changed(self, *_args):
+        self._apply_live_preview()
+
+    def _on_live_preview_mesh_changed(self, mesh_name: str):
+        mesh_item = self.model.get_mesh(mesh_name) if mesh_name else None
+        if mesh_item is None:
+            self._preview_mesh_item = None
+            self._preview_mesh_snapshot = None
+            self._last_live_preview_signature = None
+            return
+
+        self._preview_mesh_item = mesh_item
+        self._preview_mesh_snapshot = mesh_item.pv_mesh.copy(deep=True)
+        self._last_live_preview_signature = None
+        self._apply_live_preview()
+
+    def _update_field_selector(
+        self,
+        mesh_name: str,
+        input_field_types: list[str] | str | None,
+        field_selector: QComboBox | None,
+    ):
+        if field_selector is None or not input_field_types:
+            return
+
+        field_selector.clear()
+        field_selector.setEnabled(False)
+
+        if not mesh_name:
+            return
+
+        mesh_item = self.model.get_mesh(mesh_name)
+        if mesh_item is None:
+            return
+
+        field_groups = mesh_item.list_field_names()
+        field_names: list[str] = []
+        if isinstance(input_field_types, str):
+            field_names.extend(field_groups.get(input_field_types, []))
+        else:
+            for field_type in input_field_types:
+                field_names.extend(field_groups.get(field_type, []))
+
+        field_names = list(dict.fromkeys(field_names))
+        if field_names:
+            field_selector.addItems(field_names)
+            field_selector.setEnabled(True)
+
+    def _launch(self):
+        params = self._collect_params(show_errors=True)
+        if self.has_params and params is None:
+            return
+
+        input_dict = self._collect_input_dict(show_errors=True)
+        if input_dict is None:
+            return
+
+        self._last_input_dict = input_dict
+        if self._supports_live_preview():
+            self._commit_live_preview(params, input_dict)
+            return
+
+        self.apply_btn.setEnabled(False)
+        self._set_progress_running()
+        if self.algorithmCls.executionMode() == "main_thread":
+            self._run_in_main_thread(params, input_dict)
+            return
+
+        self.thread = AlgorithmThreadWrapper(self.algorithmCls, params, **input_dict)
+        self._sync_started_at = None
+        self._sync_finished_at = None
         self.thread.progress_changed.connect(self.set_progress)
         self.thread.finished.connect(self._on_finished)
-        
-        self.apply_btn.setEnabled(False)
-        self.thread.finished.connect(lambda: self.apply_btn.setEnabled(True))
+        self.thread.finished.connect(lambda _result=None: self.apply_btn.setEnabled(True))
         self.thread.start()
 
+    def _run_in_main_thread(self, params, input_dict):
+        self.thread = None
+        self._sync_started_at = time.time()
+        try:
+            algorithm = self.algorithmCls()
+            algorithm.progress_changed.connect(self.set_progress)
+            QApplication.processEvents()
+            result = algorithm.run(params, **input_dict)
+        except Exception:
+            self._sync_finished_at = time.time()
+            self._reset_progress_bar()
+            self.apply_btn.setEnabled(True)
+            QMessageBox.critical(self, "Algorithm Error", traceback.format_exc())
+            return
+
+        self._sync_finished_at = time.time()
+        self._on_finished(result)
+        self.apply_btn.setEnabled(True)
+
     @pyqtSlot(int)
-    def set_progress(self, p): 
-        self.pbar.setValue(p)
+    def set_progress(self, progress):
+        progress = max(0, min(int(progress), 100))
+        if self.pbar.minimum() == 0 and self.pbar.maximum() == 0:
+            self.pbar.setRange(0, 100)
+            self.pbar.setFormat("%p%")
+        self.pbar.setValue(progress)
 
     @pyqtSlot(object)
     def _on_finished(self, result):
         self.result = result
         if result is not None:
-            mesh_name = f"{self.mesh_selector.currentText()}-{self.algorithmCls.name()}"
+            source_mesh_name = self.mesh_selector.currentText() if self.mesh_selector is not None else ""
+            mesh_name = (
+                f"{source_mesh_name}-{self.algorithmCls.name()}"
+                if source_mesh_name
+                else self.algorithmCls.name()
+            )
             if isinstance(result, list):
-                for mit in result:
-                    mesh_type = meshIO.describe_cell_types(mit)
-                    self.model.add_mesh(mit, mesh_name=mesh_name, mesh_type=mesh_type)
+                for mesh in result:
+                    mesh_type = meshIO.describe_cell_types(mesh)
+                    self.model.add_mesh(mesh, mesh_name=mesh_name, mesh_type=mesh_type)
             elif isinstance(result, dict):
-                for mit_key, mit_value in result.items():
-                    mesh_type = meshIO.describe_cell_types(mit_value)
-                    self.model.add_mesh(mit_value, mesh_name=mesh_name+f'-{mit_key}', mesh_type=mesh_type)
+                for key, mesh in result.items():
+                    mesh_type = meshIO.describe_cell_types(mesh)
+                    self.model.add_mesh(
+                        mesh,
+                        mesh_name=f"{mesh_name}-{key}",
+                        mesh_type=mesh_type,
+                    )
             else:
                 mesh_type = meshIO.describe_cell_types(result)
                 self.model.add_mesh(result, mesh_name=mesh_name, mesh_type=mesh_type)
+        elif self.algorithmCls.mutatesInputMesh():
+            mesh_item = self._last_input_dict.get("mesh")
+            if mesh_item is not None:
+                self.model.notify_mesh_geometry_changed(mesh_item.mesh_name)
 
-        if self.thread.endTime is not None:
-            print(f"Algorithm-{self.algorithmCls.name()} finished in {self.thread.endTime - self.thread.startTime} seconds")
+        if self.thread is not None and self.thread.endTime is not None:
+            print(
+                f"Algorithm-{self.algorithmCls.name()} finished in "
+                f"{self.thread.endTime - self.thread.startTime} seconds"
+            )
+        elif self._sync_started_at is not None and self._sync_finished_at is not None:
+            print(
+                f"Algorithm-{self.algorithmCls.name()} finished in "
+                f"{self._sync_finished_at - self._sync_started_at} seconds"
+            )
+        self._reset_progress_bar()
 
     @pyqtSlot(str)
-    def on_mesh_item_changed(self):
-        inputFieldTypes = self.algorithmCls.inputFieldTypes()
-        if inputFieldTypes:
-            self.field_selector.clear()
-            meshItem = self.model.get_mesh(self.mesh_selector.currentText())
-            field_names = []
-            if isinstance(inputFieldTypes, str):
-                field_names = meshItem.list_field_names()[inputFieldTypes]
-            else:
-                for it in inputFieldTypes:
-                    field_names.extend(meshItem.list_field_names()[it])
-            self.field_selector.addItems(field_names)
+    def on_mesh_item_changed(self, mesh_name=""):
+        self._update_field_selector(
+            mesh_name,
+            self.algorithmCls.inputFieldTypes(),
+            self.field_selector,
+        )
+        if self._supports_live_preview():
+            self._on_live_preview_mesh_changed(mesh_name)
+
+    @pyqtSlot(str)
+    def on_mesh_item_changed_1(self, mesh_name=""):
+        self._update_field_selector(
+            mesh_name,
+            self.algorithmCls.inputFieldTypes_1(),
+            self.field_selector_1,
+        )
 
     def auto_adjust(self):
         if not self.has_params:
             return
+
         header = self.param_view.header()
-        indent   = self.param_view.indentation()          # 每层缩进像素
-        metrics  = header.fontMetrics()
+        indent = self.param_view.indentation()
+        metrics = header.fontMetrics()
 
         max_w = 0
-        for item in self.param_view.listAllItems(): 
+        for item in self.param_view.listAllItems():
             if item.isHidden():
                 continue
-            depth = getattr(item, "depth", 0)        
-            txt_w = metrics.horizontalAdvance(item.param.name()+'...') 
-            w = depth * indent + int(txt_w*1.5)         
-            max_w = max(max_w, w)
+            depth = getattr(item, "depth", 0)
+            txt_w = metrics.horizontalAdvance(item.param.name() + "...")
+            width = depth * indent + int(txt_w * 1.5)
+            max_w = max(max_w, width)
 
-        max_w += 12               # 额外边距，防止挤到省略号
-        max_w  = max(max_w, 150)  # 或你的保底 150 px
+        max_w += 12
+        max_w = max(max_w, 150)
 
         header.setStretchLastSection(False)
-        header.setSectionResizeMode(0, QHeaderView.Interactive)  # 防止后续自动缩回
+        header.setSectionResizeMode(0, QHeaderView.Interactive)
         header.resizeSection(0, max_w)
-        header.setMinimumSectionSize(80) # 全局最小列宽（可选）
+        header.setMinimumSectionSize(80)
 
-    def showEvent(self, ev):
-        super().showEvent(ev)
+    def showEvent(self, event):
+        super().showEvent(event)
         self.auto_adjust()

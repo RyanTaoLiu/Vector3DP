@@ -42,13 +42,21 @@ class StreamToLogger:
         # Write to original stream (command line)
         self.original_stream.write(buf)
         self.original_stream.flush()
-        
-        # Also write to logger (GUI)
-        for line in buf.rstrip().splitlines():
-            self.logger.log(self.level, line.rstrip())
+
+        # Also write complete lines to the logger (GUI).
+        self.linebuf += buf
+        while "\n" in self.linebuf:
+            line, self.linebuf = self.linebuf.split("\n", 1)
+            line = line.rstrip()
+            if line:
+                self.logger.log(self.level, line)
 
     def flush(self):
-        # Flush the original stream
+        if self.linebuf:
+            line = self.linebuf.rstrip()
+            self.linebuf = ''
+            if line:
+                self.logger.log(self.level, line)
         self.original_stream.flush()
 
 def setup_print_to_log():
@@ -56,6 +64,7 @@ def setup_print_to_log():
     Redirects print() statements to both the logging system and the original stdout/stderr.
     """
     logger = logging.getLogger("MultiAxisPrintingApp")
+    logger.propagate = False
     
     # Store original streams
     original_stdout = sys.stdout

@@ -3,6 +3,7 @@ import datetime
 import pyvista as pv
 from utils.tetIO import loadTet, saveTet
 from utils.globalVars import PROJECT_DIR, DEFAULT_MESH_DIR
+from utils.meshType import meshType
 from components.dataManager.meshIO import meshIO
 
 from PyQt5.QtCore import QObject
@@ -66,12 +67,24 @@ class DataManager(QObject):
         print(f'mesh {mesh_name} type({mesh_type.name}) added.')
         return mesh
 
-    def exportMesh(self):
+    def exportMesh(self, mesh_item=None):
         # mesh_type is not used here, but could be used to select format
+        selected_mesh = getattr(mesh_item, "pv_mesh", None)
+        selected_mesh_type = getattr(mesh_item, "mesh_type", None)
+        if (
+            mesh_item is None
+            or selected_mesh is None
+            or selected_mesh_type == meshType.FOLDER
+        ):
+            QMessageBox.warning(self.parent(), "Export Error", "Please select a valid mesh to export.")
+            return False
+
         file_path, _ = QFileDialog.getSaveFileName(self.parent(), 'Export Mesh', DEFAULT_MESH_DIR)
-        mesh = self.model.get_mesh()
+        if not file_path:
+            return None
+
         try:
-            meshIO.exportMesh(mesh, file_path)
+            meshIO.exportMesh(selected_mesh, file_path)
         except Exception as e:
             QMessageBox.critical(self.parent(), "Export Error", f"Failed to export mesh:\n{str(e)}")
             return False

@@ -1,0 +1,558 @@
+from __future__ import annotations
+
+import pathlib
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+import numpy as np
+import pyvista as pv
+from PyQt5.QtCore import QEvent, QPoint, Qt
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+from components.meshView.pointSelectionDialog import PointSelectionDialog
+from utils.pointSelection import build_boundary_condition_result
+
+
+class _FakeViewer:
+    def __init__(self):
+        self.mesh_calls = []
+        self.label_calls = []
+        self.removed_actors = []
+        self.disabled_picking = 0
+        self.surface_point_picking_calls = []
+        self.rectangle_visible_calls = []
+        self.rectangle_through_calls = []
+        self.view_vectors = []
+        self.isometric_calls = 0
+        self.reset_camera_calls = 0
+
+    def remove_actor(self, name, render=False):
+        self.removed_actors.append((name, render))
+
+    def add_mesh(self, *args, **kwargs):
+        self.mesh_calls.append(kwargs)
+        return object()
+
+    def add_point_labels(self, *args, **kwargs):
+        self.label_calls.append(kwargs)
+        return object()
+
+    def disable_picking(self):
+        self.disabled_picking += 1
+
+    def enable_surface_point_picking(self, **kwargs):
+        self.surface_point_picking_calls.append(kwargs)
+
+    def enable_rectangle_visible_picking(self, **kwargs):
+        self.rectangle_visible_calls.append(kwargs)
+
+    def enable_rectangle_through_picking(self, **kwargs):
+        self.rectangle_through_calls.append(kwargs)
+
+    def view_vector(self, vector):
+        self.view_vectors.append(tuple(vector))
+
+    def view_isometric(self):
+        self.isometric_calls += 1
+
+    def reset_camera(self):
+        self.reset_camera_calls += 1
+
+
+class _FakeSpinBox:
+    def __init__(self, value=0.0):
+        self._value = float(value)
+
+    def setValue(self, value):
+        self._value = float(value)
+
+    def value(self):
+        return self._value
+
+
+class _FakeMouseEvent:
+    def __init__(self, event_type, x, y, button=Qt.LeftButton, modifiers=Qt.NoModifier):
+        self._event_type = event_type
+        self._pos = QPoint(x, y)
+        self._button = button
+        self._modifiers = modifiers
+
+    def type(self):
+        return self._event_type
+
+    def pos(self):
+        return self._pos
+
+    def button(self):
+        return self._button
+
+    def modifiers(self):
+        return self._modifiers
+
+
+def _build_dialog_for_render():
+    dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+    dialog.viewer = _FakeViewer()
+    dialog.mesh = SimpleNamespace(
+        points=np.asarray(
+            [
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+            ],
+            dtype=float,
+        )
+    )
+    return dialog
+
+
+def _build_dialog_for_selection():
+    dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+    dialog.mesh = SimpleNamespace(
+        points=np.asarray(
+            [
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [2.0, 0.0, 0.0],
+                [3.0, 0.0, 0.0],
+                [4.0, 0.0, 0.0],
+            ],
+            dtype=float,
+        ),
+        n_points=5,
+        find_closest_point=mock.Mock(side_effect=lambda point: int(round(float(point[0])))),
+    )
+    dialog.load_ids = [0, 2]
+    dialog.fix_ids = [4]
+    dialog.current_role = "load"
+    dialog._update_selection_views = mock.Mock()
+    dialog._report_interaction_error = mock.Mock()
+    return dialog
+
+
+def _build_dialog_for_role_presets():
+    dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+    dialog.fx_spin = _FakeSpinBox()
+    dialog.fy_spin = _FakeSpinBox()
+    dialog.fz_spin = _FakeSpinBox()
+    dialog.current_role = "load"
+    dialog._enable_single_pick_mode = mock.Mock()
+    return dialog
+
+
+class PointSelectionDialogRenderTests(unittest.TestCase):
+    def test_navigation_mode_disables_modal_pickers_and_leaves_rotation_available(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = _FakeViewer()
+        dialog.current_role = "load"
+        dialog.selection_tool = "pick"
+        dialog._set_tip = mock.Mock()
+
+        dialog._enable_single_pick_mode()
+
+        self.assertEqual(dialog.viewer.disabled_picking, 1)
+        self.assertEqual(dialog.viewer.surface_point_picking_calls, [])
+        self.assertIn("Ctrl", dialog._set_tip.call_args.args[0])
+        self.assertIn("Alt", dialog._set_tip.call_args.args[0])
+        self.assertIn("Pick", dialog._set_tip.call_args.args[0])
+
+    def test_render_role_points_skips_empty_overlays(self):
+        dialog = _build_dialog_for_render()
+
+        dialog._render_role_points(
+            [],
+            point_actor_name="load_points",
+            label_actor_name="load_point_labels",
+            color="tomato",
+            label_text="o",
+        )
+
+        self.assertEqual(dialog.viewer.mesh_calls, [])
+        self.assertEqual(dialog.viewer.label_calls, [])
+
+    def test_render_role_points_marks_overlay_actor_unpickable(self):
+        dialog = _build_dialog_for_render()
+
+        dialog._render_role_points(
+            [0, 1],
+            point_actor_name="load_points",
+            label_actor_name="load_point_labels",
+            color="tomato",
+            label_text="o",
+        )
+
+        self.assertFalse(dialog.viewer.mesh_calls[0]["pickable"])
+        self.assertEqual(dialog.viewer.label_calls, [])
+
+    def test_render_role_points_uses_vertex_markers_without_text_labels(self):
+        dialog = _build_dialog_for_render()
+
+        dialog._render_role_points(
+            [0, 1],
+            point_actor_name="load_points",
+            label_actor_name="load_point_labels",
+            color="tomato",
+            label_text="o",
+        )
+
+        self.assertEqual(len(dialog.viewer.mesh_calls), 1)
+        self.assertEqual(dialog.viewer.label_calls, [])
+
+    def test_set_selection_tool_updates_box_pick_navigation_tip(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = _FakeViewer()
+        dialog.current_role = "load"
+        dialog._set_tip = mock.Mock()
+        dialog.selection_tool = "pick"
+
+        dialog._set_selection_tool("box")
+
+        self.assertEqual(dialog.viewer.disabled_picking, 1)
+        self.assertEqual(dialog.selection_tool, "box")
+        self.assertEqual(dialog.viewer.rectangle_visible_calls, [])
+        self.assertIn("Box Pick", dialog._set_tip.call_args.args[0])
+
+    def test_set_selection_tool_updates_xray_navigation_tip(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = _FakeViewer()
+        dialog.current_role = "load"
+        dialog._set_tip = mock.Mock()
+        dialog.selection_tool = "pick"
+
+        dialog._set_selection_tool("xray_box")
+
+        self.assertEqual(dialog.viewer.disabled_picking, 1)
+        self.assertEqual(dialog.selection_tool, "xray_box")
+        self.assertEqual(dialog.viewer.rectangle_through_calls, [])
+        self.assertIn("X-Ray Box", dialog._set_tip.call_args.args[0])
+
+    def test_view_shortcuts_call_expected_camera_actions(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = _FakeViewer()
+
+        dialog._set_xy_view()
+        dialog._set_neg_xy_view()
+        dialog._set_yz_view()
+        dialog._set_neg_yz_view()
+        dialog._set_xz_view()
+        dialog._set_neg_xz_view()
+        dialog._set_isometric_view()
+        dialog._fit_view()
+
+        self.assertEqual(
+            dialog.viewer.view_vectors,
+            [
+                (0, 0, 1),
+                (0, 0, -1),
+                (1, 0, 0),
+                (-1, 0, 0),
+                (0, 1, 0),
+                (0, -1, 0),
+            ],
+        )
+        self.assertEqual(dialog.viewer.isometric_calls, 1)
+        self.assertEqual(dialog.viewer.reset_camera_calls, 1)
+
+    def test_box_pick_shows_traceback_instead_of_raising(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog._complete_box_pick = mock.Mock()
+        with mock.patch("components.meshView.pointSelectionDialog.QTimer.singleShot") as single_shot:
+            dialog._on_box_pick(object())
+
+        single_shot.assert_called_once()
+        self.assertEqual(single_shot.call_args.args[0], 0)
+        callback = single_shot.call_args.args[1]
+        self.assertTrue(callable(callback))
+        dialog._complete_box_pick.assert_not_called()
+        callback()
+        dialog._complete_box_pick.assert_called_once()
+
+    def test_complete_box_pick_shows_traceback_instead_of_raising(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog._collect_picked_point_ids = mock.Mock(side_effect=RuntimeError("boom"))
+        dialog._enable_single_pick_mode = mock.Mock()
+        dialog._set_tip = mock.Mock()
+        dialog.toggle_points = mock.Mock()
+
+        with mock.patch("PyQt5.QtWidgets.QMessageBox.critical") as critical:
+            dialog._complete_box_pick(object())
+
+        critical.assert_called_once()
+        self.assertIn("RuntimeError: boom", critical.call_args.args[2])
+        dialog._enable_single_pick_mode.assert_called_once()
+        dialog.toggle_points.assert_not_called()
+
+    def test_complete_box_pick_updates_selection_and_restores_single_pick(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog._collect_picked_point_ids = mock.Mock(return_value=[1, 4, 7])
+        dialog._enable_single_pick_mode = mock.Mock()
+        dialog.toggle_points = mock.Mock()
+        dialog._report_interaction_error = mock.Mock()
+
+        dialog._complete_box_pick(object())
+
+        dialog.toggle_points.assert_called_once_with([1, 4, 7], replace_current=True)
+        dialog._enable_single_pick_mode.assert_called_once()
+        dialog._report_interaction_error.assert_not_called()
+
+
+class PointSelectionDialogSelectionModeTests(unittest.TestCase):
+    def test_selection_mode_from_modifiers_uses_ctrl_for_add_and_alt_for_remove(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+
+        self.assertIsNone(dialog._selection_mode_from_modifiers(Qt.NoModifier))
+        self.assertEqual(dialog._selection_mode_from_modifiers(Qt.ControlModifier), "add")
+        self.assertEqual(dialog._selection_mode_from_modifiers(Qt.AltModifier), "remove")
+        self.assertIsNone(dialog._selection_mode_from_modifiers(Qt.ControlModifier | Qt.AltModifier))
+
+    def test_event_filter_allows_plain_left_drag_for_rotation(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = object()
+        dialog._modifier_drag_mode = None
+
+        handled = dialog.eventFilter(
+            dialog.viewer,
+            _FakeMouseEvent(QEvent.MouseButtonPress, 10, 20, modifiers=Qt.NoModifier),
+        )
+
+        self.assertFalse(handled)
+
+    def test_event_filter_consumes_ctrl_press_and_starts_add_selection(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = object()
+        dialog._begin_modifier_selection = mock.Mock()
+
+        handled = dialog.eventFilter(
+            dialog.viewer,
+            _FakeMouseEvent(QEvent.MouseButtonPress, 10, 20, modifiers=Qt.ControlModifier),
+        )
+
+        self.assertTrue(handled)
+        dialog._begin_modifier_selection.assert_called_once()
+        start_pos, mode = dialog._begin_modifier_selection.call_args.args
+        self.assertEqual((start_pos.x(), start_pos.y()), (10, 20))
+        self.assertEqual(mode, "add")
+
+    def test_set_selection_tool_changes_active_mode(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = _FakeViewer()
+        dialog.current_role = "load"
+        dialog._set_tip = mock.Mock()
+
+        dialog._set_selection_tool("box")
+        self.assertEqual(dialog.selection_tool, "box")
+
+        dialog._set_selection_tool("xray_box")
+        self.assertEqual(dialog.selection_tool, "xray_box")
+
+    def test_pick_tool_uses_click_selection_for_modifier_drag(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.selection_tool = "pick"
+        dialog._apply_click_selection = mock.Mock()
+        dialog._apply_selection_operation = mock.Mock()
+
+        dialog._apply_drag_selection(QPoint(1, 2), QPoint(10, 12), "add")
+
+        dialog._apply_click_selection.assert_called_once_with(QPoint(10, 12), "add")
+
+    def test_box_tool_uses_surface_rectangle_selection(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.selection_tool = "box"
+        dialog._surface_point_ids_in_rectangle = mock.Mock(return_value=[1, 2])
+        dialog._mesh_point_ids_in_rectangle = mock.Mock(return_value=[3, 4])
+        dialog._apply_selection_operation = mock.Mock()
+
+        dialog._apply_drag_selection(QPoint(1, 2), QPoint(10, 12), "add")
+
+        dialog._surface_point_ids_in_rectangle.assert_called_once()
+        dialog._mesh_point_ids_in_rectangle.assert_not_called()
+        dialog._apply_selection_operation.assert_called_once_with([1, 2], "add")
+
+    def test_xray_tool_uses_full_mesh_rectangle_selection(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.selection_tool = "xray_box"
+        dialog._surface_point_ids_in_rectangle = mock.Mock(return_value=[1, 2])
+        dialog._mesh_point_ids_in_rectangle = mock.Mock(return_value=[3, 4])
+        dialog._apply_selection_operation = mock.Mock()
+
+        dialog._apply_drag_selection(QPoint(1, 2), QPoint(10, 12), "remove")
+
+        dialog._mesh_point_ids_in_rectangle.assert_called_once()
+        dialog._surface_point_ids_in_rectangle.assert_not_called()
+        dialog._apply_selection_operation.assert_called_once_with([3, 4], "remove")
+
+    def test_role_presets_update_current_role_and_direction_vector(self):
+        dialog = _build_dialog_for_role_presets()
+
+        dialog._activate_fix_all_role()
+        self.assertEqual(dialog.current_role, "fix")
+        np.testing.assert_array_equal(dialog.get_load_direction(), np.asarray([1.0, 1.0, 1.0]))
+
+        dialog._activate_fix_role()
+        self.assertEqual(dialog.current_role, "fix")
+        np.testing.assert_array_equal(dialog.get_load_direction(), np.asarray([1.0, 1.0, 1.0]))
+
+        dialog._activate_load_x_role()
+        self.assertEqual(dialog.current_role, "load")
+        np.testing.assert_array_equal(dialog.get_load_direction(), np.asarray([1.0, 0.0, 0.0]))
+
+        dialog._activate_load_y_role()
+        np.testing.assert_array_equal(dialog.get_load_direction(), np.asarray([0.0, 1.0, 0.0]))
+
+        dialog._activate_load_z_role()
+        np.testing.assert_array_equal(dialog.get_load_direction(), np.asarray([0.0, 0.0, 1.0]))
+
+        dialog._activate_load_role()
+        np.testing.assert_array_equal(dialog.get_load_direction(), np.asarray([0.0, 0.0, -1.0]))
+
+        self.assertEqual(dialog._enable_single_pick_mode.call_count, 6)
+
+    def test_single_pick_ignores_non_surface_picker(self):
+        dialog = _build_dialog_for_selection()
+        dialog._ctrl_pressed = mock.Mock(return_value=False)
+        picker = SimpleNamespace(
+            GetActor=mock.Mock(return_value=None),
+            GetDataSet=mock.Mock(return_value=None),
+        )
+
+        dialog._on_single_pick(np.asarray([2.0, 0.0, 0.0]), picker)
+
+        self.assertEqual(dialog.load_ids, [0, 2])
+        self.assertEqual(dialog.fix_ids, [4])
+        dialog.mesh.find_closest_point.assert_not_called()
+
+    def test_add_points_only_appends_to_current_role(self):
+        dialog = _build_dialog_for_selection()
+
+        dialog.add_points([2, 3, 4])
+
+        self.assertEqual(dialog.load_ids, [0, 2, 3, 4])
+        self.assertEqual(dialog.fix_ids, [])
+
+    def test_remove_points_deletes_ids_from_any_role(self):
+        dialog = _build_dialog_for_selection()
+
+        dialog.remove_points([0, 4])
+
+        self.assertEqual(dialog.load_ids, [2])
+        self.assertEqual(dialog.fix_ids, [])
+
+    def test_single_pick_prefers_picker_point_id_over_nearest_search(self):
+        dialog = _build_dialog_for_selection()
+        dialog._ctrl_pressed = mock.Mock(return_value=False)
+        picker = SimpleNamespace(
+            GetActor=mock.Mock(return_value=object()),
+            GetPointId=mock.Mock(return_value=3),
+            GetDataSet=mock.Mock(return_value=SimpleNamespace(
+                n_points=5,
+                point_data={"point_id": np.asarray([0, 1, 2, 3, 4], dtype=np.int64)},
+            )),
+        )
+
+        dialog._on_single_pick(np.asarray([99.0, 0.0, 0.0]), picker)
+
+        self.assertEqual(dialog.load_ids, [3])
+        dialog.mesh.find_closest_point.assert_not_called()
+
+    def test_single_pick_without_ctrl_replaces_current_role_selection(self):
+        dialog = _build_dialog_for_selection()
+        dialog._ctrl_pressed = mock.Mock(return_value=False)
+
+        dialog._on_single_pick(np.asarray([2.0, 0.0, 0.0]))
+
+        self.assertEqual(dialog.load_ids, [2])
+        self.assertEqual(dialog.fix_ids, [4])
+
+    def test_single_pick_with_ctrl_toggles_current_role_selection(self):
+        dialog = _build_dialog_for_selection()
+        dialog._ctrl_pressed = mock.Mock(return_value=True)
+
+        dialog._on_single_pick(np.asarray([2.0, 0.0, 0.0]))
+
+        self.assertEqual(dialog.load_ids, [0])
+        self.assertEqual(dialog.fix_ids, [4])
+
+    def test_box_pick_without_ctrl_replaces_current_role_selection(self):
+        dialog = _build_dialog_for_selection()
+        dialog._ctrl_pressed = mock.Mock(return_value=False)
+        dialog._collect_picked_point_ids = mock.Mock(return_value=[2, 3])
+        dialog._enable_single_pick_mode = mock.Mock()
+
+        dialog._complete_box_pick(object())
+
+        self.assertEqual(dialog.load_ids, [2, 3])
+        self.assertEqual(dialog.fix_ids, [4])
+        dialog._enable_single_pick_mode.assert_called_once()
+
+    def test_box_pick_with_ctrl_toggles_current_role_selection(self):
+        dialog = _build_dialog_for_selection()
+        dialog._ctrl_pressed = mock.Mock(return_value=True)
+        dialog._collect_picked_point_ids = mock.Mock(return_value=[2, 3])
+        dialog._enable_single_pick_mode = mock.Mock()
+
+        dialog._complete_box_pick(object())
+
+        self.assertEqual(dialog.load_ids, [0, 3])
+        self.assertEqual(dialog.fix_ids, [4])
+        dialog._enable_single_pick_mode.assert_called_once()
+
+
+class PointSelectionResultTests(unittest.TestCase):
+    def test_empty_boundary_condition_result_keeps_only_main_mesh_with_zero_masks(self):
+        mesh = pv.PolyData(
+            np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                ],
+                dtype=float,
+            )
+        )
+
+        result = build_boundary_condition_result(mesh, load_ids=[], fix_ids=[])
+
+        self.assertEqual(set(result.keys()), {"boundary_conditions"})
+        boundary_mesh = result["boundary_conditions"]
+        np.testing.assert_array_equal(boundary_mesh.point_data["selected_points"], np.zeros(3, dtype=np.uint8))
+        np.testing.assert_array_equal(boundary_mesh.point_data["fix_mask"], np.zeros(3, dtype=np.uint8))
+        np.testing.assert_array_equal(boundary_mesh.point_data["load_mask"], np.zeros(3, dtype=np.uint8))
+
+    def test_boundary_condition_result_omits_empty_helper_point_clouds(self):
+        mesh = pv.PolyData(
+            np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                ],
+                dtype=float,
+            )
+        )
+
+        result = build_boundary_condition_result(mesh, load_ids=[1], fix_ids=[])
+
+        self.assertEqual(set(result.keys()), {"boundary_conditions"})
+
+    def test_boundary_condition_result_never_exports_helper_meshes(self):
+        mesh = pv.PolyData(
+            np.asarray(
+                [
+                    [0.0, 0.0, 0.0],
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ],
+                dtype=float,
+            )
+        )
+
+        result = build_boundary_condition_result(mesh, load_ids=[1], fix_ids=[3])
+
+        self.assertEqual(set(result.keys()), {"boundary_conditions"})
+
+
+if __name__ == "__main__":
+    unittest.main()

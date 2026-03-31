@@ -1,5 +1,6 @@
 from algorithms.algorithmBase import AlgorithmBase
 from pydantic import BaseModel, Field
+from utils.meshType import meshType
 
 class MeshTransformation(AlgorithmBase):
     def __init__(self, parent=None):
@@ -16,21 +17,13 @@ class MeshTransformation(AlgorithmBase):
 
     def run(self, params: Parameters, **kwargs):
         mesh = kwargs['mesh'].pv_mesh
-        
-        # Correctly pass the translation vector as a list
-        mesh.translate([params.TX, params.TY, params.TZ], inplace=True)
-        
-        # The rotate methods are correct as they take a single angle
+
+        # Apply the transform directly to the selected mesh item.
+        mesh.scale([params.S, params.S, params.S], inplace=True)
         mesh.rotate_x(params.RX, inplace=True)
         mesh.rotate_y(params.RY, inplace=True)
         mesh.rotate_z(params.RZ, inplace=True)
-
-        # Correctly pass the scale factor as a list for uniform scaling
-        mesh.scale([params.S, params.S, params.S], inplace=True)
-        
-        # The algorithm should not return anything directly;
-        # results are handled through signals or model updates.
-        # return mesh
+        mesh.translate([params.TX, params.TY, params.TZ], inplace=True)
 
     @classmethod
     def name(self):
@@ -46,8 +39,20 @@ class MeshTransformation(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(self):
-        return ['MESH']
+        return [meshType.MESH]
     
     @classmethod
     def inputFieldTypes(self):
         return None
+
+    @classmethod
+    def executionMode(cls) -> str:
+        return "main_thread"
+
+    @classmethod
+    def mutatesInputMesh(cls) -> bool:
+        return True
+
+    @classmethod
+    def livePreviewEnabled(cls) -> bool:
+        return True

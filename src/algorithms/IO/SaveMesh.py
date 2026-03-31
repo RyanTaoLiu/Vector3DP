@@ -72,7 +72,7 @@ class SaveMesh(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(cls):
-        return "MESH"
+        return meshType.MESH
     
     @classmethod
     def inputFieldTypes(cls):

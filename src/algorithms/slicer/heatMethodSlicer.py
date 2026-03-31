@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field
 from algorithms.algorithmBase import AlgorithmBase
 from utils.lazyImports import require
 from collections import defaultdict
+from utils.meshType import meshType
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -13,7 +14,12 @@ if TYPE_CHECKING:
     
 class HeatMethodSlicer(AlgorithmBase):
     class Parameters(BaseModel):
-        pass
+        bottomSourceHeight: float = Field(
+            default=0.0,
+            ge=0.0,
+            title="BottomSourceHeight",
+            description="Include points with z <= z_min + this height. 0 means auto.",
+        )
 
     def lazyimport(self):
         require(globals(), pv='pyvista')
@@ -95,38 +101,45 @@ class HeatMethodSlicer(AlgorithmBase):
 
         return A, L
 
+    def _solve_poisson_with_anchor(self, laplacian, rhs, anchor_index: int):
+        n_points = laplacian.shape[0]
+        phi = np.zeros(n_points, dtype=float)
+        free_mask = np.ones(n_points, dtype=bool)
+        free_mask[anchor_index] = False
+
+        if not np.any(free_mask):
+            return phi
+
+        lhs = laplacian[free_mask][:, free_mask].tocsr()
+        lhs = lhs + sp.eye(lhs.shape[0], format="csr") * 1e-10
+        phi[free_mask] = spla.spsolve(lhs, rhs[free_mask])
+        return phi
+
     def compute_heat_method(self, mesh: 'pv.UnstructuredGrid', source_indices: list[int]):
         points = mesh.points
         tets = mesh.cells_dict[pv.CellType.TETRA].reshape(-1, 4)
         n_points = points.shape[0]
 
-        # A, L = self.build_laplacian_and_mass(points, tets)
         A, L = self.build_laplacian_and_mass_vectorized(points, tets)
 
-        # Step 1: solve heat equation
         t = self.estimate_time_step(mesh)
-        u0 = np.zeros(n_points)
-        u0[source_indices] = 100
+        u0 = np.zeros(n_points, dtype=float)
+        u0[source_indices] = 1.0
         lhs = A + t * L
         rhs = A @ u0
         u = spla.spsolve(lhs, rhs)
-        mesh.point_data['u'] = u
-        # Step 2: compute gradient
+
         grads = self.compute_tet_gradients(mesh, u)
-        grad_norm = np.linalg.norm(grads, axis=1, keepdims=True) + 1e-10
-        normalized_grad = grads / grad_norm
+        grad_norm = np.linalg.norm(grads, axis=1, keepdims=True) + 1e-12
+        direction_field = -grads / grad_norm
 
-        gradmesh = mesh.cell_centers()
-        gradmesh.point_data['normalized_grad'] = normalized_grad
-        gradGlyph = gradmesh.glyph(orient='normalized_grad', factor=0.1)
-        # Step 3: compute divergence of normalized gradient
-        div = self.compute_point_divergence(mesh, normalized_grad)
-        mesh.point_data['div'] = div
+        div = self.compute_point_divergence(mesh, direction_field)
+        phi = self._solve_poisson_with_anchor(L, div, anchor_index=source_indices[0])
 
-        # Step 4: solve Poisson equation
-        phi = spla.spsolve(L, div)
+        if float(np.mean(phi[source_indices])) > float(np.mean(phi)):
+            phi = phi.max() - phi
+
         phi -= phi.min()
-        mesh.point_data['phi'] = phi
         return phi
 
     def build_laplacian_and_mass(self, points, tets):
@@ -268,24 +281,72 @@ class HeatMethodSlicer(AlgorithmBase):
 
         return divergence
 
+    def _select_bottom_source_indices(self, mesh, bottom_source_height: float):
+        z_values = mesh.points[:, 2]
+        z_min = float(z_values.min())
+        avg_edge_length = float(np.sqrt(self.estimate_time_step(mesh)))
+        auto_band = max(avg_edge_length * 0.25, 1e-6)
+        band = float(bottom_source_height) if bottom_source_height > 0 else auto_band
+
+        source_indices = np.flatnonzero(z_values <= z_min + band)
+        if source_indices.size == 0:
+            source_indices = np.array([int(np.argmin(z_values))], dtype=np.int64)
+
+        return source_indices.tolist(), z_min, band
+
     def run(self, params: Parameters, **kwargs):
-        pass
+        source_mesh = kwargs['mesh'].pv_mesh
+        mesh = source_mesh.copy(deep=True)
+
+        if not isinstance(mesh, pv.UnstructuredGrid):
+            raise TypeError("Heat Method Slicer expects a tetrahedral UnstructuredGrid.")
+        if pv.CellType.TETRA not in mesh.cells_dict:
+            raise ValueError("Heat Method Slicer only supports tetrahedral meshes.")
+
+        source_indices, z_min, source_band = self._select_bottom_source_indices(
+            mesh,
+            params.bottomSourceHeight,
+        )
+        phi = np.asarray(self.compute_heat_method(mesh, source_indices), dtype=float)
+
+        phi_max = float(phi.max())
+        if phi_max > 1e-12:
+            phi /= phi_max
+        else:
+            phi[:] = 0.0
+
+        gradient = self.compute_tet_gradients(mesh, phi)
+        gradient_norm = np.linalg.norm(gradient, axis=1, keepdims=True)
+        gradient = gradient / (gradient_norm + 1e-12)
+
+        mesh.point_data['slicer_value'] = phi
+        mesh.cell_data['gradient'] = gradient
+        mesh.set_active_scalars('slicer_value')
+        mesh.field_data['bottom_source_z'] = np.array([z_min], dtype=float)
+        mesh.field_data['bottom_source_band'] = np.array([source_band], dtype=float)
+        mesh.field_data['bottom_source_count'] = np.array([len(source_indices)], dtype=np.int64)
+        return mesh
 
     @classmethod
     def name(cls)->str:
-        return 'Heat Method Slicer'
+        return 'Heat Method Scalar Field'
 
     @classmethod
     def introduction(cls)->str:
-        return 'Heat Method Slicer'
+        return 'Generate a bottom-seeded scalar field only. Use Slicer to turn the field into layers.'
 
     @classmethod
     def help(cls)->str:
-        return 'Heat Method Slicer'
+        return (
+            "Use the tetra mesh bottom face as the heat source, write the normalized "
+            "distance field to point_data['slicer_value'], and write the normalized "
+            "cell gradient to cell_data['gradient']. This class only generates the field; "
+            "run Slicer afterwards if you want contour layers."
+        )
 
     @classmethod
-    def inputMeshTypes(cls)->list[str]|str|None:
-        return 'TETRA'
+    def inputMeshTypes(cls) -> list[meshType] | meshType | None:
+        return meshType.TETRA
 
     @classmethod
     def inputFieldTypes(cls)->list[str]|str|None:
@@ -294,10 +355,8 @@ class HeatMethodSlicer(AlgorithmBase):
 if __name__ == '__main__':
     import pyvista as pv
     import numpy as np
-    from algorithms.utils.remesh import mlRemesh
-    import scipy.sparse as sp
-    import scipy.sparse.linalg as spla
     import tetgen
+    from components.meshView.meshItem import MeshItem
 
     pvmesh = pv.read_meshio('../data/mesh/spot_triangulated1.obj')
     pvmesh = pvmesh.extract_geometry()
@@ -305,6 +364,5 @@ if __name__ == '__main__':
     tet.tetrahedralize(switches='pq1.1/10Y')
     tetmesh = tet.grid
     hms = HeatMethodSlicer()
-    hms(tetmesh=tetmesh, source_indices=[0])
-
-    print(hms.compute_heat_method(tetmesh, [0]))
+    result = hms.run(hms.Parameters(), mesh=MeshItem(tetmesh, 'tetmesh', meshType.TETRA))
+    print(result.point_data['slicer_value'])

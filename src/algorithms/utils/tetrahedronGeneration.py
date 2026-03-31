@@ -1,6 +1,7 @@
 from algorithms.algorithmBase import AlgorithmBase
 from pydantic import BaseModel, Field
 from utils.lazyImports import require
+from utils.meshType import meshType
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import tetgen
@@ -38,7 +39,7 @@ class TetrahedronGenerator(AlgorithmBase):
     
     @classmethod
     def inputMeshTypes(cls):
-        return 'POLY'
+        return meshType.POLY
     
     @classmethod
     def inputFieldTypes(cls):
