@@ -1,6 +1,3 @@
-import tetgen
-from scipy import spatial
-
 from algorithms.algorithmBase import AlgorithmBase
 from pydantic import BaseModel, Field
 from utils.lazyImports import require
@@ -32,12 +29,11 @@ class SupportGeneration(AlgorithmBase):
     def lazyimport(self):
         require(globals(), pv='pyvista')
         require(globals(), np='numpy')
-        
+        require(globals(), tetgen='tetgen')
         require(globals(), ssi='scipy.interpolate')
         require(globals(), sp='scipy.sparse')
         require(globals(), spla='scipy.sparse.linalg')
         require(globals(), scs='scipy.spatial')
-        
         require(globals(), pymeshlab='pymeshlab')
         require(globals(), DBSCAN='sklearn.cluster:DBSCAN')
 

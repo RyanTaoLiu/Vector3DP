@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QMainWindow, QMenuBar, QStatusBar, QAction
+from PyQt5.QtWidgets import QMainWindow, QMenuBar, QStatusBar, QAction, QMessageBox
 from PyQt5.QtGui import QKeySequence
 from PyQt5.QtCore import QSettings
 
@@ -12,11 +12,13 @@ from components.dataManager.dataManager import DataManager
 from components.logger.loggerWidget import LoggerWidget
 from algorithms.algorithmManager import AlgorithmManager
 from utils.globalVars import QSETTINGS_FILE_PATH
+from utils.version import build_about_dialog_payload, build_application_title, read_project_version
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('Multi-Axis Printing')
+        self.app_version = read_project_version()
+        self.setWindowTitle(build_application_title(version=self.app_version))
         
         # Set organization and app name for QSettings
         self.settings = QSettings(QSETTINGS_FILE_PATH, QSettings.IniFormat)
@@ -177,6 +179,11 @@ class MainWindow(QMainWindow):
 
     def initHelpMenu(self):
         self.help_menu = self.menu_bar.addMenu('Help')
+        self.help_menu_actions = {}
+
+        about_action = QAction('About', self)
+        self.help_menu_actions['about_action'] = about_action
+        self.help_menu.addAction(about_action)
 
     def initAlgorithmMenu(self):
         self.algorithm_menu = self.menu_bar.addMenu('Algorithm')
@@ -193,12 +200,27 @@ class MainWindow(QMainWindow):
 
     def connectActions(self):
         self.connectFileMenuActions()
+        self.connectHelpMenuActions()
     
     def connectFileMenuActions(self):
         self.file_menu_actions['import_mesh_action'].triggered.connect(self.data_manager.importMesh)
         self.file_menu_actions['export_mesh_action'].triggered.connect(
             lambda: self.data_manager.exportMesh(self.mesh_tree_view.get_selected_mesh())
         )
+
+    def connectHelpMenuActions(self):
+        self.help_menu_actions['about_action'].triggered.connect(self.showAboutDialog)
+
+    def showAboutDialog(self):
+        about_payload = build_about_dialog_payload(version=self.app_version)
+        dialog = QMessageBox(self)
+        dialog.setIcon(QMessageBox.Information)
+        dialog.setWindowTitle(about_payload['window_title'])
+        dialog.setText(about_payload['text'])
+        dialog.setInformativeText(about_payload['informative_text'])
+        dialog.setDetailedText(about_payload['detailed_text'])
+        dialog.setStandardButtons(QMessageBox.Ok)
+        dialog.exec_()
 
     def closeEvent(self, event):
         """

@@ -12,6 +12,7 @@ SRC_BASE_DIR = os.path.join(GLOBAL_SETTINGS_DIR, '..')
 
 # It is used to store the path to the project
 BASE_DIR = os.path.join(SRC_BASE_DIR, '..')
+VERSION_FILE_PATH = os.path.join(BASE_DIR, 'VERSION')
 
 RESOURCES_DIR = os.path.join(BASE_DIR, 'resources')
 # It is used to store the ICONS directory
