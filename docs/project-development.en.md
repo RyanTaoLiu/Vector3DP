@@ -22,10 +22,10 @@ Documentation contributor reference used in branch examples:
 - Project name: `MultiAxisPrinting`
 - Formal version: `0.1.0`
 - Canonical version source: repository-root `VERSION`
-- Current development branch: `feat/3axis-slicer-direction-mode`
-- Current baseline commit: `e1d2f7f`
-- Baseline commit date: `2026-03-31`
-- Baseline commit message: `feat: update multi-axis slicer project`
+- Current development branch: `dev`
+- Current baseline commit: `635089a`
+- Baseline commit date: `2026-04-19`
+- Baseline commit message: `fix: align reinforce naming and cell scalar rendering`
 
 Recommendations:
 
@@ -119,6 +119,16 @@ The project is best described as a Qt MVC + MVP hybrid:
 - `MeshTreeView` reflects model updates automatically.
 - `MeshPyvistaViewer` listens for model changes and rebuilds or updates the corresponding actors.
 - Algorithm output is pushed back into the same model so the tree and viewer stay synchronized.
+
+### 5.3 Field References and Viewer Rendering Rules
+
+- `MeshItem` distinguishes point and cell fields through prefixed references:
+  `p:<name>` for point fields and `c:<name>` for cell fields.
+- For backward compatibility with older saved UI state and field names, the code still accepts
+  `point_based:<name>` and `cell_based:<name>`.
+- `MeshPyvistaViewer` resolves the field reference first, then decides whether the render source is point-data or cell-data.
+- On newer PyVista versions, cell-based scalar rendering should use `preference="cell"` rather than the removed `use_cell_scalars=True` argument.
+- Cell-based vector overlays are still generated from `cell_centers()` before glyphing so the arrow overlay remains point-driven.
 
 ## 6. `algorithms` Module Design
 
@@ -342,7 +352,7 @@ Completed:
 
 - `Slicer`
 - `HeatMethodSlicer`
-- `3AxisSlicer` with direction modes, nozzle constraints, smoothing, validation, and strong tests
+- `3AxisReinforceSlicer` with direction modes, nozzle constraints, smoothing, validation, and strong tests
 
 TODO:
 
@@ -409,7 +419,7 @@ Completed:
 
 - utility algorithms for tetrahedral generation, gradients, transformations, glyphs, and measurements
 - shared lazy-loading and mesh typing utilities
-- test coverage for `3AxisSlicer`, `AlgorithmWidget`, `DataManager`, `MeshPyvistaViewer`, and `PointSelectionDialog`
+- test coverage for `3AxisReinforceSlicer`, `AlgorithmWidget`, `DataManager`, `MeshPyvistaViewer`, and `PointSelectionDialog`
 - minimal regression tests for `VERSION` loading and `supportGeneration` lazy import
 
 TODO:
@@ -438,7 +448,7 @@ The repository already has the shape of a strong extensible desktop algorithm pl
 
 - the Qt main UI and mesh data model
 - the algorithm plugin framework
-- `3AxisSlicer`
+- `3AxisReinforceSlicer`
 - interactive FEA boundary-condition editing plus simplified principal-stress solving
 - targeted GUI and algorithm tests
 
