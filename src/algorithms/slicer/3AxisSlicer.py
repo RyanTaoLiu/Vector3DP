@@ -163,15 +163,62 @@ class threeAxisSlicer(AlgorithmBase):
         stress_direction[valid] = stress_vectors[valid] / stress_norm[valid, None]
         return stress_direction, stress_weight, clip_value
 
-    def _compute_global_printable_direction(self, point_vectors, nozzle_angle_rad: float):
+    def _normalize_single_vector(self, vector, fallback=None):
+        vector = np.asarray(vector, dtype=float).reshape(1, 3)
+        if fallback is None:
+            normalized = self._normalize_vectors(vector)
+        else:
+            fallback = np.asarray(fallback, dtype=float).reshape(1, 3)
+            normalized = self._normalize_vectors(vector, fallback=fallback)
+        return normalized[0]
+
+    def _estimate_stress_guided_global_direction(self, stress_direction, stress_weight, fallback_direction=None):
+        stress_direction = np.asarray(stress_direction, dtype=float)
+        stress_weight = np.asarray(stress_weight, dtype=float)
+        active = stress_weight > 1e-12
+        if not np.any(active):
+            raise ValueError("Auto direction estimation requires at least one active stress vector.")
+
+        active_direction = stress_direction[active]
+        active_weight = stress_weight[active]
+        covariance = np.einsum("i,ij,ik->jk", active_weight, active_direction, active_direction)
+        eigvals, eigvecs = np.linalg.eigh(covariance)
+        direction = self._normalize_single_vector(eigvecs[:, int(np.argmin(eigvals))], fallback=fallback_direction)
+        if fallback_direction is not None and float(np.dot(direction, fallback_direction)) < 0.0:
+            direction = -direction
+        return direction
+
+    def _compute_mean_direction(self, point_vectors, fallback_direction=None):
         point_vectors = np.asarray(point_vectors, dtype=float)
         if point_vectors.ndim != 2 or point_vectors.shape[1] != 3:
-            raise ValueError("Global printable direction expects an (N, 3) vector field.")
+            raise ValueError("Mean direction expects an (N, 3) vector field.")
+        return self._normalize_single_vector(point_vectors.mean(axis=0), fallback=fallback_direction)
 
-        reference = np.mean(point_vectors, axis=0, keepdims=True)
-        reference = self._normalize_vectors(reference, fallback=np.array([[0.0, 0.0, 1.0]], dtype=float))
-        reference = self._clamp_to_nozzle_cone(reference, nozzle_angle_rad, fallback_vectors=reference)
-        return np.tile(reference, (point_vectors.shape[0], 1))
+    def _compute_global_target_direction(self, global_print_direction, count: int):
+        global_print_direction = self._normalize_single_vector(global_print_direction)
+        return np.tile(global_print_direction[None, :], (count, 1))
+
+    def _update_global_print_direction_joint(
+        self,
+        current_direction,
+        stress_direction,
+        stress_weight,
+        global_smooth_weight: float,
+        fallback_direction,
+    ):
+        stress_axis = self._estimate_stress_guided_global_direction(
+            stress_direction,
+            stress_weight,
+            fallback_direction=fallback_direction,
+        )
+        field_axis = self._compute_mean_direction(
+            current_direction,
+            fallback_direction=stress_axis,
+        )
+        return self._normalize_single_vector(
+            (1.0 - global_smooth_weight) * stress_axis + global_smooth_weight * field_axis,
+            fallback=stress_axis,
+        )
 
     def _blend_auto_targets(self, local_target, global_target, global_smooth_weight: float):
         local_target = self._normalize_vectors(local_target)
@@ -196,19 +243,22 @@ class threeAxisSlicer(AlgorithmBase):
             perp[use_y] = np.cross(vectors[use_y], ref_y[use_y])
         return self._normalize_vectors(perp)
 
-    def _clamp_to_nozzle_cone(self, vectors, nozzle_angle_rad: float, fallback_vectors=None):
+    def _clamp_to_cone_axis(self, vectors, cone_axis, nozzle_angle_rad: float, fallback_vectors=None):
+        vectors = np.asarray(vectors, dtype=float)
+        cone_axis = self._normalize_single_vector(cone_axis)
+        if fallback_vectors is None:
+            fallback_vectors = np.tile(cone_axis[None, :], (vectors.shape[0], 1))
         vectors = self._normalize_vectors(vectors, fallback=fallback_vectors)
         clamped = vectors.copy()
-        clamped[clamped[:, 2] < 0.0] *= -1.0
 
         cos_alpha = float(np.cos(nozzle_angle_rad))
         sin_alpha = float(np.sin(nozzle_angle_rad))
-        need_clamp = clamped[:, 2] < cos_alpha
+        dot = np.sum(clamped * cone_axis[None, :], axis=1)
+        need_clamp = dot < cos_alpha
         if not np.any(need_clamp):
             return clamped
 
-        vertical = np.array([0.0, 0.0, 1.0], dtype=float)
-        horizontal = clamped - clamped[:, 2:3] * vertical
+        horizontal = clamped - dot[:, None] * cone_axis[None, :]
         horizontal_norm = np.linalg.norm(horizontal, axis=1, keepdims=True)
         horizontal_dir = np.zeros_like(horizontal)
         valid_horizontal = horizontal_norm[:, 0] > 1e-12
@@ -216,12 +266,15 @@ class threeAxisSlicer(AlgorithmBase):
 
         if np.any(~valid_horizontal):
             if fallback_vectors is None:
-                fallback_vectors = np.tile(np.array([[1.0, 0.0, 0.0]], dtype=float), (clamped.shape[0], 1))
+                fallback_vectors = np.tile(cone_axis[None, :], (clamped.shape[0], 1))
             else:
                 fallback_vectors = np.asarray(fallback_vectors, dtype=float)
                 if fallback_vectors.ndim == 1:
                     fallback_vectors = np.tile(fallback_vectors[None, :], (clamped.shape[0], 1))
-            fallback_horizontal = fallback_vectors - fallback_vectors[:, 2:3] * vertical
+            fallback_horizontal = (
+                fallback_vectors
+                - np.sum(fallback_vectors * cone_axis[None, :], axis=1, keepdims=True) * cone_axis[None, :]
+            )
             fallback_horizontal_norm = np.linalg.norm(fallback_horizontal, axis=1, keepdims=True)
             valid_fallback = fallback_horizontal_norm[:, 0] > 1e-12
 
@@ -233,10 +286,10 @@ class threeAxisSlicer(AlgorithmBase):
             need_arbitrary = (~valid_horizontal) & (~valid_fallback)
             if np.any(need_arbitrary):
                 horizontal_dir[need_arbitrary] = self._arbitrary_perpendicular(
-                    np.tile(vertical[None, :], (np.sum(need_arbitrary), 1))
+                    np.tile(cone_axis[None, :], (np.sum(need_arbitrary), 1))
                 )
 
-        clamped[need_clamp] = cos_alpha * vertical + sin_alpha * horizontal_dir[need_clamp]
+        clamped[need_clamp] = cos_alpha * cone_axis[None, :] + sin_alpha * horizontal_dir[need_clamp]
         return self._normalize_vectors(clamped)
 
     def _project_current_to_stress_orthogonal(self, current_direction, stress_direction):
@@ -270,28 +323,9 @@ class threeAxisSlicer(AlgorithmBase):
             raise ValueError("Specified nozzle direction cannot be the zero vector.")
 
         normalized_direction = original_direction / direction_norm
-        cos_alpha = float(np.cos(nozzle_angle_rad))
-        sin_alpha = float(np.sin(nozzle_angle_rad))
-        clamped_direction = normalized_direction.copy()
+        return original_direction, normalized_direction, False
 
-        if clamped_direction[2] < cos_alpha:
-            horizontal = clamped_direction[:2]
-            horizontal_norm = float(np.linalg.norm(horizontal))
-            if horizontal_norm > 1e-12:
-                horizontal_dir = horizontal / horizontal_norm
-            else:
-                horizontal_dir = np.array([1.0, 0.0], dtype=float)
-
-            clamped_direction = np.array(
-                [sin_alpha * horizontal_dir[0], sin_alpha * horizontal_dir[1], cos_alpha],
-                dtype=float,
-            )
-
-        clamped_direction = clamped_direction / float(np.linalg.norm(clamped_direction))
-        clamped = not np.allclose(clamped_direction, normalized_direction, atol=1e-8, rtol=1e-8)
-        return original_direction, clamped_direction, clamped
-
-    def _validate_final_direction_field(self, direction_field, nozzle_angle_rad: float, tolerance: float = 1e-6):
+    def _validate_final_direction_field(self, direction_field, cone_axis, nozzle_angle_rad: float, tolerance: float = 1e-6):
         direction_field = np.asarray(direction_field, dtype=float)
         if not np.all(np.isfinite(direction_field)):
             raise ValueError("Final reconstructed direction field contains non-finite values.")
@@ -299,53 +333,58 @@ class threeAxisSlicer(AlgorithmBase):
             raise ValueError("Final reconstructed direction field contains degenerate zero or near-zero vectors.")
 
         cos_alpha = float(np.cos(nozzle_angle_rad))
-        if np.any(direction_field[:, 2] < (cos_alpha - tolerance)):
+        cone_axis = self._normalize_single_vector(cone_axis)
+        if np.any(np.sum(direction_field * cone_axis[None, :], axis=1) < (cos_alpha - tolerance)):
             raise ValueError("Final reconstructed direction field violates nozzleApexAngleDeg.")
 
-    def _validate_exported_cell_gradient_field(self, cell_gradient, nozzle_angle_rad: float, tolerance: float = 1e-6):
+    def _validate_exported_cell_gradient_field(self, cell_gradient, cone_axis, nozzle_angle_rad: float, tolerance: float = 1e-6):
         cell_gradient = np.asarray(cell_gradient, dtype=float)
         if not np.all(np.isfinite(cell_gradient)):
             raise ValueError("Exported cell gradient field contains non-finite values.")
 
         cos_alpha = float(np.cos(nozzle_angle_rad))
-        if np.any(cell_gradient[:, 2] < (cos_alpha - tolerance)):
+        cone_axis = self._normalize_single_vector(cone_axis)
+        if np.any(np.sum(cell_gradient * cone_axis[None, :], axis=1) < (cos_alpha - tolerance)):
             raise ValueError("Exported cell gradient field violates nozzleApexAngleDeg.")
 
-    def _finalize_point_direction_field(self, direction_field, nozzle_angle_rad: float, fallback_vectors=None):
+    def _finalize_point_direction_field(self, direction_field, cone_axis, nozzle_angle_rad: float, fallback_vectors=None):
         direction_field = np.asarray(direction_field, dtype=float)
         if not np.all(np.isfinite(direction_field)):
             raise ValueError("Final reconstructed direction field contains non-finite values.")
         self._validate_non_degenerate_vectors(direction_field, "Final reconstructed direction field")
         direction_field = self._normalize_vectors(direction_field, fallback=fallback_vectors)
-        direction_field = self._clamp_to_nozzle_cone(
+        direction_field = self._clamp_to_cone_axis(
             direction_field,
+            cone_axis,
             nozzle_angle_rad,
             fallback_vectors=fallback_vectors,
         )
         self._validate_non_degenerate_vectors(direction_field, "Final reconstructed direction field")
-        self._validate_final_direction_field(direction_field, nozzle_angle_rad)
+        self._validate_final_direction_field(direction_field, cone_axis, nozzle_angle_rad)
         return direction_field
 
-    def _finalize_cell_gradient_field(self, cell_gradient, nozzle_angle_rad: float, fallback_vectors=None):
+    def _finalize_cell_gradient_field(self, cell_gradient, cone_axis, nozzle_angle_rad: float, fallback_vectors=None):
         cell_gradient = np.asarray(cell_gradient, dtype=float)
         if not np.all(np.isfinite(cell_gradient)):
             raise ValueError("Exported cell gradient field contains non-finite values.")
         self._validate_non_degenerate_vectors(cell_gradient, "Exported cell gradient field")
         cell_gradient = self._normalize_vectors(cell_gradient, fallback=fallback_vectors)
-        cell_gradient = self._clamp_to_nozzle_cone(
+        cell_gradient = self._clamp_to_cone_axis(
             cell_gradient,
+            cone_axis,
             nozzle_angle_rad,
             fallback_vectors=fallback_vectors,
         )
         self._validate_non_degenerate_vectors(cell_gradient, "Exported cell gradient field")
-        self._validate_exported_cell_gradient_field(cell_gradient, nozzle_angle_rad)
+        self._validate_exported_cell_gradient_field(cell_gradient, cone_axis, nozzle_angle_rad)
         return cell_gradient
 
-    def _compute_target_direction(self, current_direction, stress_direction, stress_weight, nozzle_angle_rad):
-        vertical = np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (current_direction.shape[0], 1))
+    def _compute_target_direction(self, current_direction, stress_direction, stress_weight, cone_axis, nozzle_angle_rad):
+        vertical = np.tile(self._normalize_single_vector(cone_axis)[None, :], (current_direction.shape[0], 1))
         orthogonal_direction = self._project_current_to_stress_orthogonal(current_direction, stress_direction)
-        feasible_direction = self._clamp_to_nozzle_cone(
+        feasible_direction = self._clamp_to_cone_axis(
             orthogonal_direction,
+            cone_axis,
             nozzle_angle_rad,
             fallback_vectors=current_direction,
         )
@@ -443,6 +482,75 @@ class threeAxisSlicer(AlgorithmBase):
                 if key in container:
                     del container[key]
 
+    def _rotation_to_positive_z(self, direction):
+        direction = np.asarray(direction, dtype=float)
+        norm = float(np.linalg.norm(direction))
+        if norm <= 1e-12:
+            raise ValueError("Global print direction must be non-zero before rotation to +Z.")
+
+        unit = direction / norm
+        z_axis = np.asarray([0.0, 0.0, 1.0], dtype=float)
+        dot = float(np.clip(np.dot(unit, z_axis), -1.0, 1.0))
+        if np.isclose(dot, 1.0):
+            return np.asarray([1.0, 0.0, 0.0], dtype=float), 0.0
+        if np.isclose(dot, -1.0):
+            return np.asarray([1.0, 0.0, 0.0], dtype=float), 180.0
+
+        axis = np.cross(unit, z_axis)
+        axis_norm = float(np.linalg.norm(axis))
+        if axis_norm <= 1e-12:
+            return np.asarray([1.0, 0.0, 0.0], dtype=float), 0.0
+        axis = axis / axis_norm
+        angle_deg = float(np.degrees(np.arccos(dot)))
+        return axis, angle_deg
+
+    def _rotate_vectors_about_axis(self, vectors, axis, angle_deg):
+        vectors = np.asarray(vectors, dtype=float)
+        axis = np.asarray(axis, dtype=float)
+        axis_norm = float(np.linalg.norm(axis))
+        if axis_norm <= 1e-12 or abs(angle_deg) <= 1e-12:
+            return vectors.copy()
+
+        axis = axis / axis_norm
+        angle_rad = float(np.deg2rad(angle_deg))
+        cos_theta = float(np.cos(angle_rad))
+        sin_theta = float(np.sin(angle_rad))
+        cross_term = np.cross(np.tile(axis[None, :], (vectors.shape[0], 1)), vectors)
+        dot_term = np.sum(vectors * axis[None, :], axis=1, keepdims=True)
+        return (
+            vectors * cos_theta
+            + cross_term * sin_theta
+            + dot_term * axis[None, :] * (1.0 - cos_theta)
+        )
+
+    def _rotate_mesh_about_center_and_fields(self, mesh, axis, angle_deg):
+        rotated = mesh.copy(deep=True)
+        center = np.asarray(rotated.center, dtype=float)
+        rotated.points = self._rotate_vectors_about_axis(rotated.points - center, axis, angle_deg) + center
+
+        for container_name, expected_length in (('point_data', rotated.n_points), ('cell_data', rotated.n_cells)):
+            container = getattr(rotated, container_name)
+            for key in list(container.keys()):
+                values = np.asarray(container[key])
+                if (
+                    values.ndim == 2
+                    and values.shape == (expected_length, 3)
+                    and np.issubdtype(values.dtype, np.number)
+                ):
+                    container[key] = self._rotate_vectors_about_axis(values, axis, angle_deg)
+
+        if not np.all(np.isfinite(rotated.points)):
+            raise ValueError("Rotated reinforce slicer mesh contains non-finite coordinates.")
+        return rotated
+
+    def _rotate_output_to_positive_z(self, mesh, global_print_direction):
+        rotation_axis, rotation_angle_deg = self._rotation_to_positive_z(global_print_direction)
+        rotated_mesh = self._rotate_mesh_about_center_and_fields(mesh, rotation_axis, rotation_angle_deg)
+        rotated_mesh.field_data['rotation_to_positive_z_axis'] = np.asarray(rotation_axis, dtype=float)
+        rotated_mesh.field_data['rotation_to_positive_z_angle_deg'] = np.asarray([rotation_angle_deg], dtype=float)
+        rotated_mesh.field_data['output_global_axis'] = np.asarray([[0.0, 0.0, 1.0]], dtype=float)
+        return rotated_mesh
+
     def _validate_tetrahedral_mesh(self, mesh):
         if not isinstance(mesh, pv.UnstructuredGrid):
             raise TypeError("3-Axis Scalar Field expects a tetrahedral UnstructuredGrid.")
@@ -464,6 +572,8 @@ class threeAxisSlicer(AlgorithmBase):
             params.maxStressClipPercent,
         )
         stress_weight = np.where(stress_weight >= params.minActiveStressWeight, stress_weight, 0.0)
+        active_ratio = float(np.mean(stress_weight > 0.0))
+        saturation_ratio = float(np.mean(np.isclose(stress_weight, 1.0)))
 
         n_points = mesh.n_points
         edges = self._build_edge_list(mesh)
@@ -478,24 +588,51 @@ class threeAxisSlicer(AlgorithmBase):
             original_specified_direction, used_specified_direction, specified_direction_clamped = (
                 self._validate_and_clamp_specified_direction(params, nozzle_angle_rad)
             )
-            reconstruction_direction = np.tile(used_specified_direction[None, :], (n_points, 1))
+            global_print_direction_original = used_specified_direction.copy()
+            global_print_direction = used_specified_direction.copy()
+            print(
+                "[3AxisReinforceSlicer] start: "
+                f"mode=Specified, active_ratio={active_ratio:.4f}, saturation_ratio={saturation_ratio:.4f}, "
+                f"global_axis={np.array2string(global_print_direction, precision=4)}"
+            )
+            reconstruction_direction = np.tile(global_print_direction[None, :], (n_points, 1))
             scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
                 mesh,
                 reconstruction_direction,
             )
         else:
-            current_direction = np.tile(np.array([[0.0, 0.0, 1.0]], dtype=float), (n_points, 1))
-            for _ in range(params.iterationCount):
+            global_print_direction = self._estimate_stress_guided_global_direction(
+                stress_direction,
+                stress_weight,
+                fallback_direction=np.asarray([0.0, 0.0, 1.0], dtype=float),
+            )
+            global_print_direction_original = global_print_direction.copy()
+            print(
+                "[3AxisReinforceSlicer] start: "
+                f"mode=Auto, active_ratio={active_ratio:.4f}, saturation_ratio={saturation_ratio:.4f}, "
+                f"global_axis0={np.array2string(global_print_direction, precision=4)}"
+            )
+            current_direction = np.tile(global_print_direction[None, :], (n_points, 1))
+            for iteration_idx in range(params.iterationCount):
+                global_print_direction = self._update_global_print_direction_joint(
+                    current_direction,
+                    stress_direction,
+                    stress_weight,
+                    params.globalSmoothWeight,
+                    global_print_direction,
+                )
+                print(
+                    "[3AxisReinforceSlicer] iter="
+                    f"{iteration_idx}: global_axis={np.array2string(global_print_direction, precision=4)}"
+                )
                 local_target_direction = self._compute_target_direction(
                     current_direction,
                     stress_direction,
                     stress_weight,
+                    global_print_direction,
                     nozzle_angle_rad,
                 )
-                global_target_direction = self._compute_global_printable_direction(
-                    current_direction,
-                    nozzle_angle_rad,
-                )
+                global_target_direction = self._compute_global_target_direction(global_print_direction, n_points)
                 target_direction = self._blend_auto_targets(
                     local_target_direction,
                     global_target_direction,
@@ -511,8 +648,9 @@ class threeAxisSlicer(AlgorithmBase):
                     edges,
                     params.smoothingWeight,
                 )
-                updated_direction = self._clamp_to_nozzle_cone(
+                updated_direction = self._clamp_to_cone_axis(
                     updated_direction,
+                    global_print_direction,
                     nozzle_angle_rad,
                     fallback_vectors=current_direction,
                 )
@@ -523,9 +661,17 @@ class threeAxisSlicer(AlgorithmBase):
                 )
                 current_direction = self._finalize_point_direction_field(
                     reconstructed_direction,
+                    global_print_direction,
                     nozzle_angle_rad,
                     fallback_vectors=updated_direction,
                 )
+            global_print_direction = self._update_global_print_direction_joint(
+                current_direction,
+                stress_direction,
+                stress_weight,
+                params.globalSmoothWeight,
+                global_print_direction,
+            )
             reconstruction_direction = current_direction
             scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
                 mesh,
@@ -533,6 +679,7 @@ class threeAxisSlicer(AlgorithmBase):
             )
             final_direction = self._finalize_point_direction_field(
                 final_direction,
+                global_print_direction,
                 nozzle_angle_rad,
                 fallback_vectors=reconstruction_direction,
             )
@@ -542,6 +689,7 @@ class threeAxisSlicer(AlgorithmBase):
 
         final_direction = self._finalize_point_direction_field(
             final_direction,
+            global_print_direction,
             nozzle_angle_rad,
             fallback_vectors=reconstruction_direction,
         )
@@ -551,6 +699,7 @@ class threeAxisSlicer(AlgorithmBase):
         )
         final_direction = self._finalize_point_direction_field(
             final_direction,
+            global_print_direction,
             nozzle_angle_rad,
         )
 
@@ -564,6 +713,7 @@ class threeAxisSlicer(AlgorithmBase):
         cell_gradient[flip_cell] *= -1.0
         cell_gradient = self._finalize_cell_gradient_field(
             cell_gradient,
+            global_print_direction,
             nozzle_angle_rad,
         )
 
@@ -575,19 +725,25 @@ class threeAxisSlicer(AlgorithmBase):
                     final_direction,
                     stress_direction,
                     stress_weight,
+                    global_print_direction,
                     nozzle_angle_rad,
                 ),
-                self._compute_global_printable_direction(
-                    final_direction,
-                    nozzle_angle_rad,
-                ),
+                self._compute_global_target_direction(global_print_direction, n_points),
                 params.globalSmoothWeight,
             )
 
         stress_alignment = np.sum(final_direction * stress_direction, axis=1)
         stress_alignment = np.clip(np.abs(stress_alignment), 0.0, 1.0)
         orthogonality_error_deg = np.degrees(np.arcsin(stress_alignment))
-        nozzle_tilt_deg = np.degrees(np.arccos(np.clip(final_direction[:, 2], -1.0, 1.0)))
+        nozzle_tilt_deg = np.degrees(
+            np.arccos(
+                np.clip(
+                    np.sum(final_direction * global_print_direction[None, :], axis=1),
+                    -1.0,
+                    1.0,
+                )
+            )
+        )
 
         mesh.point_data['slicer_value'] = scalar_field
         mesh.point_data['stress_direction'] = stress_direction
@@ -602,14 +758,24 @@ class threeAxisSlicer(AlgorithmBase):
         mesh.field_data['specified_nozzle_direction_original'] = original_specified_direction[None, :]
         mesh.field_data['specified_nozzle_direction_used'] = used_specified_direction[None, :]
         mesh.field_data['specified_direction_clamped'] = np.array([int(specified_direction_clamped)], dtype=np.int64)
+        mesh.field_data['global_print_direction_original'] = global_print_direction_original[None, :]
+        mesh.field_data['global_print_direction_used'] = global_print_direction[None, :]
         mesh.field_data['max_stress_clip_value'] = np.array([clip_value], dtype=float)
+        mesh.field_data['stress_weight_active_ratio'] = np.array([active_ratio], dtype=float)
+        mesh.field_data['stress_weight_saturation_ratio'] = np.array([saturation_ratio], dtype=float)
         mesh.field_data['global_smooth_weight'] = np.array([params.globalSmoothWeight], dtype=float)
         mesh.field_data['nozzle_apex_angle_deg'] = np.array([params.nozzleApexAngleDeg], dtype=float)
         mesh.field_data['iteration_count'] = np.array([params.iterationCount], dtype=np.int64)
         mesh.field_data['iteration_step_angle_deg'] = np.array([params.iterationStepAngleDeg], dtype=float)
 
         self._cleanup_temp_fields(mesh)
-        return mesh
+        output_mesh = self._rotate_output_to_positive_z(mesh, global_print_direction)
+        print(
+            "[3AxisReinforceSlicer] end: "
+            f"global_axis={np.array2string(global_print_direction, precision=4)}, "
+            f"rotation_angle_deg={float(output_mesh.field_data['rotation_to_positive_z_angle_deg'][0]):.4f}"
+        )
+        return output_mesh
 
     @classmethod
     def name(cls) -> str:
@@ -622,10 +788,11 @@ class threeAxisSlicer(AlgorithmBase):
     @classmethod
     def help(cls) -> str:
         return (
-            "Auto mode clips principal-stress magnitude into weights, then iteratively optimizes a feasible "
-            "layer-normal field under the nozzle apex angle constraint. Specified mode reconstructs directly "
-            "from the user direction after normalizing and clamping it into the feasible nozzle cone. "
-            "The final scalar field is written to point_data['slicer_value']."
+            "Auto mode jointly updates a global print axis from both the stress field and the current local "
+            "direction field, then optimizes a local reinforce direction field inside the nozzle cone around that "
+            "axis. Specified mode reconstructs directly from the user direction and treats it as the cone axis. "
+            "After reconstruction, the output mesh and related vector fields are rotated so the final global axis "
+            "lands on +Z. The final reinforce scalar field is written to point_data['slicer_value']."
         )
 
     @classmethod
