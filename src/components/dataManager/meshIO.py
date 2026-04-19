@@ -27,9 +27,48 @@ class meshIO:
             mesh = loadTet(file_path)
         else:
             mesh = pv.read(file_path)
+        meshIO.normalize_imported_mesh(mesh)
         mesh_name = os.path.basename(file_path)
         mesh_type = meshIO.describe_cell_types(mesh)
         return mesh, mesh_name, mesh_type
+
+    @staticmethod
+    def normalize_imported_mesh(mesh):
+        point_sets = list(meshIO.iter_point_sets(mesh))
+        if not point_sets:
+            return mesh
+
+        points = np.vstack(point_sets)
+        mins = points.min(axis=0)
+        maxs = points.max(axis=0)
+        translation = np.asarray(
+            [
+                -float((mins[0] + maxs[0]) * 0.5),
+                -float((mins[1] + maxs[1]) * 0.5),
+                -float(mins[2]),
+            ],
+            dtype=float,
+        )
+
+        if np.allclose(translation, 0.0):
+            return mesh
+
+        mesh.translate(translation, inplace=True)
+        return mesh
+
+    @staticmethod
+    def iter_point_sets(mesh):
+        if isinstance(mesh, pv.MultiBlock):
+            for block in mesh:
+                if block is None:
+                    continue
+                yield from meshIO.iter_point_sets(block)
+            return
+
+        if getattr(mesh, "n_points", 0) == 0:
+            return
+
+        yield np.asarray(mesh.points, dtype=float)
     
     @staticmethod
     def describe_cell_types(grid):

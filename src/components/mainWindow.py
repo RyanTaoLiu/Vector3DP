@@ -187,7 +187,7 @@ class MainWindow(QMainWindow):
 
     def initAlgorithmMenu(self):
         self.algorithm_menu = self.menu_bar.addMenu('Algorithm')
-        self.algorithm_manager = AlgorithmManager(model=self.model)
+        self.algorithm_manager = AlgorithmManager(model=self.model, parent=self)
         self.algorithm_manager.set_actions_for_menu(self.algorithm_menu)
 
     def initShortcutMenu(self):

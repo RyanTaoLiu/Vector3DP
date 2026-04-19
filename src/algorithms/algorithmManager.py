@@ -106,7 +106,7 @@ class AlgorithmManager(QObject):
 
         # Create a new widget as a top-level window (parent=None).
         self.current_widget = AlgorithmWidget(
-            algorithm_cls, model=self.model, parent=None
+            algorithm_cls, model=self.model, parent=self.parent()
         )
         
         # When the widget is destroyed, clear our reference to it.

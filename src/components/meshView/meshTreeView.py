@@ -1,14 +1,29 @@
-from PyQt5.QtWidgets import (QTreeView, QVBoxLayout, QWidget, 
-                             QStyledItemDelegate, QComboBox, QHBoxLayout, 
-                             QToolButton, QButtonGroup, QHeaderView, 
-                             QStyle, QStyleOptionViewItem, QPushButton, QMenu,
-                             QInputDialog, QSpinBox)
+from PyQt5.QtWidgets import (
+    QTreeView,
+    QVBoxLayout,
+    QWidget,
+    QStyledItemDelegate,
+    QComboBox,
+    QHBoxLayout,
+    QToolButton,
+    QButtonGroup,
+    QHeaderView,
+    QStyle,
+    QStyleOptionViewItem,
+    QPushButton,
+    QMenu,
+    QInputDialog,
+    QSpinBox,
+)
 from PyQt5.QtCore import Qt, pyqtSlot, QSize, QRect, QMimeData
 from PyQt5.QtGui import QBrush, QColor, QIcon, QPainter
-from components.meshView.meshTreeModel import MeshTreeModel
-import qtawesome as qta
+
 import pyvista as pv
+import qtawesome as qta
+
+from components.meshView.meshTreeModel import MeshTreeModel
 from utils.meshType import meshType
+
 
 class ScalarFieldDelegate(QStyledItemDelegate):
     class ScrollableComboBox(QComboBox):
@@ -25,10 +40,13 @@ class ScalarFieldDelegate(QStyledItemDelegate):
         super().__init__(parent)
 
     def createEditor(self, parent, option, index):
-        # 获取 meshItem
-        model: 'MeshTreeModel' = index.model()
-        item = model.itemFromIndex(index) if hasattr(index.model(), 'itemFromIndex') else index.internalPointer()
-        pv_mesh = getattr(item, 'pv_mesh', None)
+        model: "MeshTreeModel" = index.model()
+        item = (
+            model.itemFromIndex(index)
+            if hasattr(index.model(), "itemFromIndex")
+            else index.internalPointer()
+        )
+        pv_mesh = getattr(item, "pv_mesh", None)
 
         if not pv_mesh:
             return None
@@ -36,39 +54,42 @@ class ScalarFieldDelegate(QStyledItemDelegate):
         combo = self.ScrollableComboBox(parent)
         if isinstance(pv_mesh, pv.MultiBlock):
             combo.addItem("ALL")
-            layers = list(pv_mesh.keys())
-            combo.addItems(layers)
+            combo.addItems(list(pv_mesh.keys()))
             combo.currentIndexChanged.connect(lambda: self.commitData.emit(combo))
             return combo
-        else:
-            # 获取所有 scalar 字段名
-            combo.addItem("None")
-            scalars = list(pv_mesh.point_data.keys())
-            combo.addItems(scalars)
-            combo.currentIndexChanged.connect(lambda: self.commitData.emit(combo))
-            return combo
+
+        combo.addItem("None")
+        field_names = item.list_field_references() if hasattr(item, "list_field_references") else []
+        combo.addItems(list(dict.fromkeys(field_names)))
+        combo.currentIndexChanged.connect(lambda: self.commitData.emit(combo))
+        return combo
 
     def setEditorData(self, editor, index):
         value = index.model().data(index, Qt.DisplayRole)
         idx = editor.findText(value)
+        if idx < 0:
+            item = index.internalPointer()
+            if hasattr(item, "resolve_field_reference") and hasattr(item, "encode_field_reference"):
+                association, raw_name = item.resolve_field_reference(value)
+                if association and raw_name:
+                    idx = editor.findText(item.encode_field_reference(association, raw_name))
         if idx >= 0:
             editor.setCurrentIndex(idx)
 
     def setModelData(self, editor, model, index):
         value = editor.currentText()
         model.setData(index, value, Qt.EditRole)
-        mesh_item = index.internalPointer()
-        mesh_item.set_active_scalars = value
+
 
 class MeshDisplayModeDelegate(QStyledItemDelegate):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.icons = [
-            QIcon('resources/icons/Shade.png'),   # surface
-            QIcon('resources/icons/Mesh.png'),    # wireframe
-            QIcon('resources/icons/Node.png'),    # points
+            QIcon("resources/icons/Shade.png"),
+            QIcon("resources/icons/Mesh.png"),
+            QIcon("resources/icons/Node.png"),
         ]
-        self.modes = ['surface', 'wireframe', 'points']
+        self.modes = ["surface", "wireframe", "points"]
 
     def paint(self, painter, option, index):
         super().paint(painter, option, index)
@@ -83,9 +104,8 @@ class MeshDisplayModeDelegate(QStyledItemDelegate):
         for i, icon in enumerate(self.icons):
             mode = self.modes[i]
             icon_rect = QRect(x + i * (icon_size + spacing), y, icon_size, icon_size)
-            is_selected = (item.display_mode == mode)
+            is_selected = item.display_mode == mode
             if is_selected:
-                # 如果整行被选中，优先用系统高亮色
                 if option.state & QStyle.State_Selected:
                     painter.save()
                     painter.setRenderHint(QPainter.Antialiasing)
@@ -94,7 +114,6 @@ class MeshDisplayModeDelegate(QStyledItemDelegate):
                     painter.drawRoundedRect(icon_rect, 6, 6)
                     painter.restore()
                 else:
-                    # 非选中行时可用淡蓝色
                     painter.save()
                     painter.setRenderHint(QPainter.Antialiasing)
                     painter.setBrush(QColor(180, 210, 255))
@@ -122,11 +141,12 @@ class MeshDisplayModeDelegate(QStyledItemDelegate):
     def createEditor(self, parent, option, index):
         return None
 
+
 class VisibilityDelegate(QStyledItemDelegate):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.VISIBLE_ICON = qta.icon('fa5s.eye', color='green')
-        self.HIDDEN_ICON = qta.icon('fa5s.eye-slash', color='gray')
+        self.VISIBLE_ICON = qta.icon("fa5s.eye", color="green")
+        self.HIDDEN_ICON = qta.icon("fa5s.eye-slash", color="gray")
         self.visible = True
 
     def paint(self, painter, option, index):
@@ -141,7 +161,6 @@ class VisibilityDelegate(QStyledItemDelegate):
         icon.paint(painter, icon_rect, Qt.AlignCenter)
 
     def editorEvent(self, event, model, option, index):
-        item = index.internalPointer()
         if event.type() == event.MouseButtonRelease and event.button() == Qt.LeftButton:
             self.visible = not self.visible
             model.setData(index, self.visible, Qt.EditRole)
@@ -150,7 +169,8 @@ class VisibilityDelegate(QStyledItemDelegate):
 
     def createEditor(self, parent, option, index):
         return None
-    
+
+
 class MeshTreeView(QWidget):
     def __init__(self, parent=None, model=None):
         super().__init__(parent)
@@ -168,7 +188,7 @@ class MeshTreeView(QWidget):
         self.tree_view.header().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.tree_view.header().setSectionResizeMode(1, QHeaderView.Fixed)
         self.tree_view.header().setSectionResizeMode(2, QHeaderView.Fixed)
-        self.tree_view.header().setSectionResizeMode(3, QHeaderView.Stretch)  # 其它列可拉伸
+        self.tree_view.header().setSectionResizeMode(3, QHeaderView.Stretch)
 
         self.tree_view.setColumnWidth(1, 60)
         self.tree_view.setColumnWidth(2, 180)
@@ -176,7 +196,6 @@ class MeshTreeView(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.tree_view)
-        # 按钮区
         btn_layout = QHBoxLayout()
         self.add_folder_btn = QPushButton("+")
         self.del_btn = QPushButton("-")
@@ -187,11 +206,9 @@ class MeshTreeView(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
 
-        # 连接信号
         self.add_folder_btn.clicked.connect(self.add_folder)
         self.del_btn.clicked.connect(self.delete_selected)
 
-        # 右键菜单
         self.tree_view.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tree_view.customContextMenuRequested.connect(self.show_context_menu)
 
@@ -209,8 +226,7 @@ class MeshTreeView(QWidget):
     def get_selected_mesh(self):
         index = self.tree_view.currentIndex()
         if index.isValid():
-            item = index.internalPointer()
-            return item
+            return index.internalPointer()
         return None
 
     def add_folder(self):
@@ -226,7 +242,6 @@ class MeshTreeView(QWidget):
         index = self.tree_view.currentIndex()
         if index.isValid():
             item = index.internalPointer()
-            # 判断是网格还是folder，调用不同的删除方法
             if item.mesh_type == meshType.FOLDER:
                 self.model.remove_folder(item.mesh_name)
             else:
@@ -247,11 +262,13 @@ class MeshTreeView(QWidget):
                 self.model.remove_folder(item.mesh_name)
             else:
                 self.model.remove_mesh(item.mesh_name)
-
         elif action == rename_action:
             mesh_item = self.get_selected_mesh()
-            newName, yn = QInputDialog.getText(self, 'Rename', 'renameTo', text=mesh_item.mesh_name)
+            newName, yn = QInputDialog.getText(
+                self,
+                "Rename",
+                "renameTo",
+                text=mesh_item.mesh_name,
+            )
             if yn:
                 self.model.rename_mesh(mesh_item.mesh_name, newName)
-
-        

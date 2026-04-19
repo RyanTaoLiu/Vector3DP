@@ -15,6 +15,7 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PyQt5.Qt import Qt
 from pydantic import BaseModel
 
 from algorithms.algorithmBase import AlgorithmBase
@@ -54,6 +55,8 @@ class AlgorithmWidget(QWidget):
         self._build_ui()
         self.setMinimumWidth(600)
         self.setMinimumHeight(600)
+        self.setWindowFlag(Qt.Window, True)  # 关键
+        self.setAttribute(Qt.WA_DeleteOnClose)
 
     def _build_ui(self):
         main = QVBoxLayout(self)
