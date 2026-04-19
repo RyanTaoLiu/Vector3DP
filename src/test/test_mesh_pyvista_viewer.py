@@ -30,7 +30,7 @@ class _FakeCamera:
 
 
 class _FakeViewer:
-    def __init__(self):
+    def __init__(self, reject_kwargs=None):
         self.mesh_calls = []
         self.removed_actors = []
         self.point_label_calls = []
@@ -40,8 +40,13 @@ class _FakeViewer:
         self.axes_shown = 0
         self.camera = _FakeCamera()
         self._camera_position = None
+        self.reject_kwargs = set(reject_kwargs or [])
 
     def add_mesh(self, mesh, **kwargs):
+        rejected = self.reject_kwargs.intersection(kwargs)
+        if rejected:
+            invalid = sorted(rejected)[0]
+            raise TypeError(f'"{invalid}" is an invalid keyword argument for _common_arg_parser')
         actor = _FakeActor()
         self.mesh_calls.append({"mesh": mesh, "kwargs": kwargs, "actor": actor})
         return actor
@@ -87,9 +92,9 @@ class _FakeViewer:
         pass
 
 
-def _build_viewer():
+def _build_viewer(reject_kwargs=None):
     viewer = MeshPyvistaViewer.__new__(MeshPyvistaViewer)
-    viewer.viewer = _FakeViewer()
+    viewer.viewer = _FakeViewer(reject_kwargs=reject_kwargs)
     viewer.model = None
     viewer._scene_aid_actions = {}
     viewer._scene_aids = {
@@ -266,25 +271,25 @@ class MeshPyvistaViewerTests(unittest.TestCase):
         self.assertFalse(mesh_item.pv_vector_actor.visible)
 
     def test_prefixed_cell_vector_field_rebuild_uses_cell_scalars(self):
-        viewer = _build_viewer()
+        viewer = _build_viewer(reject_kwargs={"use_cell_scalars"})
         mesh_item = MeshItem(_build_tetra_mesh(), "cell_vector_demo", meshType.TETRA)
         mesh_item.active_scalars_name = "c:gradient"
 
         viewer.rebuild_mesh_actor(mesh_item, reset_camera=False)
 
         self.assertEqual(viewer.viewer.mesh_calls[0]["kwargs"]["scalars"], "gradient")
-        self.assertTrue(viewer.viewer.mesh_calls[0]["kwargs"]["use_cell_scalars"])
+        self.assertNotIn("use_cell_scalars", viewer.viewer.mesh_calls[0]["kwargs"])
         self.assertIsNotNone(mesh_item.pv_vector_actor)
 
     def test_legacy_prefixed_cell_vector_field_still_resolves(self):
-        viewer = _build_viewer()
+        viewer = _build_viewer(reject_kwargs={"use_cell_scalars"})
         mesh_item = MeshItem(_build_tetra_mesh(), "legacy_cell_vector_demo", meshType.TETRA)
         mesh_item.active_scalars_name = "cell_based:gradient"
 
         viewer.rebuild_mesh_actor(mesh_item, reset_camera=False)
 
         self.assertEqual(viewer.viewer.mesh_calls[0]["kwargs"]["scalars"], "gradient")
-        self.assertTrue(viewer.viewer.mesh_calls[0]["kwargs"]["use_cell_scalars"])
+        self.assertNotIn("use_cell_scalars", viewer.viewer.mesh_calls[0]["kwargs"])
 
 
 if __name__ == "__main__":

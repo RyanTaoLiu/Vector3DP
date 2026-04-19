@@ -496,7 +496,7 @@ class SimplePrincipalStressField(AlgorithmBase):
             "Require fix/load masks on the input mesh, solve a basic isotropic tetrahedral elasticity system, "
             "then export point and cell principal stress vectors. If field_data['load_direction'] exists on the "
             f"input mesh, it is reused automatically; otherwise the solve defaults to {cls.DEFAULT_LOAD_DIRECTION}. "
-            "The output point_data['principal_stress'] can be fed into 3-Axis Scalar Field."
+            "The output point_data['principal_stress'] can be fed into 3-Axis Reinforce Scalar Field."
         )
 
     @classmethod

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     import pyvista as pv
 
 
-class threeAxisSlicer(AlgorithmBase):
+class threeAxisReinforceSlicer(AlgorithmBase):
     class Parameters(BaseModel):
         directionMode: Literal["Auto", "Specified"] = Field(
             default="Auto",
@@ -137,7 +137,7 @@ class threeAxisSlicer(AlgorithmBase):
 
         if vectors.ndim != 2 or vectors.shape[1] != 3:
             raise ValueError(
-                f"3-Axis Scalar Field expects a 3-component principal stress direction field, got shape {vectors.shape}."
+                f"3-Axis Reinforce Scalar Field expects a 3-component principal stress direction field, got shape {vectors.shape}."
             )
         if vectors.shape[0] != mesh.n_points:
             raise ValueError(
@@ -553,11 +553,11 @@ class threeAxisSlicer(AlgorithmBase):
 
     def _validate_tetrahedral_mesh(self, mesh):
         if not isinstance(mesh, pv.UnstructuredGrid):
-            raise TypeError("3-Axis Scalar Field expects a tetrahedral UnstructuredGrid.")
+            raise TypeError("3-Axis Reinforce Scalar Field expects a tetrahedral UnstructuredGrid.")
 
         celltypes = np.asarray(mesh.celltypes)
         if celltypes.size == 0 or np.any(celltypes != pv.CellType.TETRA):
-            raise ValueError("3-Axis Scalar Field only supports tetrahedral meshes.")
+            raise ValueError("3-Axis Reinforce Scalar Field only supports tetrahedral meshes.")
 
     def run(self, params: Parameters, **kwargs):
         source_mesh = kwargs['mesh'].pv_mesh
@@ -779,11 +779,11 @@ class threeAxisSlicer(AlgorithmBase):
 
     @classmethod
     def name(cls) -> str:
-        return '3-Axis Scalar Field'
+        return '3-Axis Reinforce Scalar Field'
 
     @classmethod
     def introduction(cls) -> str:
-        return 'Generate a scalar field whose gradient stays within the nozzle cone while tending to remain perpendicular to the maximum principal stress.'
+        return 'Generate a reinforce-oriented scalar field whose gradient stays within the nozzle cone while tending to remain perpendicular to the maximum principal stress.'
 
     @classmethod
     def help(cls) -> str:
@@ -804,4 +804,4 @@ class threeAxisSlicer(AlgorithmBase):
         return ["point_vector", "cell_vector"]
 
 
-threeAxisSlicer.Parameters.model_rebuild(_types_namespace={"Literal": Literal})
+threeAxisReinforceSlicer.Parameters.model_rebuild(_types_namespace={"Literal": Literal})

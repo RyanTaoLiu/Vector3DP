@@ -117,6 +117,9 @@ class SimplePrincipalStressFieldTests(unittest.TestCase):
         np.testing.assert_allclose(output_mesh.field_data["youngs_modulus"].reshape(-1), np.asarray([2.0]))
         np.testing.assert_allclose(output_mesh.field_data["poissons_ratio"].reshape(-1), np.asarray([0.25]))
 
+    def test_help_mentions_reinforce_scalar_field_output(self):
+        self.assertIn("3-Axis Reinforce Scalar Field", SimplePrincipalStressField.help())
+
 
 if __name__ == "__main__":
     unittest.main()

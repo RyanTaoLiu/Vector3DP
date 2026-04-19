@@ -14,8 +14,8 @@ import pyvista as pv
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 threeAxisSlicer = importlib.import_module(
-    "algorithms.slicer.3AxisSlicer"
-).threeAxisSlicer
+    "algorithms.slicer.3AxisReinforceSlicer"
+).threeAxisReinforceSlicer
 
 
 def _build_tetra_mesh_with_principal_stress() -> pv.UnstructuredGrid:
@@ -119,7 +119,7 @@ def _load_three_axis_module_via_spec():
         pathlib.Path(__file__).resolve().parents[1]
         / "algorithms"
         / "slicer"
-        / "3AxisSlicer.py"
+        / "3AxisReinforceSlicer.py"
     )
     module_name = f"_algo_{module_path.stem}_{abs(hash(module_path))}"
     spec = importlib.util.spec_from_file_location(module_name, module_path)
@@ -159,7 +159,7 @@ class ThreeAxisSlicerTests(unittest.TestCase):
     def test_parameters_can_be_instantiated_after_dynamic_module_loading(self):
         module = _load_three_axis_module_via_spec()
 
-        params = module.threeAxisSlicer.Parameters()
+        params = module.threeAxisReinforceSlicer.Parameters()
 
         self.assertEqual(params.directionMode, "Auto")
 
@@ -171,6 +171,10 @@ class ThreeAxisSlicerTests(unittest.TestCase):
 
         self.assertEqual(params.maxStressClipPercent, 10.0)
         self.assertAlmostEqual(params.globalSmoothWeight, 0.35)
+
+    def test_algorithm_reports_reinforce_name_and_help(self):
+        self.assertEqual(threeAxisSlicer.name(), "3-Axis Reinforce Scalar Field")
+        self.assertIn("reinforce-oriented scalar field", threeAxisSlicer.introduction())
 
     def test_specified_mode_uses_requested_direction(self):
         algorithm = threeAxisSlicer()

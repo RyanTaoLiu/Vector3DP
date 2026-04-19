@@ -387,7 +387,7 @@ class MeshPyvistaViewer(QWidget):
                 actor = self.viewer.add_mesh(
                     mesh,
                     scalars=raw_name,
-                    use_cell_scalars=True,
+                    preference="cell",
                     **common_kwargs,
                 )
             else:
