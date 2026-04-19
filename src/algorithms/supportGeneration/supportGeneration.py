@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from utils.lazyImports import require
 from utils.meshType import meshType
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     import numpy as np
     import scipy.interpolate as ssi
@@ -23,8 +23,9 @@ class SupportGeneration(AlgorithmBase):
         layerThickness: float = Field(title="LayerThickness", default=0.8, ge=0.1, le=2)
         supportRadius: float = Field(title="SupportRadius", default=1.6, ge=0.01, le=10)
 
-        iterationStep: float = Field(title="IterationStep", default=0.8, ge=0.01, le=1)
+        iterationStep: float = Field(title="IterationStep", default=0.8, ge=0.01, le=10)
         iterationCurvatureRadius: float = Field(title="IterationCurvatureRadius", default=15.0, ge=0, le=90)
+        branchingMode: Literal["tree", "direct"] = Field(title="BranchingMode", default="direct")
     
     def lazyimport(self):
         require(globals(), pv='pyvista')
@@ -36,6 +37,7 @@ class SupportGeneration(AlgorithmBase):
         require(globals(), scs='scipy.spatial')
         require(globals(), pymeshlab='pymeshlab')
         require(globals(), DBSCAN='sklearn.cluster:DBSCAN')
+        require(globals(), tetraOperator='algorithms.tools.tetraOperator:tetraOperator')
 
 
     def _domain_generation(self):
@@ -87,7 +89,7 @@ class SupportGeneration(AlgorithmBase):
             plt = pv.Plotter()
             plt.add_axes()
             plt.add_mesh(pv.Plane(i_size=100, j_size=100), color='r')
-            lpd_glyph = tetMesh.glyph(geom=pv.Arrow(), orient='gradient',scale=False)
+            lpd_glyph = tetMesh.glyph(geom=pv.Arrow(), orient='lpd', scale=False)
             plt.add_mesh(tetMesh)
             plt.add_mesh(lpd_glyph)
 
@@ -222,9 +224,8 @@ class SupportGeneration(AlgorithmBase):
         tree = scs.cKDTree(envelope_points)
         dis, idx = tree.query(tetMesh.points)
 
-        envelop_gradient = self.poisson_vector_field_laplacian(envelope, idx, tetMesh.point_data['gradient'])
-        print(envelop_gradient)
-        envelop_gradient = envelop_gradient / np.linalg.norm(envelop_gradient, axis=1, keepdims=True)
+        envelop_gradient = self.poisson_vector_field_laplacian(envelope, idx, tetMesh.point_data['lpd'])
+        envelop_gradient = self._normalize_vector_field(envelop_gradient)
         envelope.point_data['field'] = envelop_gradient
         draw = False
         if draw:
@@ -324,8 +325,8 @@ class SupportGeneration(AlgorithmBase):
         else:
             return rotated_vectors
 
-    def _support_skeleton_generation(self, envelope):
-        #generate the support skeleton
+    def _support_skeleton_generation_legacy(self, envelope):
+        # Legacy implementation retained only for local reference during the transition.
         boundaryMesh = self.boundaryMesh
 
         # first get the start points(unsupported points)
@@ -478,28 +479,497 @@ class SupportGeneration(AlgorithmBase):
 
         return result
 
+    def _branching_mode(self):
+        mode = str(getattr(self.params, "branchingMode", "tree")).strip().lower()
+        if mode not in {"tree", "direct"}:
+            raise ValueError(f"Unsupported branchingMode: {self.params.branchingMode}")
+        return mode
+
+    def _max_turn_angle_rad(self):
+        support_radius = float(self.params.supportRadius)
+        iteration_step = float(self.params.iterationStep)
+        if support_radius <= 0:
+            raise ValueError("supportRadius must be positive")
+        if iteration_step <= 0:
+            raise ValueError("iterationStep must be positive")
+        theta_rad = np.deg2rad(float(self.params.iterationCurvatureRadius))
+        return float(theta_rad * iteration_step / support_radius)
+
+    def _landing_priority_height(self):
+        return float(max(self.params.supportRadius, 2.0 * self.params.iterationStep))
+
+    def _tree_self_support_max_angle_rad(self):
+        return float(np.deg2rad(45.0))
+
+    def _is_in_landing_priority_zone(self, points):
+        points = np.asarray(points, dtype=float)
+        if points.size == 0:
+            return np.zeros((0,), dtype=bool)
+        return points[:, 2] <= self._landing_priority_height() + 1e-12
+
+    def _normalize_vectors(self, vectors):
+        vectors = np.asarray(vectors, dtype=float)
+        if vectors.ndim == 1:
+            vectors = vectors.reshape(1, -1)
+            single_vector = True
+        else:
+            single_vector = False
+
+        normalized = np.zeros_like(vectors, dtype=float)
+        norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+        valid = norms[:, 0] > 1e-12
+        if np.any(valid):
+            normalized[valid] = vectors[valid] / norms[valid]
+
+        if single_vector:
+            return normalized[0]
+        return normalized
+
+    def _limit_turn_towards(self, current_direction, target_direction, max_turn_angle):
+        current_direction = np.asarray(current_direction, dtype=float)
+        target_direction = np.asarray(target_direction, dtype=float)
+        if current_direction.ndim == 1:
+            current_direction = current_direction.reshape(1, -1)
+            target_direction = target_direction.reshape(1, -1)
+            single_vector = True
+        else:
+            single_vector = False
+
+        if current_direction.shape != target_direction.shape:
+            raise ValueError("current_direction and target_direction must have the same shape")
+
+        current_unit = self._normalize_vectors(current_direction)
+        target_unit = self._normalize_vectors(target_direction)
+        rotated = current_unit.copy()
+
+        for i in range(current_unit.shape[0]):
+            current_vec = current_unit[i]
+            target_vec = target_unit[i]
+            current_norm = np.linalg.norm(current_vec)
+            target_norm = np.linalg.norm(target_vec)
+
+            if current_norm < 1e-12 and target_norm < 1e-12:
+                continue
+            if current_norm < 1e-12:
+                rotated[i] = target_vec
+                continue
+            if target_norm < 1e-12:
+                continue
+
+            dot = float(np.clip(np.dot(current_vec, target_vec), -1.0, 1.0))
+            angle = float(np.arccos(dot))
+            if angle <= max_turn_angle + 1e-12:
+                rotated[i] = target_vec
+                continue
+
+            axis = np.cross(current_vec, target_vec)
+            axis_norm = np.linalg.norm(axis)
+            if axis_norm < 1e-12:
+                fallback_axis = np.array([1.0, 0.0, 0.0], dtype=float)
+                if abs(current_vec[0]) > 0.9:
+                    fallback_axis = np.array([0.0, 1.0, 0.0], dtype=float)
+                axis = np.cross(current_vec, fallback_axis)
+                axis_norm = np.linalg.norm(axis)
+            if axis_norm < 1e-12:
+                continue
+
+            rotated[i] = self.rotate_vector(current_vec, axis / axis_norm, max_turn_angle)
+
+        rotated = self._normalize_vectors(rotated)
+        if single_vector:
+            return rotated.reshape(1, -1)
+        return rotated
+
+    def _resolve_envelope_field(self, envelope):
+        field = envelope.point_data.get("field")
+        if field is None:
+            raise KeyError("Envelope mesh does not contain point_data['field']")
+        field = np.asarray(field, dtype=float)
+        if field.ndim != 2 or field.shape[1] != 3:
+            raise ValueError(
+                f"Envelope field must have shape (N, 3), got {getattr(field, 'shape', None)}"
+            )
+        if field.shape[0] != envelope.n_points:
+            raise ValueError(
+                f"Envelope field length {field.shape[0]} does not match point count {envelope.n_points}"
+            )
+        if not np.all(np.isfinite(field)):
+            raise ValueError("Envelope field contains non-finite values")
+        return field
+
+    def _sample_field_directions(self, fieldRBF, points):
+        sampled = np.asarray(fieldRBF(points), dtype=float)
+        return self._normalize_vectors(sampled)
+
+    def _bed_reaching_directions(self, points):
+        points = np.asarray(points, dtype=float)
+        if points.size == 0:
+            return np.empty((0, 3), dtype=float)
+        directions = np.zeros_like(points, dtype=float)
+        directions[:, 2] = -np.maximum(points[:, 2], 0.0)
+        return self._normalize_vectors(directions)
+
+    def _within_negative_z_cone_mask(self, vectors, max_angle_rad):
+        vectors = self._normalize_vectors(vectors)
+        if vectors.ndim == 1:
+            vectors = vectors.reshape(1, -1)
+        downward_alignment = -vectors[:, 2]
+        min_alignment = float(np.cos(max_angle_rad))
+        return downward_alignment >= min_alignment - 1e-12
+
+    def _clamp_to_negative_z_cone(self, vectors, max_angle_rad):
+        vectors = np.asarray(vectors, dtype=float)
+        if vectors.ndim == 1:
+            vectors = vectors.reshape(1, -1)
+            single_vector = True
+        else:
+            single_vector = False
+
+        clamped = self._normalize_vectors(vectors)
+        if clamped.size == 0:
+            return clamped[0] if single_vector else clamped
+
+        within_mask = self._within_negative_z_cone_mask(clamped, max_angle_rad)
+        if np.all(within_mask):
+            return clamped[0] if single_vector else clamped
+
+        sin_angle = float(np.sin(max_angle_rad))
+        cos_angle = float(np.cos(max_angle_rad))
+        needs_clamp = np.where(~within_mask)[0]
+        lateral = clamped[needs_clamp, :2]
+        lateral_norm = np.linalg.norm(lateral, axis=1, keepdims=True)
+        has_lateral = lateral_norm[:, 0] > 1e-12
+        clamped[needs_clamp] = np.array([0.0, 0.0, -1.0], dtype=float)
+        if np.any(has_lateral):
+            lateral_dir = lateral[has_lateral] / lateral_norm[has_lateral]
+            clamped_indices = needs_clamp[has_lateral]
+            clamped[clamped_indices, :2] = lateral_dir * sin_angle
+            clamped[clamped_indices, 2] = -cos_angle
+
+        clamped = self._normalize_vectors(clamped)
+        return clamped[0] if single_vector else clamped
+
+    def _collect_historical_nodes(self, supportSkeleton):
+        historical_nodes = []
+        for path in supportSkeleton:
+            if len(path) == 0:
+                continue
+            historical_nodes.append(np.asarray(path, dtype=float))
+        if not historical_nodes:
+            return np.empty((0, 3), dtype=float)
+        return np.vstack(historical_nodes)
+
+    def _find_history_merge_targets(self, active_points, historical_nodes):
+        active_points = np.asarray(active_points, dtype=float)
+        historical_nodes = np.asarray(historical_nodes, dtype=float)
+
+        merge_indices = np.full(active_points.shape[0], -1, dtype=np.int64)
+        merge_distances = np.full(active_points.shape[0], np.inf, dtype=float)
+        if active_points.size == 0 or historical_nodes.size == 0:
+            return merge_indices, merge_distances
+
+        lateral_offsets = active_points[:, None, :2] - historical_nodes[None, :, :2]
+        lateral_distances = np.linalg.norm(lateral_offsets, axis=2)
+        lower_mask = historical_nodes[None, :, 2] < active_points[:, None, 2] - 1e-12
+        candidate_distances = np.where(lower_mask, lateral_distances, np.inf)
+
+        best_indices = np.argmin(candidate_distances, axis=1)
+        best_distances = candidate_distances[np.arange(active_points.shape[0]), best_indices]
+        valid = np.isfinite(best_distances) & (best_distances < float(self.params.supportRadius))
+        merge_indices[valid] = best_indices[valid]
+        merge_distances[valid] = best_distances[valid]
+        return merge_indices, merge_distances
+
+    def _merge_target_reached_mask(self, next_points, merge_target_points):
+        next_points = np.asarray(next_points, dtype=float)
+        merge_target_points = np.asarray(merge_target_points, dtype=float)
+        if next_points.size == 0:
+            return np.zeros((0,), dtype=bool)
+        distances = np.linalg.norm(next_points - merge_target_points, axis=1)
+        return distances <= float(self.params.iterationStep) + 1e-12
+
+    def _points_inside_model_mask(self, points, boundaryMesh):
+        points = np.asarray(points, dtype=float)
+        if points.size == 0:
+            return np.zeros((0,), dtype=bool)
+        distance_mesh = pv.PolyData(points).compute_implicit_distance(boundaryMesh)
+        distances = np.asarray(distance_mesh.point_data["implicit_distance"], dtype=float)
+        return distances < 0.0
+
+    def _compute_tree_target_directions(self, active_points, field_directions, iterationCount):
+        active_points = np.asarray(active_points, dtype=float)
+        field_directions = self._normalize_vectors(field_directions)
+        if active_points.size == 0:
+            return field_directions
+
+        target_directions = field_directions.copy()
+        cluster_eps = min(
+            iterationCount * float(self.params.iterationStep) + 1.0,
+            float(np.max(active_points[:, 2])) * 0.5,
+        )
+        if cluster_eps <= 0:
+            return target_directions
+
+        labels = DBSCAN(eps=cluster_eps, min_samples=1).fit_predict(active_points)
+        unique_labels = np.unique(labels[labels != -1])
+        if unique_labels.size == 0:
+            return target_directions
+
+        label_to_center = {
+            label: active_points[labels == label].mean(axis=0)
+            for label in unique_labels
+        }
+        target_points = np.array(
+            [
+                label_to_center[label] if label != -1 else point
+                for point, label in zip(active_points, labels)
+            ],
+            dtype=float,
+        )
+        cluster_vectors = target_points - active_points
+        cluster_norms = np.linalg.norm(cluster_vectors, axis=1)
+        usable = cluster_norms > 1e-12
+        if np.any(usable):
+            target_directions[usable] = self._normalize_vectors(cluster_vectors[usable])
+        return target_directions
+
+    def _clamp_points_to_bed(self, current_points, next_points):
+        current_points = np.asarray(current_points, dtype=float)
+        next_points = np.asarray(next_points, dtype=float).copy()
+        crossed = next_points[:, 2] <= 0
+        if not np.any(crossed):
+            return next_points, crossed
+
+        segment = next_points[crossed] - current_points[crossed]
+        denom = current_points[crossed, 2] - next_points[crossed, 2]
+        ratios = np.ones(denom.shape[0], dtype=float)
+        valid = np.abs(denom) > 1e-12
+        ratios[valid] = current_points[crossed, 2][valid] / denom[valid]
+        ratios = np.clip(ratios, 0.0, 1.0)
+        next_points[crossed] = current_points[crossed] + segment * ratios[:, None]
+        next_points[crossed, 2] = 0.0
+        return next_points, crossed
+
+    def _annotate_skeleton_metadata(self, skeleton):
+        skeleton.field_data["branching_mode"] = np.asarray([self._branching_mode()])
+        skeleton.field_data["landing_priority_height"] = np.asarray(
+            [self._landing_priority_height()],
+            dtype=float,
+        )
+        skeleton.field_data["max_turn_angle_deg_base"] = np.asarray(
+            [float(self.params.iterationCurvatureRadius)],
+            dtype=float,
+        )
+        return skeleton
+
+    def _support_skeleton_generation(self, envelope):
+        boundaryMesh = self.boundaryMesh
+        branching_mode = self._branching_mode()
+
+        unsupportedIdx = np.asarray(boundaryMesh.cell_data["unsupported"], dtype=bool)
+        boundaryMeshFaces = boundaryMesh.faces.reshape(-1, 4)[:, 1:]
+        boundaryMeshCenter = boundaryMesh.points[boundaryMeshFaces].mean(axis=1)
+        unsupportedPoints = boundaryMeshCenter[unsupportedIdx]
+
+        field = self._resolve_envelope_field(envelope)
+        fieldRBF = ssi.NearestNDInterpolator(envelope.points, -field)
+        startPoints = unsupportedPoints[unsupportedPoints[:, 2] > 0]
+        print(
+            "[SupportGeneration] skeleton start: "
+            f"mode={branching_mode}, unsupported_faces={len(unsupportedPoints)}, "
+            f"start_points={len(startPoints)}, iteration_step={float(self.params.iterationStep):.3f}, "
+            f"support_radius={float(self.params.supportRadius):.3f}"
+        )
+
+        if len(startPoints) == 0:
+            skeleton = self._annotate_skeleton_metadata(self._build_skeleton_mesh([]))
+            print(
+                "[SupportGeneration] skeleton done: "
+                f"mode={branching_mode}, iterations=0, branches=0, reason=no_start_points"
+            )
+            return {"skeleton": skeleton}
+
+        supportSkeleton = [[startPoints[i].copy()] for i in range(len(startPoints))]
+        currentDirections = self._sample_field_directions(fieldRBF, startPoints)
+        needToIterate = np.ones(len(startPoints), dtype=bool)
+        iterationCount = 0
+        max_turn_angle = self._max_turn_angle_rad()
+        tree_self_support_angle = self._tree_self_support_max_angle_rad()
+
+        while np.any(needToIterate):
+            active_indices = np.where(needToIterate)[0]
+            active_points = startPoints[active_indices]
+            history_nodes = self._collect_historical_nodes(supportSkeleton)
+            field_directions = self._sample_field_directions(fieldRBF, active_points)
+            target_directions = field_directions.copy()
+            next_points = active_points.copy()
+            next_directions = currentDirections[active_indices].copy()
+            terminated = np.zeros(active_points.shape[0], dtype=bool)
+            merge_target_points = np.zeros_like(active_points, dtype=float)
+            has_merge_target = np.zeros(active_points.shape[0], dtype=bool)
+
+            landing_mask = self._is_in_landing_priority_zone(active_points)
+            far_mask = ~landing_mask
+            merge_count = 0
+
+            if branching_mode == "tree" and np.any(far_mask):
+                merge_indices, _ = self._find_history_merge_targets(active_points[far_mask], history_nodes)
+                merge_available = merge_indices >= 0
+                far_indices = np.where(far_mask)[0]
+                if np.any(merge_available):
+                    merge_local_indices = far_indices[merge_available]
+                    merged_points = history_nodes[merge_indices[merge_available]]
+                    merge_target_points[merge_local_indices] = merged_points
+                    has_merge_target[merge_local_indices] = True
+                    target_directions[merge_local_indices] = self._normalize_vectors(
+                        merged_points - active_points[merge_local_indices]
+                    )
+
+                propagate_far = far_mask & ~has_merge_target
+                if np.any(propagate_far):
+                    target_directions[propagate_far] = self._compute_tree_target_directions(
+                        active_points[propagate_far],
+                        field_directions[propagate_far],
+                        iterationCount,
+                    )
+
+            if np.any(landing_mask):
+                target_directions[landing_mask] = self._bed_reaching_directions(active_points[landing_mask])
+
+            move_mask = ~terminated
+            if np.any(move_mask):
+                next_directions[move_mask] = self._limit_turn_towards(
+                    currentDirections[active_indices][move_mask],
+                    target_directions[move_mask],
+                    max_turn_angle,
+                )
+                if branching_mode == "tree":
+                    next_directions[move_mask] = self._clamp_to_negative_z_cone(
+                        next_directions[move_mask],
+                        tree_self_support_angle,
+                    )
+                next_points[move_mask] = (
+                    active_points[move_mask]
+                    + next_directions[move_mask] * float(self.params.iterationStep)
+                )
+
+            merge_reach_mask = has_merge_target & ~terminated
+            if np.any(merge_reach_mask):
+                reached_mask = self._merge_target_reached_mask(
+                    next_points[merge_reach_mask],
+                    merge_target_points[merge_reach_mask],
+                )
+                reached_indices = np.where(merge_reach_mask)[0][reached_mask]
+                if branching_mode == "tree" and reached_indices.size > 0:
+                    merge_step_vectors = (
+                        merge_target_points[reached_indices] - active_points[reached_indices]
+                    )
+                    self_support_mask = self._within_negative_z_cone_mask(
+                        merge_step_vectors,
+                        tree_self_support_angle,
+                    )
+                    reached_indices = reached_indices[self_support_mask]
+                if reached_indices.size > 0:
+                    next_points[reached_indices] = merge_target_points[reached_indices]
+                    next_directions[reached_indices] = self._normalize_vectors(
+                        merge_target_points[reached_indices] - active_points[reached_indices]
+                    )
+                    terminated[reached_indices] = True
+                    merge_count = int(reached_indices.size)
+
+            next_points, landed_mask = self._clamp_points_to_bed(active_points, next_points)
+            terminated |= landed_mask
+            landed_count = int(np.count_nonzero(landed_mask))
+            inside_model_count = 0
+            inside_model_mask = ~terminated
+            if np.any(inside_model_mask):
+                entered_model = self._points_inside_model_mask(next_points[inside_model_mask], boundaryMesh)
+                entered_indices = np.where(inside_model_mask)[0][entered_model]
+                if entered_indices.size > 0:
+                    terminated[entered_indices] = True
+                    inside_model_count = int(entered_indices.size)
+            boundary_stop_count = 0
+
+            if iterationCount > 5:
+                boundary_check_mask = ~terminated
+                if np.any(boundary_check_mask):
+                    distance_mesh = pv.PolyData(next_points[boundary_check_mask]).compute_implicit_distance(boundaryMesh)
+                    distance_to_boundary = distance_mesh.point_data["implicit_distance"]
+                    close_mask = distance_to_boundary < float(self.params.layerThickness)
+                    terminated_indices = np.where(boundary_check_mask)[0][close_mask]
+                    terminated[terminated_indices] = True
+                    boundary_stop_count = int(np.count_nonzero(close_mask))
+
+            print(
+                "[SupportGeneration] skeleton iter="
+                f"{iterationCount}: active={len(active_indices)}, landing={int(np.count_nonzero(landing_mask))}, "
+                f"far={int(np.count_nonzero(far_mask))}, history={len(history_nodes)}, merged={merge_count}, "
+                f"landed={landed_count}, inside_model_stop={inside_model_count}, boundary_stop={boundary_stop_count}, "
+                f"continuing={int(np.count_nonzero(~terminated))}"
+            )
+
+            for local_idx, global_idx in enumerate(active_indices):
+                supportSkeleton[global_idx].append(next_points[local_idx].copy())
+                startPoints[global_idx] = next_points[local_idx]
+                currentDirections[global_idx] = next_directions[local_idx]
+                needToIterate[global_idx] = not terminated[local_idx]
+
+            iterationCount += 1
+
+        skeleton = self._annotate_skeleton_metadata(self._build_skeleton_mesh(supportSkeleton))
+        result = {"skeleton": skeleton}
+        support_cells = 0
+        if skeleton.n_cells > 0 and self.params.supportRadius > 0:
+            result["support"] = skeleton.tube(radius=self.params.supportRadius)
+            support_cells = result["support"].n_cells
+        print(
+            "[SupportGeneration] skeleton done: "
+            f"mode={branching_mode}, iterations={iterationCount}, branches={len(supportSkeleton)}, "
+            f"skeleton_cells={skeleton.n_cells}, support_cells={support_cells}"
+        )
+        return result
+
     def __init__(self, parent=None, params=None, **kwargs):
         super().__init__(parent)
         self.kwargs = kwargs
 
-    def _resolve_lpd_field(self, mesh, field_name):
-        if field_name in mesh.cell_data:
-            lpd = mesh.cell_data[field_name]
-        elif field_name in mesh.point_data:
-            converted = mesh.point_data_to_cell_data(pass_point_data=True)
-            lpd = converted.cell_data[field_name]
-        else:
-            available = list(mesh.cell_data.keys()) + list(mesh.point_data.keys())
-            raise KeyError(
-                f"Field '{field_name}' not found on mesh. Available fields: {available}"
+    def _normalize_vector_field(self, vectors):
+        vectors = np.asarray(vectors, dtype=float)
+        if vectors.ndim != 2 or vectors.shape[1] != 3:
+            raise ValueError(
+                f"Support Generation requires a 3-component vector field, got shape {getattr(vectors, 'shape', None)}"
             )
 
-        if getattr(lpd, "ndim", 1) != 2 or lpd.shape[1] != 3:
-            raise ValueError(
-                f"Support Generation requires a 3-component vector field, got '{field_name}' "
-                f"with shape {getattr(lpd, 'shape', None)}"
+        norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+        nonzero = norms[:, 0] > 1e-12
+        if not np.any(nonzero):
+            raise ValueError("Support Generation gradient field is degenerate; all vectors are near zero.")
+
+        normalized = np.zeros_like(vectors, dtype=float)
+        normalized[nonzero] = vectors[nonzero] / norms[nonzero]
+        return normalized
+
+    def _build_lpd_from_scalar(self, mesh, field_name):
+        if field_name not in mesh.point_data:
+            available = list(mesh.point_data.keys())
+            raise KeyError(
+                f"Point scalar field '{field_name}' not found on mesh. Available point fields: {available}"
             )
-        return lpd
+
+        scalar = np.asarray(mesh.point_data[field_name], dtype=float)
+        if scalar.ndim != 1 or scalar.shape[0] != mesh.n_points:
+            raise ValueError(
+                f"Support Generation requires point scalar field '{field_name}' with shape ({mesh.n_points},), "
+                f"got {getattr(scalar, 'shape', None)}"
+            )
+
+        gradient = tetraOperator.compute_cell_gradient(
+            mesh,
+            field_name,
+            useCache=False,
+            saveCache=True,
+        )
+        return self._normalize_vector_field(gradient)
 
     
 
@@ -507,7 +977,7 @@ class SupportGeneration(AlgorithmBase):
         self.params = params
         self.mesh = kwargs['mesh'].pv_mesh
         self.lpd_scalar_name = kwargs['field_name']
-        self.mesh.cell_data['lpd'] = self._resolve_lpd_field(self.mesh, self.lpd_scalar_name)
+        self.mesh.cell_data['lpd'] = self._build_lpd_from_scalar(self.mesh, self.lpd_scalar_name)
 
         envelope = self._domain_generation()
         envelope = self._envelope_extrapolation(envelope)
@@ -533,7 +1003,7 @@ class SupportGeneration(AlgorithmBase):
     
     @classmethod
     def inputFieldTypes(self):
-        return ["cell_vector", "point_vector"]
+        return "point_scalar"
 
 
 if __name__ == "__main__":
@@ -541,28 +1011,17 @@ if __name__ == "__main__":
     from utils.tetIO import loadTet
     import os
 
-    from algorithms.utils.calculateGradient import CalculateGradient
     from components.meshView.meshItem import MeshItem
-    import numpy as np
 
     tetMeshPath = os.path.join(DEFAULT_MESH_DIR, "bridge.tet")
     tetmesh = loadTet(tetMeshPath)
     tetmesh = tetmesh.rotate_x(90)
 
-    tetMeshScalar = np.loadtxt(os.path.join(DEFAULT_MESH_DIR, "dome_scalarField.txt"))
-    # tetmesh.point_data['scalar'] = tetMeshScalar
     tetmesh.point_data['scalar'] = tetmesh.points[:, 2]
 
     MI = MeshItem(tetmesh, 'tetmesh', 'TETRA')
-
-    cg = CalculateGradient()
-    tetmesh = cg(mesh=MI, field_name='scalar')
-
-    MI.pv_mesh = tetmesh
-
     spGen = SupportGeneration()
-    support = spGen(iterationCurvatureRadius=5, mesh=MI, field_name='gradient')
-
+    support = spGen(iterationCurvatureRadius=5, mesh=MI, field_name='scalar')
 
 
 
