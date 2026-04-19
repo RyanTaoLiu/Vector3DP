@@ -22,6 +22,7 @@ class SupportGeneration(AlgorithmBase):
         movingRatio: int = Field(title="MovingRatio", default=20, ge=0, le=100)
         layerThickness: float = Field(title="LayerThickness", default=0.8, ge=0.1, le=2)
         supportRadius: float = Field(title="SupportRadius", default=1.6, ge=0.01, le=10)
+        seedGridSize: float = Field(title="SeedGridSize", default=0.0, ge=0.0)
 
         iterationStep: float = Field(title="IterationStep", default=0.8, ge=0.01, le=10)
         iterationCurvatureRadius: float = Field(title="IterationCurvatureRadius", default=15.0, ge=0, le=90)
@@ -762,21 +763,90 @@ class SupportGeneration(AlgorithmBase):
         )
         return skeleton
 
+    def _face_centers(self, boundary_mesh):
+        face_array = np.asarray(boundary_mesh.faces, dtype=np.int64)
+        if face_array.size == 0:
+            return np.empty((0, 3), dtype=float)
+
+        centers = []
+        idx = 0
+        points = np.asarray(boundary_mesh.points, dtype=float)
+        while idx < face_array.size:
+            face_size = int(face_array[idx])
+            idx += 1
+            face_points = face_array[idx:idx + face_size]
+            idx += face_size
+            if face_points.size == 0:
+                continue
+            centers.append(points[face_points].mean(axis=0))
+
+        if not centers:
+            return np.empty((0, 3), dtype=float)
+        return np.asarray(centers, dtype=float)
+
+    def _grid_filter_seed_points(self, points):
+        points = np.asarray(points, dtype=float)
+        if points.size == 0:
+            return np.empty((0, 3), dtype=float)
+
+        points = points.reshape(-1, 3)
+        grid_size = float(getattr(self.params, "seedGridSize", 0.0))
+        if grid_size <= 0.0:
+            return points
+
+        bbox_min = np.min(points, axis=0)
+        bucket_groups = {}
+        for idx, point in enumerate(points):
+            bucket = tuple(np.floor((point - bbox_min) / grid_size).astype(np.int64))
+            bucket_groups.setdefault(bucket, []).append(idx)
+
+        filtered_points = []
+        for bucket in sorted(bucket_groups):
+            bucket_array = np.asarray(bucket, dtype=float)
+            bucket_center = bbox_min + (bucket_array + 0.5) * grid_size
+            indices = bucket_groups[bucket]
+            candidates = points[indices]
+            distances = np.linalg.norm(candidates - bucket_center[None, :], axis=1)
+            min_distance = float(np.min(distances))
+            tied = candidates[np.isclose(distances, min_distance, rtol=0.0, atol=1e-12)]
+            if tied.shape[0] == 1:
+                filtered_points.append(tied[0].copy())
+                continue
+
+            tie_break_order = np.lexsort((tied[:, 2], tied[:, 1], tied[:, 0]))
+            filtered_points.append(tied[int(tie_break_order[0])].copy())
+
+        if not filtered_points:
+            return np.empty((0, 3), dtype=float)
+        return np.asarray(filtered_points, dtype=float).reshape(-1, 3)
+
+    def _unsupported_seed_points(self, boundary_mesh):
+        unsupported_mask = np.asarray(boundary_mesh.cell_data["unsupported"], dtype=bool)
+        if not np.any(unsupported_mask):
+            return np.empty((0, 3), dtype=float)
+
+        face_centers = self._face_centers(boundary_mesh)
+        unsupported_points = face_centers[unsupported_mask]
+        if unsupported_points.size == 0:
+            return np.empty((0, 3), dtype=float)
+
+        unsupported_points = unsupported_points[unsupported_points[:, 2] > 0]
+        if unsupported_points.size == 0:
+            return np.empty((0, 3), dtype=float)
+        return self._grid_filter_seed_points(unsupported_points)
+
     def _support_skeleton_generation(self, envelope):
         boundaryMesh = self.boundaryMesh
         branching_mode = self._branching_mode()
-
-        unsupportedIdx = np.asarray(boundaryMesh.cell_data["unsupported"], dtype=bool)
-        boundaryMeshFaces = boundaryMesh.faces.reshape(-1, 4)[:, 1:]
-        boundaryMeshCenter = boundaryMesh.points[boundaryMeshFaces].mean(axis=1)
-        unsupportedPoints = boundaryMeshCenter[unsupportedIdx]
+        unsupported_mask = np.asarray(boundaryMesh.cell_data["unsupported"], dtype=bool)
+        unsupported_face_count = int(np.count_nonzero(unsupported_mask))
 
         field = self._resolve_envelope_field(envelope)
         fieldRBF = ssi.NearestNDInterpolator(envelope.points, -field)
-        startPoints = unsupportedPoints[unsupportedPoints[:, 2] > 0]
+        startPoints = self._unsupported_seed_points(boundaryMesh)
         print(
             "[SupportGeneration] skeleton start: "
-            f"mode={branching_mode}, unsupported_faces={len(unsupportedPoints)}, "
+            f"mode={branching_mode}, unsupported_faces={unsupported_face_count}, "
             f"start_points={len(startPoints)}, iteration_step={float(self.params.iterationStep):.3f}, "
             f"support_radius={float(self.params.supportRadius):.3f}"
         )

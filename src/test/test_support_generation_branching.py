@@ -10,6 +10,7 @@ from unittest import mock
 
 import numpy as np
 import pyvista as pv
+from pydantic import ValidationError
 
 
 SRC_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -52,6 +53,30 @@ def _build_two_face_boundary() -> pv.PolyData:
     faces = np.asarray([3, 0, 1, 2, 3, 3, 4, 5], dtype=np.int64)
     boundary = pv.PolyData(points, faces)
     boundary.cell_data["unsupported"] = np.asarray([1, 1], dtype=bool)
+    return boundary
+
+
+def _build_seed_grid_boundary() -> pv.PolyData:
+    points = np.asarray(
+        [
+            [0.10, 0.10, 1.40],
+            [0.10, 0.10, 1.40],
+            [0.10, 0.10, 1.40],
+            [0.49, 0.49, 1.40],
+            [0.49, 0.49, 1.40],
+            [0.49, 0.49, 1.40],
+            [1.20, 1.20, 1.40],
+            [1.20, 1.20, 1.40],
+            [1.20, 1.20, 1.40],
+        ],
+        dtype=float,
+    )
+    faces = np.asarray(
+        [3, 0, 1, 2, 3, 3, 4, 5, 3, 6, 7, 8],
+        dtype=np.int64,
+    )
+    boundary = pv.PolyData(points, faces)
+    boundary.cell_data["unsupported"] = np.asarray([1, 1, 1], dtype=bool)
     return boundary
 
 
@@ -148,6 +173,112 @@ class SupportGenerationBranchingTests(unittest.TestCase):
         self.assertIn("branchingMode", SupportGeneration.Parameters.model_fields)
         self.assertIs(get_origin(field.annotation), Literal)
         self.assertEqual(get_args(field.annotation), ("tree", "direct"))
+
+    def test_parameters_include_seed_grid_size_with_zero_default(self):
+        params = SupportGeneration.Parameters()
+
+        self.assertIn("seedGridSize", SupportGeneration.Parameters.model_fields)
+        self.assertAlmostEqual(float(params.seedGridSize), 0.0)
+
+    def test_parameters_reject_negative_seed_grid_size(self):
+        with self.assertRaises(ValidationError):
+            SupportGeneration.Parameters(seedGridSize=-0.1)
+
+    def test_seed_grid_size_zero_preserves_multi_point_unsupported_output(self):
+        algorithm = _make_algorithm(seedGridSize=0.0)
+        boundary = _build_two_face_boundary()
+
+        seeds = algorithm._unsupported_seed_points(boundary)
+
+        self.assertEqual(seeds.shape, (2, 3))
+
+    def test_grid_filter_reduces_points_per_xyz_bucket(self):
+        algorithm = _make_algorithm(seedGridSize=1.0)
+        seeds = np.asarray(
+            [
+                [0.10, 0.10, 0.10],
+                [0.49, 0.49, 0.49],
+                [1.20, 1.20, 1.20],
+            ],
+            dtype=float,
+        )
+
+        filtered = algorithm._grid_filter_seed_points(seeds)
+
+        self.assertEqual(filtered.shape, (2, 3))
+
+    def test_tree_and_direct_modes_use_filtered_start_point_count(self):
+        boundary = _build_seed_grid_boundary()
+        envelope = _build_downward_envelope()
+
+        for mode in ("tree", "direct"):
+            algorithm = _make_algorithm(branchingMode=mode, seedGridSize=1.0)
+            algorithm.boundaryMesh = boundary
+            captured = {}
+
+            def fake_sample_field_directions(field_rbf, points):
+                captured.setdefault("count", int(np.asarray(points).shape[0]))
+                return np.tile(
+                    np.asarray([[0.0, 0.0, -1.0]], dtype=float),
+                    (np.asarray(points).shape[0], 1),
+                )
+
+            with mock.patch.object(
+                algorithm,
+                "_sample_field_directions",
+                side_effect=fake_sample_field_directions,
+                create=True,
+            ), mock.patch.object(
+                algorithm,
+                "_collect_historical_nodes",
+                return_value=np.empty((0, 3), dtype=float),
+                create=True,
+            ), mock.patch.object(
+                algorithm,
+                "_find_history_merge_targets",
+                return_value=(
+                    np.full(0, -1, dtype=np.int64),
+                    np.full(0, np.inf, dtype=float),
+                ),
+                create=True,
+            ), mock.patch.object(
+                algorithm,
+                "_compute_tree_target_directions",
+                side_effect=lambda active_points, field_directions, iterationCount: field_directions,
+                create=True,
+            ):
+                algorithm._support_skeleton_generation(envelope)
+
+            self.assertEqual(captured["count"], 2)
+
+    def test_start_log_keeps_raw_unsupported_face_count_after_seed_filtering(self):
+        algorithm = _make_algorithm(branchingMode="direct", seedGridSize=1.0)
+        algorithm.boundaryMesh = _build_seed_grid_boundary()
+        envelope = _build_downward_envelope()
+
+        def fake_sample_field_directions(field_rbf, points):
+            return np.tile(
+                np.asarray([[0.0, 0.0, -1.0]], dtype=float),
+                (np.asarray(points).shape[0], 1),
+            )
+
+        with mock.patch.object(
+            algorithm,
+            "_sample_field_directions",
+            side_effect=fake_sample_field_directions,
+            create=True,
+        ), mock.patch(
+            "builtins.print",
+        ) as print_mock:
+            algorithm._support_skeleton_generation(envelope)
+
+        start_message = next(
+            str(call.args[0])
+            for call in print_mock.call_args_list
+            if call.args and "[SupportGeneration] skeleton start:" in str(call.args[0])
+        )
+        self.assertIn("unsupported_faces=3", start_message)
+        self.assertIn("start_points=2", start_message)
 
     def test_build_lpd_from_scalar_normalizes_cell_gradient(self):
         algorithm = _make_algorithm()
