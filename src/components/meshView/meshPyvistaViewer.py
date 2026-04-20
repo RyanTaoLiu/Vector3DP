@@ -323,6 +323,31 @@ class MeshPyvistaViewer(QWidget):
 
         self.viewer.camera.focal_point = tuple(float(v) for v in focus_point)
 
+    def _reset_camera_to_mesh(self, mesh_item):
+        mesh = getattr(mesh_item, "pv_mesh", None)
+        if mesh is None:
+            return
+
+        if isinstance(mesh, pv.MultiBlock):
+            blocks = [block for block in mesh if block is not None and getattr(block, "n_points", 0) > 0]
+            if not blocks:
+                return
+            bounds = (
+                min(block.bounds[0] for block in blocks),
+                max(block.bounds[1] for block in blocks),
+                min(block.bounds[2] for block in blocks),
+                max(block.bounds[3] for block in blocks),
+                min(block.bounds[4] for block in blocks),
+                max(block.bounds[5] for block in blocks),
+            )
+        else:
+            if getattr(mesh, "n_points", 0) == 0:
+                return
+            bounds = mesh.bounds
+
+        self.viewer.reset_camera(bounds=bounds)
+        self._focus_camera_on_mesh(mesh_item)
+
     def toggle_floor_placeholder(self):
         self._scene_aids["floor"] = not self._scene_aids["floor"]
         self._sync_scene_aid_action("floor")
@@ -499,7 +524,7 @@ class MeshPyvistaViewer(QWidget):
             index = self.model.index(row, 0, parent_index)
             mesh_item = index.internalPointer()
             self.rebuild_mesh_actor(mesh_item, reset_camera=False)
-            self._focus_camera_on_mesh(mesh_item)
+            self._reset_camera_to_mesh(mesh_item)
         self.viewer.render()
 
     @pyqtSlot("QModelIndex", "int", "int")

@@ -7,6 +7,18 @@ from vtk import vtkSectorSource
 class tetraOperator():
     def __init__(self):
         pass
+
+    @staticmethod
+    def _coerce_gradient_volume_matrix(volume_matrix, expected_cell_count: int):
+        volume_matrix = np.asarray(volume_matrix, dtype=float)
+        if volume_matrix.shape == (expected_cell_count, 12):
+            return volume_matrix.reshape(expected_cell_count, 4, 3)
+        if volume_matrix.shape == (expected_cell_count, 4, 3):
+            return volume_matrix
+        raise ValueError(
+            "Cached gradient volume matrix has unexpected shape "
+            f"{volume_matrix.shape}; expected ({expected_cell_count}, 4, 3)."
+        )
     
     @staticmethod
     def checkTetrahedron(mesh: 'pv.UnstructuredGrid'):
@@ -229,7 +241,10 @@ class tetraOperator():
         elem_weight = scalars[mesh_elem]  # (N_cells, 4)
 
         if useCache and'_gradient_volume_matrix' in mesh.field_data:
-            VolumeMatrix = mesh.field_data['_gradient_volume_matrix']
+            VolumeMatrix = tetraOperator._coerce_gradient_volume_matrix(
+                mesh.field_data['_gradient_volume_matrix'],
+                mesh_elem.shape[0],
+            )
         else:
             a, b, c, d = pts[:, 0], pts[:, 1], pts[:, 2], pts[:, 3]
             volumeTet = np.einsum('ij,ij->i', np.cross(b - a, c - a), d - a)

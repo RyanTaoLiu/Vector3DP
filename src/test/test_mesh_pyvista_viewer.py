@@ -41,6 +41,7 @@ class _FakeViewer:
         self.camera = _FakeCamera()
         self._camera_position = None
         self.reject_kwargs = set(reject_kwargs or [])
+        self.reset_camera_calls = []
 
     def add_mesh(self, mesh, **kwargs):
         rejected = self.reject_kwargs.intersection(kwargs)
@@ -90,6 +91,9 @@ class _FakeViewer:
 
     def render(self):
         pass
+
+    def reset_camera(self, *args, **kwargs):
+        self.reset_camera_calls.append({"args": args, "kwargs": kwargs})
 
 
 def _build_viewer(reject_kwargs=None):
@@ -235,6 +239,28 @@ class MeshPyvistaViewerTests(unittest.TestCase):
         MeshPyvistaViewer.mesh_inserted(viewer, None, 0, 0)
 
         self.assertEqual(viewer.viewer.camera.focal_point, expected_center)
+
+    def test_mesh_inserted_resets_camera_to_new_mesh_bounds_not_floor(self):
+        viewer = _build_viewer()
+        mesh = _build_poly_mesh().copy()
+        mesh.points = mesh.points + np.asarray([120.0, -80.0, 45.0], dtype=float)
+        mesh_item = MeshItem(mesh, "focus_demo", meshType.POLY)
+        viewer.model = SimpleNamespace(
+            root_item=SimpleNamespace(children=[mesh_item]),
+            index=lambda row, column, parent: SimpleNamespace(internalPointer=lambda: mesh_item),
+        )
+
+        MeshPyvistaViewer.mesh_inserted(viewer, None, 0, 0)
+
+        self.assertEqual(len(viewer.viewer.reset_camera_calls), 1)
+        self.assertEqual(
+            viewer.viewer.reset_camera_calls[0]["kwargs"]["bounds"],
+            mesh_item.pv_mesh.bounds,
+        )
+        self.assertEqual(
+            viewer.viewer.camera.focal_point,
+            tuple(float(v) for v in mesh_item.pv_mesh.center),
+        )
 
     def test_scalar_field_rebuild_keeps_single_mesh_actor(self):
         viewer = _build_viewer()
