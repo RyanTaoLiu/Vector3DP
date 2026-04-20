@@ -5,6 +5,7 @@ import pathlib
 import sys
 import types
 import unittest
+from unittest import mock
 
 import pyvista as pv
 from pydantic import ValidationError
@@ -47,6 +48,7 @@ class SupportGenerationTreeTests(unittest.TestCase):
         self.assertAlmostEqual(float(params.minLeafRadiusEdgeLengthMultiplier), 2.0)
         self.assertAlmostEqual(float(params.minNodeSizeEdgeLengthMultiplier), 8.0)
         self.assertAlmostEqual(float(params.iterationStep), 0.8)
+        self.assertTrue(bool(params.computeModelIntersections))
         self.assertFalse(hasattr(params, "branchingMode"))
         self.assertFalse(hasattr(params, "historyMergeRadiusMultiplier"))
         self.assertFalse(hasattr(params, "iterationCurvatureRadius"))
@@ -68,6 +70,7 @@ class SupportGenerationTreeTests(unittest.TestCase):
                 "minLeafRadiusEdgeLengthMultiplier",
                 "minNodeSizeEdgeLengthMultiplier",
                 "iterationStep",
+                "computeModelIntersections",
             },
         )
 
@@ -122,6 +125,31 @@ class SupportGenerationTreeTests(unittest.TestCase):
         self.assertIs(outputs["envelope"], dummy)
         self.assertIs(outputs["skeleton"], dummy)
         self.assertIs(outputs["support"], dummy)
+
+    def test_run_prints_stage_timing_summary(self):
+        algorithm = _make_algorithm()
+        dummy = pv.PolyData()
+        mesh_item = types.SimpleNamespace(pv_mesh=dummy)
+
+        algorithm.lazyimport = lambda: None
+        algorithm._build_lpd_from_scalar = lambda mesh, field_name: []
+        algorithm._domain_generation = lambda: dummy
+        algorithm._envelope_extrapolation = lambda envelope: envelope
+        algorithm._support_skeleton_generation = lambda envelope: {
+            "skeleton": dummy,
+            "support": dummy,
+        }
+
+        with mock.patch(
+            "algorithms.supportGeneration.supportGenerationTree.time.perf_counter",
+            side_effect=[10.0, 11.5, 15.0, 18.25, 20.0],
+        ), mock.patch("builtins.print") as print_mock:
+            algorithm.run(algorithm.params, mesh=mesh_item, field_name="field")
+
+        print_mock.assert_any_call(
+            "[SupportGenerationTree] timing: "
+            "lpd=1.500s, domain=3.500s, envelope=3.250s, skeleton=1.750s, total=10.000s"
+        )
 
     def test_unsupported_seed_points_use_unsupported_face_centers(self):
         algorithm = _make_algorithm()
@@ -485,6 +513,40 @@ class SupportGenerationTreeTests(unittest.TestCase):
         self.assertAlmostEqual(float(vertical_terminal["point"][0]), -0.1, places=8)
         self.assertAlmostEqual(float(vertical_terminal["point"][2]), 0.0, places=8)
         self.assertAlmostEqual(float(next_elements[0]["point"][0]), 0.1, places=8)
+
+    def test_vertical_terminal_point_skips_ray_trace_when_model_intersections_disabled(self):
+        algorithm = _make_algorithm(computeModelIntersections=False)
+
+        class _RayTraceBoundary:
+            n_cells = 1
+            bounds = (-1.0, 1.0, -1.0, 1.0, 0.0, 2.0)
+
+            def ray_trace(self, start_point, end_point):
+                raise AssertionError("ray_trace should not be called when intersections are disabled")
+
+        terminal = algorithm._vertical_terminal_point(
+            np.asarray([0.2, -0.1, 1.3], dtype=float),
+            _RayTraceBoundary(),
+        )
+
+        np.testing.assert_allclose(terminal, np.asarray([0.2, -0.1, 0.0], dtype=float), atol=1e-8)
+
+    def test_segment_intersects_model_returns_false_when_model_intersections_disabled(self):
+        algorithm = _make_algorithm(computeModelIntersections=False)
+
+        class _RayTraceBoundary:
+            n_cells = 1
+
+            def ray_trace(self, start_point, end_point):
+                raise AssertionError("ray_trace should not be called when intersections are disabled")
+
+        intersects = algorithm._segment_intersects_model(
+            np.asarray([0.0, 0.0, 1.0], dtype=float),
+            np.asarray([0.0, 0.0, 0.2], dtype=float),
+            _RayTraceBoundary(),
+        )
+
+        self.assertFalse(intersects)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from utils.lazyImports import require
 from utils.meshType import meshType
 
 from typing import TYPE_CHECKING
+import time
 if TYPE_CHECKING:
     import numpy as np
     import scipy.interpolate as ssi
@@ -33,6 +34,10 @@ class SupportGenerationTree(AlgorithmBase):
             default=8.0,
             ge=0.1,
             le=100.0,
+        )
+        computeModelIntersections: bool = Field(
+            title="ComputeModelIntersections",
+            default=True,
         )
         iterationStep: float = Field(
             title='iterationStep',
@@ -427,6 +432,9 @@ class SupportGenerationTree(AlgorithmBase):
     def _tree_self_support_max_angle_rad(self):
         return float(np.deg2rad(45.0))
 
+    def _should_compute_model_intersections(self):
+        return bool(getattr(self.params, "computeModelIntersections", True))
+
     def _is_in_landing_priority_zone(self, points):
         points = np.asarray(points, dtype=float)
         if points.size == 0:
@@ -470,6 +478,8 @@ class SupportGenerationTree(AlgorithmBase):
         bed_point = start_point.copy()
         bed_point[2] = 0.0
 
+        if not self._should_compute_model_intersections():
+            return bed_point
         if boundaryMesh is None or boundaryMesh.n_cells == 0:
             return bed_point
 
@@ -497,6 +507,8 @@ class SupportGenerationTree(AlgorithmBase):
     def _segment_intersects_model(self, start_point, end_point, boundaryMesh=None):
         start_point = np.asarray(start_point, dtype=float)
         end_point = np.asarray(end_point, dtype=float)
+        if not self._should_compute_model_intersections():
+            return False
         if boundaryMesh is None or boundaryMesh.n_cells == 0:
             return False
 
@@ -632,6 +644,10 @@ class SupportGenerationTree(AlgorithmBase):
         skeleton.field_data["tree_self_support_angle_deg"] = np.asarray(
             [45.0],
             dtype=float,
+        )
+        skeleton.field_data["compute_model_intersections"] = np.asarray(
+            [int(self._should_compute_model_intersections())],
+            dtype=np.int64,
         )
         return skeleton
 
@@ -772,12 +788,22 @@ class SupportGenerationTree(AlgorithmBase):
         self.params = params
         self.mesh = kwargs['mesh'].pv_mesh
         self.lpd_scalar_name = kwargs['field_name']
+        t0 = time.perf_counter()
         self.mesh.cell_data['lpd'] = self._build_lpd_from_scalar(self.mesh, self.lpd_scalar_name)
+        t1 = time.perf_counter()
 
         envelope = self._domain_generation()
+        t2 = time.perf_counter()
         envelope = self._envelope_extrapolation(envelope)
+        t3 = time.perf_counter()
         result = self._support_skeleton_generation(envelope)
+        t4 = time.perf_counter()
         result["envelope"] = envelope
+        print(
+            "[SupportGenerationTree] timing: "
+            f"lpd={t1 - t0:.3f}s, domain={t2 - t1:.3f}s, "
+            f"envelope={t3 - t2:.3f}s, skeleton={t4 - t3:.3f}s, total={t4 - t0:.3f}s"
+        )
         return result
 
     @classmethod
