@@ -37,7 +37,7 @@ class SupportGenerationTree(AlgorithmBase):
         )
         computeModelIntersections: bool = Field(
             title="ComputeModelIntersections",
-            default=True,
+            default=False,
         )
         iterationStep: float = Field(
             title='iterationStep',
@@ -219,16 +219,19 @@ class SupportGenerationTree(AlgorithmBase):
         V = np.zeros((N, 3))
         V[known_ids] = known_vecs
 
-        for dim in range(3):
-            rhs = -L[free][:, fixed] @ V[fixed, dim]
-            V[free, dim] = spla.spsolve(L[free][:, free], rhs)
+        rhs = -L[free][:, fixed] @ V[fixed]
+        if rhs.size:
+            lu = spla.splu(L[free][:, free].tocsc())
+            V[free] = lu.solve(rhs)
 
         return V
 
     def _envelope_extrapolation(self, envelope):
+        t0 = time.perf_counter()
         tetMesh = self.mesh
         boundaryMesh = tetMesh.extract_geometry()
         is_inside = self.hollow_tet_mesh(envelope, boundaryMesh)
+        t1 = time.perf_counter()
 
         tetMesh = tetMesh.cell_data_to_point_data()
         # tetMeshFaces = tetMesh.cells.reshape(-1, 5)[:, 1:]
@@ -241,10 +244,19 @@ class SupportGenerationTree(AlgorithmBase):
 
         tree = scs.cKDTree(envelope_points)
         dis, idx = tree.query(tetMesh.points)
+        t2 = time.perf_counter()
 
         envelop_gradient = self.poisson_vector_field_laplacian(envelope, idx, tetMesh.point_data['lpd'])
         envelop_gradient = self._normalize_vector_field(envelop_gradient)
         envelope.point_data['field'] = envelop_gradient
+        t3 = time.perf_counter()
+        self._add_support_slice_scalar(envelope, 'field')
+        t4 = time.perf_counter()
+        print(
+            "[SupportGenerationTree] envelope timing: "
+            f"hollow={t1 - t0:.3f}s, prep={t2 - t1:.3f}s, "
+            f"vector={t3 - t2:.3f}s, scalar={t4 - t3:.3f}s, total={t4 - t0:.3f}s"
+        )
         draw = False
         if draw:
             plt = pv.Plotter()
@@ -253,6 +265,79 @@ class SupportGenerationTree(AlgorithmBase):
             plt.add_arrows(envelope.points, envelop_gradient)
             plt.show()
         return envelope
+
+    def _add_support_slice_scalar(self, envelope, point_vector_name):
+        if point_vector_name not in envelope.point_data or envelope.n_cells == 0:
+            return envelope
+
+        t0 = time.perf_counter()
+        scalar = tetraOperator.solve_scalar_from_gradient_lsq(
+            envelope,
+            point_vector_name,
+            useCache=False,
+            saveCache=True,
+            profile=True,
+        )
+        t1 = time.perf_counter()
+        envelope.point_data['support_slice_scalar'] = np.asarray(scalar, dtype=float)
+        cells = np.asarray(envelope.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+        point_vectors = np.asarray(envelope.point_data[point_vector_name], dtype=float)
+        target_gradients = np.mean(point_vectors[cells], axis=1)
+        t2 = time.perf_counter()
+        envelope.cell_data['support_slice_direction'] = target_gradients
+        reconstructed_gradient = tetraOperator.compute_cell_gradient(
+            envelope,
+            'support_slice_scalar',
+            useCache=False,
+            saveCache=False,
+        )
+        t3 = time.perf_counter()
+        denominator = max(float(np.linalg.norm(target_gradients)), 1e-12)
+        envelope.field_data['support_slice_scalar_error'] = np.asarray(
+            [float(np.linalg.norm(reconstructed_gradient - target_gradients) / denominator)],
+            dtype=float,
+        )
+        envelope.field_data['support_slice_scalar_method'] = np.asarray(['point_gradient_lsq_lsmr'])
+        t4 = time.perf_counter()
+        print(
+            "[SupportGenerationTree] support scalar timing: "
+            f"lsmr={t1 - t0:.3f}s, target={t2 - t1:.3f}s, "
+            f"gradient={t3 - t2:.3f}s, error={t4 - t3:.3f}s, total={t4 - t0:.3f}s"
+        )
+        return envelope
+
+    def _solve_support_slice_scalar_poisson(self, envelope, point_vector_name):
+        t0 = time.perf_counter()
+        cells = np.asarray(envelope.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+        point_vectors = np.asarray(envelope.point_data[point_vector_name], dtype=float)
+        envelope.cell_data['support_slice_direction'] = np.mean(point_vectors[cells], axis=1)
+        t1 = time.perf_counter()
+        divergence = tetraOperator.compute_point_divergence(
+            envelope,
+            'support_slice_direction',
+            useCache=False,
+            saveCache=False,
+        )
+        t2 = time.perf_counter()
+
+        laplacian = self.build_tet_node_laplacian(envelope).tocsr()
+        t3 = time.perf_counter()
+        scalar = np.zeros(envelope.n_points, dtype=float)
+        if envelope.n_points <= 1:
+            return scalar
+
+        free = np.arange(1, envelope.n_points, dtype=np.int64)
+        scalar[free] = spla.spsolve(laplacian[free][:, free], -divergence[free])
+        t4 = time.perf_counter()
+        scalar -= float(np.min(scalar))
+        t5 = time.perf_counter()
+        print(
+            "[SupportGenerationTree] support scalar poisson timing: "
+            f"target={t1 - t0:.3f}s, divergence={t2 - t1:.3f}s, "
+            f"laplacian={t3 - t2:.3f}s, solve={t4 - t3:.3f}s, "
+            f"normalize={t5 - t4:.3f}s, total={t5 - t0:.3f}s"
+        )
+        return scalar
 
     def _build_skeleton_mesh_from_graph(self, node_points, edges):
         skeleton = pv.PolyData()

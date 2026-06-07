@@ -8,6 +8,8 @@ class tetraOperator():
     def __init__(self):
         pass
 
+    _LAPLACIAN_MASS_CACHE_NAME = '_tetra_operator_laplacian_mass_cache'
+
     @staticmethod
     def _coerce_gradient_volume_matrix(volume_matrix, expected_cell_count: int):
         volume_matrix = np.asarray(volume_matrix, dtype=float)
@@ -41,8 +43,9 @@ class tetraOperator():
             A: (N, N) sparse lumped mass matrix (CSR format).
         """
         if useCache:
-            if '_volume_matrix' in mesh.field_data and '_weight_matrix' in mesh.field_data:
-                return mesh.field_data['_volume_matrix'], mesh.field_data['_weight_matrix']
+            cached = getattr(mesh, tetraOperator._LAPLACIAN_MASS_CACHE_NAME, None)
+            if cached is not None:
+                return cached
 
         points = mesh.points
         tets = mesh.cells.reshape(-1, 5)[:, 1:]
@@ -113,8 +116,7 @@ class tetraOperator():
 
         L = sp.coo_matrix((data, (rows, cols)), shape=(N, N)).tocsr()
         if saveCache:
-            mesh.field_data['_volume_matrix'] = A
-            mesh.field_data['_weight_matrix'] = L
+            pv.set_new_attribute(mesh, tetraOperator._LAPLACIAN_MASS_CACHE_NAME, (L, A))
         return L, A
 
 
@@ -217,11 +219,11 @@ class tetraOperator():
 
     @staticmethod
     def build_mass_matrix(mesh: 'pv.UnstructuredGrid', useCache: bool = True, saveCache: bool = True):
-        return tetraOperator.build_laplacian_and_mass(mesh, useCache, saveCache)[0]
+        return tetraOperator.build_laplacian_and_mass(mesh, useCache, saveCache)[1]
     
     @staticmethod
     def build_laplacian_matrix(mesh: 'pv.UnstructuredGrid', useCache: bool = True, saveCache: bool = True):
-        return tetraOperator.build_laplacian_and_mass(mesh, useCache, saveCache)[1]
+        return tetraOperator.build_laplacian_and_mass(mesh, useCache, saveCache)[0]
 
     @staticmethod
     def compute_cell_gradient(mesh: 'pv.UnstructuredGrid', scalar_name: str, 
@@ -351,6 +353,14 @@ class tetraOperator():
             new_v[:, i] = sp.linalg.spsolve(ATA, ATb[:, i])
         return new_v
 
+    @staticmethod
+    def _build_cell_gradient_operator(mesh_elem, volume_matrix, n_cells: int, n_points: int):
+        cell_component_rows = (np.arange(n_cells, dtype=np.int64)[:, None] * 3) + np.arange(3, dtype=np.int64)
+        rows = np.repeat(cell_component_rows[:, None, :], 4, axis=1).reshape(-1)
+        cols = np.repeat(mesh_elem[:, :, None], 3, axis=2).reshape(-1)
+        data = np.asarray(volume_matrix, dtype=float).reshape(-1)
+        return sp.coo_matrix((data, (rows, cols)), shape=(n_cells * 3, n_points)).tocsr()
+
 
     @staticmethod
     def compute_point_divergence(mesh: 'pv.UnstructuredGrid', vector_name: str, 
@@ -439,7 +449,7 @@ class tetraOperator():
 
     @staticmethod
     def solve_scalar_from_gradient_lsq(mesh: 'pv.UnstructuredGrid', vector_name: str, 
-    useCache: bool = True, saveCache: bool = True):
+    useCache: bool = True, saveCache: bool = True, profile: bool = False):
         """
         Solve for a scalar field φ such that ∇φ ≈ v using direct least squares.
         This method directly minimizes ||∇φ - v||² over all tetrahedra.
@@ -453,6 +463,8 @@ class tetraOperator():
         Returns:
             scalar_field: (N_points,) array representing the scalar field φ
         """
+        import time
+        t0 = time.perf_counter()
         if useCache:
             if '_scalar_from_gradient_lsq_' + vector_name in mesh.point_data:
                 return mesh.point_data['_scalar_from_gradient_lsq_' + vector_name]
@@ -466,6 +478,7 @@ class tetraOperator():
         
         # Get the gradient operator matrix (VolumeMatrix from hodge_decompose)
         VolumeMatrix = tetraOperator.hodge_decompose(mesh, vector_name, useCache, saveCache)
+        t1 = time.perf_counter()
         
         # Build the least squares system
         # We want to minimize ||Gφ - v||² where G is the gradient operator
@@ -474,27 +487,8 @@ class tetraOperator():
         N_points = mesh.n_points
         N_cells = mesh.n_cells
         
-        # Build the gradient operator matrix G
-        # G maps from scalar values at vertices to gradients at cell centers
-        rows = []
-        cols = []
-        data = []
-        
-        for cell_idx in range(N_cells):
-            cell_vertices = mesh_elem[cell_idx]  # (4,)
-            grad_op = VolumeMatrix[cell_idx]  # (4, 3)
-            
-            # For each vertex in this cell
-            for vertex_idx in range(4):
-                vertex_id = cell_vertices[vertex_idx]
-                # Add contribution to gradient for each component (x, y, z)
-                for comp in range(3):
-                    rows.append(cell_idx * 3 + comp)
-                    cols.append(vertex_id)
-                    data.append(grad_op[vertex_idx, comp])
-        
-        # Create sparse gradient operator matrix
-        G = sp.coo_matrix((data, (rows, cols)), shape=(N_cells * 3, N_points)).tocsr()
+        G = tetraOperator._build_cell_gradient_operator(mesh_elem, VolumeMatrix, N_cells, N_points)
+        t2 = time.perf_counter()
         
         # Get target gradients (vector field evaluated at cell centers)
         # We'll use the average of vertex values for simplicity
@@ -504,6 +498,7 @@ class tetraOperator():
         # Solve the normal equations: G^T G φ = G^T v
         GtG = G.T @ G
         Gtv = G.T @ target_gradients
+        t3 = time.perf_counter()
         
         # Add small regularization to ensure the system is well-conditioned
         epsilon = 1e-8
@@ -516,11 +511,160 @@ class tetraOperator():
         except:
             # Fallback to dense solver
             scalar_field = np.linalg.solve(GtG.toarray(), Gtv)
+        t4 = time.perf_counter()
+
+        if profile:
+            print(
+                "[tetraOperator] solve_scalar_from_gradient_lsq timing: "
+                f"points={N_points}, cells={N_cells}, G.nnz={G.nnz}, GtG.nnz={GtG.nnz}, "
+                f"hodge={t1 - t0:.3f}s, build_G={t2 - t1:.3f}s, "
+                f"normal={t3 - t2:.3f}s, solve={t4 - t3:.3f}s, total={t4 - t0:.3f}s"
+            )
         
         # Save result to cache
         if saveCache:
             mesh.point_data['_scalar_from_gradient_lsq_' + vector_name] = scalar_field
             
+        return scalar_field
+
+    @staticmethod
+    def solve_scalar_from_gradient_lsq(mesh: 'pv.UnstructuredGrid', vector_name: str,
+    useCache: bool = True, saveCache: bool = True, profile: bool = False):
+        """
+        Solve for point scalar values whose per-cell gradients best match a
+        point vector field. Uses LSMR directly on G * scalar ~= target_gradient,
+        avoiding explicit construction of the normal equation G.T @ G.
+        """
+        import time
+        t0 = time.perf_counter()
+        cache_name = '_scalar_from_gradient_lsq_' + vector_name
+        if useCache and cache_name in mesh.point_data:
+            return mesh.point_data[cache_name]
+
+        vectors = np.asarray(mesh.point_data[vector_name], dtype=float)
+        cells = mesh.cells.reshape(-1, 5)
+        mesh_elem = cells[:, 1:]
+
+        VolumeMatrix = tetraOperator.hodge_decompose(mesh, vector_name, useCache, saveCache)
+        t1 = time.perf_counter()
+
+        N_points = mesh.n_points
+        N_cells = mesh.n_cells
+        G = tetraOperator._build_cell_gradient_operator(mesh_elem, VolumeMatrix, N_cells, N_points)
+        t2 = time.perf_counter()
+
+        target_gradients = np.mean(vectors[mesh_elem], axis=1).reshape(-1)
+        t3 = time.perf_counter()
+
+        try:
+            from scipy.sparse.linalg import lsmr
+            scalar_field = lsmr(
+                G,
+                target_gradients,
+                atol=1e-8,
+                btol=1e-8,
+                maxiter=max(200, min(2000, N_points)),
+            )[0]
+            gtg_nnz_text = "skipped"
+        except Exception:
+            GtG = G.T @ G
+            Gtv = G.T @ target_gradients
+            gtg_nnz_text = str(GtG.nnz)
+            GtG += 1e-8 * sp.eye(N_points)
+            scalar_field = np.linalg.solve(GtG.toarray(), Gtv)
+        t4 = time.perf_counter()
+
+        if profile:
+            print(
+                "[tetraOperator] solve_scalar_from_gradient_lsq timing: "
+                f"points={N_points}, cells={N_cells}, G.nnz={G.nnz}, GtG.nnz={gtg_nnz_text}, "
+                f"hodge={t1 - t0:.3f}s, build_G={t2 - t1:.3f}s, "
+                f"prep={t3 - t2:.3f}s, solve={t4 - t3:.3f}s, total={t4 - t0:.3f}s"
+            )
+
+        scalar_field = np.asarray(scalar_field, dtype=float)
+        if saveCache:
+            mesh.point_data[cache_name] = scalar_field
+        return scalar_field
+
+    @staticmethod
+    def solve_scalar_from_cell_gradient_lsq(mesh: 'pv.UnstructuredGrid', vector_name: str,
+    useCache: bool = True, saveCache: bool = True):
+        """
+        Solve for point scalar values whose per-cell gradients best match a
+        vector field stored in mesh.cell_data.
+        """
+        cache_name = '_scalar_from_cell_gradient_lsq_' + vector_name
+        if useCache and cache_name in mesh.point_data:
+            return mesh.point_data[cache_name]
+
+        if vector_name not in mesh.cell_data:
+            available = list(mesh.cell_data.keys())
+            raise KeyError(
+                f"Cell vector field '{vector_name}' not found. Available cell fields: {available}"
+            )
+
+        target_gradients = np.asarray(mesh.cell_data[vector_name], dtype=float)
+        if target_gradients.shape != (mesh.n_cells, 3):
+            raise ValueError(
+                f"Cell vector field '{vector_name}' must have shape ({mesh.n_cells}, 3), "
+                f"got {target_gradients.shape}."
+            )
+        if not np.all(np.isfinite(target_gradients)):
+            raise ValueError(f"Cell vector field '{vector_name}' contains non-finite values.")
+
+        cells = mesh.cells.reshape(-1, 5)
+        mesh_elem = cells[:, 1:]
+        if useCache and '_gradient_volume_matrix' in mesh.field_data:
+            VolumeMatrix = tetraOperator._coerce_gradient_volume_matrix(
+                mesh.field_data['_gradient_volume_matrix'],
+                mesh_elem.shape[0],
+            )
+        else:
+            pts = mesh.points[mesh_elem]
+            a, b, c, d = pts[:, 0], pts[:, 1], pts[:, 2], pts[:, 3]
+            volumeTet = np.einsum('ij,ij->i', np.cross(b - a, c - a), d - a)
+            if np.any(np.abs(volumeTet) < 1e-12):
+                print("Warning: Some tetrahedra have near-zero volume!")
+            volumeTet = volumeTet * 6
+
+            bd = d - b
+            bc = c - b
+            ac = c - a
+            ad = d - a
+            ab = b - a
+            bd_bc = np.cross(bd, bc)
+            ac_ad = np.cross(ac, ad)
+            ad_ab = np.cross(ad, ab)
+            ab_ac = np.cross(ab, ac)
+
+            VolumeMatrix = np.zeros((mesh_elem.shape[0], 4, 3))
+            VolumeMatrix[:, 0, :] = bd_bc / volumeTet[:, None]
+            VolumeMatrix[:, 1, :] = ac_ad / volumeTet[:, None]
+            VolumeMatrix[:, 2, :] = ad_ab / volumeTet[:, None]
+            VolumeMatrix[:, 3, :] = ab_ac / volumeTet[:, None]
+            if saveCache:
+                mesh.field_data['_gradient_volume_matrix'] = VolumeMatrix
+
+        G = tetraOperator._build_cell_gradient_operator(
+            mesh_elem,
+            VolumeMatrix,
+            mesh.n_cells,
+            mesh.n_points,
+        )
+        GtG = G.T @ G
+        Gtv = G.T @ target_gradients.reshape(-1)
+        GtG += 1e-8 * sp.eye(mesh.n_points)
+
+        try:
+            from scipy.sparse.linalg import spsolve
+            scalar_field = spsolve(GtG, Gtv)
+        except Exception:
+            scalar_field = np.linalg.solve(GtG.toarray(), Gtv)
+
+        scalar_field = np.asarray(scalar_field, dtype=float)
+        if saveCache:
+            mesh.point_data[cache_name] = scalar_field
         return scalar_field
 
     @staticmethod

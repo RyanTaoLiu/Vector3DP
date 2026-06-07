@@ -15,6 +15,7 @@ SRC_ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SRC_ROOT))
 
 from algorithms.supportGeneration.supportGenerationRegular import SupportGenerationRegular
+from algorithms.tools.tetraOperator import tetraOperator
 
 
 def _make_algorithm(**overrides):
@@ -386,6 +387,36 @@ class SupportGenerationRegularTests(unittest.TestCase):
         self.assertIn("envelope", result)
         self.assertIn("skeleton", result)
         self.assertIn("support", result)
+
+    def test_envelope_extrapolation_adds_support_slice_scalar_from_cell_direction(self):
+        algorithm = _make_algorithm()
+        algorithm.mesh = _build_single_tetra_volume_mesh()
+        algorithm.mesh.cell_data["lpd"] = np.asarray([[1.0, 0.0, 0.0]], dtype=float)
+        envelope = _build_single_tetra_volume_mesh()
+        target_direction = np.asarray([[1.0, 0.0, 0.0]], dtype=float)
+
+        with mock.patch.object(
+            algorithm,
+            "hollow_tet_mesh",
+            return_value=np.asarray([True], dtype=bool),
+        ), mock.patch.object(
+            algorithm,
+            "poisson_vector_field_laplacian",
+            return_value=np.tile(target_direction, (envelope.n_points, 1)),
+        ):
+            result = algorithm._envelope_extrapolation(envelope)
+
+        self.assertIn("support_slice_scalar", result.point_data)
+        self.assertIn("support_slice_scalar_method", result.field_data)
+        self.assertEqual(str(result.field_data["support_slice_scalar_method"][0]), "poisson_laplacian")
+        result_gradient = tetraOperator.compute_cell_gradient(
+            result,
+            "support_slice_scalar",
+            useCache=False,
+            saveCache=False,
+        )
+        alignment = float(np.dot(result_gradient[0], target_direction[0]))
+        self.assertGreater(alignment, 0.0)
 
 
 if __name__ == "__main__":

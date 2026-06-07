@@ -27,6 +27,19 @@ class SupportGeneration(AlgorithmBase):
         iterationStep: float = Field(title="IterationStep", default=0.8, ge=0.01, le=10)
         iterationCurvatureRadius: float = Field(title="IterationCurvatureRadius", default=15.0, ge=0, le=90)
         branchingMode: Literal["tree", "direct"] = Field(title="BranchingMode", default="direct")
+        clusterEpsEdgeLengthMultiplier: float = Field(
+            title="ClusterEpsEdgeLengthMultiplier",
+            default=4.0,
+            ge=0.1,
+            le=50.0,
+        )
+        clusterUpdateInterval: int = Field(title="ClusterUpdateInterval", default=5, ge=1, le=100)
+        historyMergeRadiusMultiplier: float = Field(
+            title="HistoryMergeRadiusMultiplier",
+            default=3.0,
+            ge=0.1,
+            le=20.0,
+        )
     
     def lazyimport(self):
         require(globals(), pv='pyvista')
@@ -228,6 +241,7 @@ class SupportGeneration(AlgorithmBase):
         envelop_gradient = self.poisson_vector_field_laplacian(envelope, idx, tetMesh.point_data['lpd'])
         envelop_gradient = self._normalize_vector_field(envelop_gradient)
         envelope.point_data['field'] = envelop_gradient
+        self._add_support_slice_scalar(envelope, 'field')
         draw = False
         if draw:
             plt = pv.Plotter()
@@ -236,6 +250,51 @@ class SupportGeneration(AlgorithmBase):
             plt.add_arrows(envelope.points, envelop_gradient)
             plt.show()
         return envelope
+
+    def _add_support_slice_scalar(self, envelope, point_vector_name):
+        if point_vector_name not in envelope.point_data or envelope.n_cells == 0:
+            return envelope
+
+        scalar = self._solve_support_slice_scalar_poisson(envelope, point_vector_name)
+        envelope.point_data['support_slice_scalar'] = np.asarray(scalar, dtype=float)
+        cells = np.asarray(envelope.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+        point_vectors = np.asarray(envelope.point_data[point_vector_name], dtype=float)
+        target_gradients = np.mean(point_vectors[cells], axis=1)
+        envelope.cell_data['support_slice_direction'] = target_gradients
+        reconstructed_gradient = tetraOperator.compute_cell_gradient(
+            envelope,
+            'support_slice_scalar',
+            useCache=False,
+            saveCache=False,
+        )
+        denominator = max(float(np.linalg.norm(target_gradients)), 1e-12)
+        envelope.field_data['support_slice_scalar_error'] = np.asarray(
+            [float(np.linalg.norm(reconstructed_gradient - target_gradients) / denominator)],
+            dtype=float,
+        )
+        envelope.field_data['support_slice_scalar_method'] = np.asarray(['poisson_laplacian'])
+        return envelope
+
+    def _solve_support_slice_scalar_poisson(self, envelope, point_vector_name):
+        cells = np.asarray(envelope.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+        point_vectors = np.asarray(envelope.point_data[point_vector_name], dtype=float)
+        envelope.cell_data['support_slice_direction'] = np.mean(point_vectors[cells], axis=1)
+        divergence = tetraOperator.compute_point_divergence(
+            envelope,
+            'support_slice_direction',
+            useCache=False,
+            saveCache=False,
+        )
+
+        laplacian = self.build_tet_node_laplacian(envelope).tocsr()
+        scalar = np.zeros(envelope.n_points, dtype=float)
+        if envelope.n_points <= 1:
+            return scalar
+
+        free = np.arange(1, envelope.n_points, dtype=np.int64)
+        scalar[free] = spla.spsolve(laplacian[free][:, free], -divergence[free])
+        scalar -= float(np.min(scalar))
+        return scalar
 
     def _build_skeleton_mesh(self, support_skeleton):
         points = []
@@ -502,6 +561,20 @@ class SupportGeneration(AlgorithmBase):
     def _tree_self_support_max_angle_rad(self):
         return float(np.deg2rad(45.0))
 
+    def _tree_cluster_eps(self, envelope):
+        edge_mesh = envelope.extract_all_edges()
+        if edge_mesh.n_cells > 0 and edge_mesh.lines.size > 0:
+            lines = np.asarray(edge_mesh.lines, dtype=np.int64).reshape(-1, 3)[:, 1:]
+            lengths = np.linalg.norm(edge_mesh.points[lines[:, 0]] - edge_mesh.points[lines[:, 1]], axis=1)
+            positive_lengths = lengths[lengths > 1e-12]
+            if positive_lengths.size > 0:
+                base_length = float(np.mean(positive_lengths))
+            else:
+                base_length = float(self.params.supportRadius)
+        else:
+            base_length = float(self.params.supportRadius)
+        return float(max(base_length * float(self.params.clusterEpsEdgeLengthMultiplier), 1e-12))
+
     def _is_in_landing_priority_zone(self, points):
         points = np.asarray(points, dtype=float)
         if points.size == 0:
@@ -676,7 +749,8 @@ class SupportGeneration(AlgorithmBase):
 
         best_indices = np.argmin(candidate_distances, axis=1)
         best_distances = candidate_distances[np.arange(active_points.shape[0]), best_indices]
-        valid = np.isfinite(best_distances) & (best_distances < float(self.params.supportRadius))
+        merge_radius = float(self.params.supportRadius) * float(self.params.historyMergeRadiusMultiplier)
+        valid = np.isfinite(best_distances) & (best_distances < merge_radius)
         merge_indices[valid] = best_indices[valid]
         merge_distances[valid] = best_distances[valid]
         return merge_indices, merge_distances
@@ -704,14 +778,26 @@ class SupportGeneration(AlgorithmBase):
             return field_directions
 
         target_directions = field_directions.copy()
-        cluster_eps = min(
-            iterationCount * float(self.params.iterationStep) + 1.0,
-            float(np.max(active_points[:, 2])) * 0.5,
-        )
+        cluster_eps = float(getattr(self, "_tree_cluster_eps_value", 0.0))
         if cluster_eps <= 0:
             return target_directions
 
-        labels = DBSCAN(eps=cluster_eps, min_samples=1).fit_predict(active_points)
+        cache = getattr(self, "_tree_cluster_cache", {})
+        update_interval = max(int(self.params.clusterUpdateInterval), 1)
+        cache_labels = cache.get("labels")
+        cache_count = int(cache.get("count", -1))
+        if (
+            iterationCount % update_interval != 0
+            and cache_labels is not None
+            and cache_count == active_points.shape[0]
+        ):
+            labels = np.asarray(cache_labels, dtype=int)
+        else:
+            labels = DBSCAN(eps=cluster_eps, min_samples=1).fit_predict(active_points)
+            self._tree_cluster_cache = {
+                "labels": np.asarray(labels, dtype=int),
+                "count": int(active_points.shape[0]),
+            }
         unique_labels = np.unique(labels[labels != -1])
         if unique_labels.size == 0:
             return target_directions
@@ -731,7 +817,9 @@ class SupportGeneration(AlgorithmBase):
         cluster_norms = np.linalg.norm(cluster_vectors, axis=1)
         usable = cluster_norms > 1e-12
         if np.any(usable):
-            target_directions[usable] = self._normalize_vectors(cluster_vectors[usable])
+            target_directions[usable] = self._normalize_vectors(
+                cluster_vectors[usable] + field_directions[usable]
+            )
         return target_directions
 
     def _clamp_points_to_bed(self, current_points, next_points):
@@ -865,6 +953,9 @@ class SupportGeneration(AlgorithmBase):
         iterationCount = 0
         max_turn_angle = self._max_turn_angle_rad()
         tree_self_support_angle = self._tree_self_support_max_angle_rad()
+        if branching_mode == "tree":
+            self._tree_cluster_eps_value = self._tree_cluster_eps(envelope)
+            self._tree_cluster_cache = {}
 
         while np.any(needToIterate):
             active_indices = np.where(needToIterate)[0]

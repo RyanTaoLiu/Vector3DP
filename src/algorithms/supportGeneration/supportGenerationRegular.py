@@ -223,6 +223,7 @@ class SupportGenerationRegular(AlgorithmBase):
         envelop_gradient = self.poisson_vector_field_laplacian(envelope, idx, tetMesh.point_data['lpd'])
         envelop_gradient = self._normalize_vector_field(envelop_gradient)
         envelope.point_data['field'] = envelop_gradient
+        self._add_support_slice_scalar(envelope, 'field')
         draw = False
         if draw:
             plt = pv.Plotter()
@@ -231,6 +232,51 @@ class SupportGenerationRegular(AlgorithmBase):
             plt.add_arrows(envelope.points, envelop_gradient)
             plt.show()
         return envelope
+
+    def _add_support_slice_scalar(self, envelope, point_vector_name):
+        if point_vector_name not in envelope.point_data or envelope.n_cells == 0:
+            return envelope
+
+        scalar = self._solve_support_slice_scalar_poisson(envelope, point_vector_name)
+        envelope.point_data['support_slice_scalar'] = np.asarray(scalar, dtype=float)
+        cells = np.asarray(envelope.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+        point_vectors = np.asarray(envelope.point_data[point_vector_name], dtype=float)
+        target_gradients = np.mean(point_vectors[cells], axis=1)
+        envelope.cell_data['support_slice_direction'] = target_gradients
+        reconstructed_gradient = tetraOperator.compute_cell_gradient(
+            envelope,
+            'support_slice_scalar',
+            useCache=False,
+            saveCache=False,
+        )
+        denominator = max(float(np.linalg.norm(target_gradients)), 1e-12)
+        envelope.field_data['support_slice_scalar_error'] = np.asarray(
+            [float(np.linalg.norm(reconstructed_gradient - target_gradients) / denominator)],
+            dtype=float,
+        )
+        envelope.field_data['support_slice_scalar_method'] = np.asarray(['poisson_laplacian'])
+        return envelope
+
+    def _solve_support_slice_scalar_poisson(self, envelope, point_vector_name):
+        cells = np.asarray(envelope.cells, dtype=np.int64).reshape(-1, 5)[:, 1:]
+        point_vectors = np.asarray(envelope.point_data[point_vector_name], dtype=float)
+        envelope.cell_data['support_slice_direction'] = np.mean(point_vectors[cells], axis=1)
+        divergence = tetraOperator.compute_point_divergence(
+            envelope,
+            'support_slice_direction',
+            useCache=False,
+            saveCache=False,
+        )
+
+        laplacian = self.build_tet_node_laplacian(envelope).tocsr()
+        scalar = np.zeros(envelope.n_points, dtype=float)
+        if envelope.n_points <= 1:
+            return scalar
+
+        free = np.arange(1, envelope.n_points, dtype=np.int64)
+        scalar[free] = spla.spsolve(laplacian[free][:, free], -divergence[free])
+        scalar -= float(np.min(scalar))
+        return scalar
 
     def _build_skeleton_mesh(self, support_skeleton):
         points = []

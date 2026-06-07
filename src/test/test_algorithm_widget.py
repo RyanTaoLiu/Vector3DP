@@ -4,15 +4,18 @@ import os
 import pathlib
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from PyQt5.QtWidgets import QApplication
+from pydantic import Field
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from algorithms.algorithmBase import AlgorithmBase
 from algorithms.algorithmThreadWrapper import AlgorithmThreadWrapper
 from algorithms.algorithmWidget import AlgorithmWidget
+from utils.meshType import MESH_INPUT, meshType
 
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -79,6 +82,54 @@ class _ThreadedProgressAlgorithm(AlgorithmBase):
         return "thread"
 
 
+class _OptionalMeshParameterAlgorithm(AlgorithmBase):
+    class Parameters(AlgorithmBase.Parameters):
+        optionalMesh: MESH_INPUT | None = Field(
+            default=None,
+            json_schema_extra={"mesh_type": meshType.POLY, "optional": True},
+        )
+
+    def run(self, params, **kwargs):
+        return None
+
+    @classmethod
+    def name(cls) -> str:
+        return "OptionalMeshParameterAlgorithm"
+
+    @classmethod
+    def introduction(cls) -> str:
+        return "test algorithm"
+
+    @classmethod
+    def help(cls) -> str:
+        return "help"
+
+    @classmethod
+    def suffix(cls) -> str:
+        return "OptionalMeshParameterAlgorithm"
+
+    @classmethod
+    def inputMeshTypes(cls):
+        return None
+
+    @classmethod
+    def inputFieldTypes(cls):
+        return None
+
+
+class _FakeMeshModel:
+    def __init__(self):
+        self.mesh_item = SimpleNamespace(mesh_name="clip-source", pv_mesh=object())
+
+    def get_meshes_by_mesh_type(self, _mesh_type):
+        return [self.mesh_item]
+
+    def get_mesh(self, mesh_name):
+        if mesh_name == self.mesh_item.mesh_name:
+            return self.mesh_item
+        return None
+
+
 class AlgorithmWidgetProgressTests(unittest.TestCase):
     def test_progress_bar_starts_in_running_mode(self):
         widget = AlgorithmWidget(_ThreadedProgressAlgorithm, model=mock.Mock())
@@ -123,6 +174,19 @@ class AlgorithmWidgetProgressTests(unittest.TestCase):
         self.assertEqual(widget.pbar.maximum(), 100)
         self.assertEqual(widget.pbar.value(), 0)
         self.assertEqual(widget.pbar.format(), "")
+
+    def test_collect_params_converts_optional_mesh_input(self):
+        widget = AlgorithmWidget(_OptionalMeshParameterAlgorithm, model=_FakeMeshModel())
+        optional_param = widget.param_root.child("optionalMesh")
+
+        optional_param.setValue("")
+        empty_params = widget._collect_params(show_errors=True)
+
+        optional_param.setValue("clip-source")
+        selected_params = widget._collect_params(show_errors=True)
+
+        self.assertIsNone(empty_params.optionalMesh)
+        self.assertEqual(selected_params.optionalMesh.mesh_name, "clip-source")
 
 
 class AlgorithmThreadWrapperProgressTests(unittest.TestCase):

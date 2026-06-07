@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 import pyvista as pv
+import scipy.sparse.linalg as spla
 from pydantic import ValidationError
 
 
@@ -15,6 +16,7 @@ SRC_ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SRC_ROOT))
 
 from algorithms.supportGeneration.supportGenerationTree import SupportGenerationTree
+from algorithms.tools.tetraOperator import tetraOperator
 
 
 def _make_algorithm(**overrides):
@@ -39,6 +41,21 @@ def _sorted_points(points):
     return np.asarray(sorted(map(tuple, points.tolist())), dtype=float)
 
 
+def _build_single_tetra_volume_mesh() -> pv.UnstructuredGrid:
+    points = np.asarray(
+        [
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=float,
+    )
+    cells = np.asarray([4, 0, 1, 2, 3], dtype=np.int64)
+    celltypes = np.asarray([pv.CellType.TETRA], dtype=np.uint8)
+    return pv.UnstructuredGrid(cells, celltypes, points)
+
+
 class SupportGenerationTreeTests(unittest.TestCase):
     def test_parameters_expose_only_current_octree_tree_settings(self):
         params = SupportGenerationTree.Parameters()
@@ -48,7 +65,7 @@ class SupportGenerationTreeTests(unittest.TestCase):
         self.assertAlmostEqual(float(params.minLeafRadiusEdgeLengthMultiplier), 2.0)
         self.assertAlmostEqual(float(params.minNodeSizeEdgeLengthMultiplier), 8.0)
         self.assertAlmostEqual(float(params.iterationStep), 0.8)
-        self.assertTrue(bool(params.computeModelIntersections))
+        self.assertFalse(bool(params.computeModelIntersections))
         self.assertFalse(hasattr(params, "branchingMode"))
         self.assertFalse(hasattr(params, "historyMergeRadiusMultiplier"))
         self.assertFalse(hasattr(params, "iterationCurvatureRadius"))
@@ -150,6 +167,107 @@ class SupportGenerationTreeTests(unittest.TestCase):
             "[SupportGenerationTree] timing: "
             "lpd=1.500s, domain=3.500s, envelope=3.250s, skeleton=1.750s, total=10.000s"
         )
+
+    def test_envelope_extrapolation_adds_support_slice_scalar_from_cell_direction(self):
+        algorithm = _make_algorithm()
+        algorithm.mesh = _build_single_tetra_volume_mesh()
+        algorithm.mesh.cell_data["lpd"] = np.asarray([[1.0, 0.0, 0.0]], dtype=float)
+        envelope = _build_single_tetra_volume_mesh()
+        target_direction = np.asarray([[1.0, 0.0, 0.0]], dtype=float)
+
+        with mock.patch.object(
+            algorithm,
+            "hollow_tet_mesh",
+            return_value=np.asarray([True], dtype=bool),
+        ), mock.patch.object(
+            algorithm,
+            "poisson_vector_field_laplacian",
+            return_value=np.tile(target_direction, (envelope.n_points, 1)),
+        ):
+            result = algorithm._envelope_extrapolation(envelope)
+
+        self.assertIn("support_slice_scalar", result.point_data)
+        self.assertIn("support_slice_scalar_method", result.field_data)
+        self.assertEqual(str(result.field_data["support_slice_scalar_method"][0]), "point_gradient_lsq_lsmr")
+        result_gradient = tetraOperator.compute_cell_gradient(
+            result,
+            "support_slice_scalar",
+            useCache=False,
+            saveCache=False,
+        )
+        alignment = float(np.dot(result_gradient[0], target_direction[0]))
+        self.assertGreater(alignment, 0.0)
+
+    def test_envelope_extrapolation_prints_stage_timing(self):
+        algorithm = _make_algorithm()
+        algorithm.mesh = _build_single_tetra_volume_mesh()
+        algorithm.mesh.cell_data["lpd"] = np.asarray([[1.0, 0.0, 0.0]], dtype=float)
+        envelope = _build_single_tetra_volume_mesh()
+        target_direction = np.asarray([[1.0, 0.0, 0.0]], dtype=float)
+
+        with mock.patch.object(
+            algorithm,
+            "hollow_tet_mesh",
+            return_value=np.asarray([True], dtype=bool),
+        ), mock.patch.object(
+            algorithm,
+            "poisson_vector_field_laplacian",
+            return_value=np.tile(target_direction, (envelope.n_points, 1)),
+        ), mock.patch.object(
+            algorithm,
+            "_add_support_slice_scalar",
+            side_effect=lambda envelope_arg, _field_name: envelope_arg,
+        ), mock.patch(
+            "algorithms.supportGeneration.supportGenerationTree.time.perf_counter",
+            side_effect=[1.0, 1.25, 1.75, 2.5, 4.0],
+        ), mock.patch("builtins.print") as print_mock:
+            algorithm._envelope_extrapolation(envelope)
+
+        print_mock.assert_any_call(
+            "[SupportGenerationTree] envelope timing: "
+            "hollow=0.250s, prep=0.500s, vector=0.750s, scalar=1.500s, total=3.000s"
+        )
+
+    def test_add_support_slice_scalar_prints_internal_timing(self):
+        algorithm = _make_algorithm()
+        envelope = _build_single_tetra_volume_mesh()
+        envelope.point_data["field"] = np.tile(
+            np.asarray([[1.0, 0.0, 0.0]], dtype=float),
+            (envelope.n_points, 1),
+        )
+
+        with mock.patch("builtins.print") as print_mock:
+            algorithm._add_support_slice_scalar(envelope, "field")
+
+        printed = "\n".join(str(call.args[0]) for call in print_mock.call_args_list if call.args)
+        self.assertIn("[tetraOperator] solve_scalar_from_gradient_lsq timing:", printed)
+        self.assertIn("[SupportGenerationTree] support scalar timing:", printed)
+
+    def test_poisson_vector_field_laplacian_matches_component_solves(self):
+        algorithm = _make_algorithm()
+        grid = _build_single_tetra_volume_mesh()
+        known_ids = np.asarray([0, 1], dtype=np.int64)
+        known_vecs = np.asarray(
+            [
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.5],
+            ],
+            dtype=float,
+        )
+
+        result = algorithm.poisson_vector_field_laplacian(grid, known_ids, known_vecs)
+
+        L = algorithm.build_tet_node_laplacian(grid)
+        fixed = np.zeros(grid.n_points, dtype=bool)
+        fixed[known_ids] = True
+        free = ~fixed
+        expected = np.zeros((grid.n_points, 3), dtype=float)
+        expected[known_ids] = known_vecs
+        for dim in range(3):
+            rhs = -L[free][:, fixed] @ expected[fixed, dim]
+            expected[free, dim] = spla.spsolve(L[free][:, free], rhs)
+
+        np.testing.assert_allclose(result, expected, atol=1e-10)
 
     def test_unsupported_seed_points_use_unsupported_face_centers(self):
         algorithm = _make_algorithm()

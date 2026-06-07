@@ -1,4 +1,5 @@
-from typing import get_origin, get_args, Literal, Annotated
+from typing import get_origin, get_args, Literal, Annotated, Union
+from types import UnionType
 from pathlib import Path
 from enum import Enum
 from meshio import Mesh
@@ -14,6 +15,16 @@ def safe_issubclass(tp, cls) -> bool:
         return isinstance(tp, type) and issubclass(tp, cls)
     except TypeError:
         return False
+
+def annotation_contains(annotation, target) -> bool:
+    if safe_issubclass(annotation, target):
+        return True
+
+    origin = get_origin(annotation)
+    if origin in (Union, UnionType):
+        return any(annotation_contains(arg, target) for arg in get_args(annotation))
+
+    return False
 
 class ParameterHandler:
     def match(self, annotation, metadata): pass
@@ -68,23 +79,35 @@ class PathHandler(ParameterHandler):
 
 class MeshHandler(ParameterHandler):
     def match(self, annotation, metadata):
-        return safe_issubclass(annotation, MESH_INPUT)
+        return annotation_contains(annotation, MESH_INPUT)
 
     def build(self, name, default, info, model):
-        annotation, metadata = info.annotation, info.metadata
-        if isinstance(default, list):
-            default = [it.name for it in default]
+        extra = info.json_schema_extra or {}
+        mesh_type = extra.get("mesh_type", default)
+        optional = bool(extra.get("optional", default is None))
+
+        if isinstance(mesh_type, list):
+            mesh_type = [it.name if hasattr(it, "name") else it for it in mesh_type]
+        elif hasattr(mesh_type, "name"):
+            mesh_type = mesh_type.name
+        elif mesh_type is None:
+            mesh_type = meshType.ALL
         else:
-            default = default.name
-            
+            mesh_type = str(mesh_type)
+
+        empty_value = ""
         if model:
-            meshes = model.get_meshes_by_mesh_type(default)
+            meshes = model.get_meshes_by_mesh_type(mesh_type)
             mesh_names = [it.mesh_name for it in meshes]
+            if optional:
+                mesh_names = [empty_value] + mesh_names
+            value = empty_value if optional else (mesh_names[0] if mesh_names else empty_value)
             return {"name": name, 
                     "type": "list", 
-                    "value": mesh_names[0], 
+                    "value": value,
+                    "default": value,
                     "limits": mesh_names,
-                    "ori_type": default}
+                    "ori_type": mesh_type}
 
     def post_process(self, param, widget):
         try:

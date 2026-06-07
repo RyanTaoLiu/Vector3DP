@@ -1,6 +1,7 @@
 import time
 import traceback
-from typing import Type
+from types import UnionType
+from typing import Type, Union, get_args, get_origin
 
 from PyQt5.QtCore import pyqtSlot
 from PyQt5.QtWidgets import (
@@ -29,6 +30,20 @@ from utils.pyqtGraph.pydanticParameterWidget import PydanticParameterWidget
 def build_parameter_tree(model_cls: type[BaseModel], model: MeshTreeModel):
     widget = PydanticParameterWidget(model_cls, model)
     return widget.widget(), widget.root
+
+
+def _annotation_contains(annotation, target) -> bool:
+    try:
+        if isinstance(annotation, type) and issubclass(annotation, target):
+            return True
+    except TypeError:
+        pass
+
+    origin = get_origin(annotation)
+    if origin in (Union, UnionType):
+        return any(_annotation_contains(arg, target) for arg in get_args(annotation))
+
+    return False
 
 
 class AlgorithmWidget(QWidget):
@@ -189,14 +204,16 @@ class AlgorithmWidget(QWidget):
             return None
 
         for name, field in self.algorithmCls.Parameters.model_fields.items():
-            if field.annotation is not MESH_INPUT:
+            if not _annotation_contains(field.annotation, MESH_INPUT):
                 continue
 
             mesh_name = getattr(params, name, None)
-            if isinstance(mesh_name, str):
+            if isinstance(mesh_name, str) and mesh_name:
                 mesh_obj = self.model.get_mesh(mesh_name)
                 if mesh_obj is not None:
                     setattr(params, name, mesh_obj)
+            elif mesh_name == "":
+                setattr(params, name, None)
 
         return params
 
