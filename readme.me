@@ -2,9 +2,10 @@
 ```
 conda create -n MAP python=3.10
 conda activate MAP
-conda install pyqtads
-pip install qtawesome pyvistaqt tetgen pymeshlab pydantic
+
+conda install -c conda-forge --strict-channel-priority \
+  pyqt=5.15 qt-main=5.15 pyqtads pymeshlab
+
+pip install  qtawesome pyvistaqt tetgen pydantic
 pip install scipy python-fcl scikit-learn pyqtgraph meshio
-
-
 ```
