@@ -1,11 +1,24 @@
 
+## Environment
+
 ```
-conda create -n MAP python=3.10
+conda create -n MAP python=3.10 -y
 conda activate MAP
 
 conda install -c conda-forge --strict-channel-priority \
-  pyqt=5.15 qt-main=5.15 pyqtads pymeshlab
+  pyqt=5.15 qt-main=5.15 pyqtads pymeshlab -y
 
-pip install  qtawesome pyvistaqt tetgen pydantic
-pip install scipy python-fcl scikit-learn pyqtgraph meshio
+pip install qtawesome pyvistaqt tetgen pydantic
+pip install scipy python-fcl scikit-learn pyqtgraph meshio pyinstaller
 ```
+
+On Apple Silicon macOS, `pyqtads` is not available for native `osx-arm64`, so create the environment with `CONDA_SUBDIR=osx-64 conda create -n MAP python=3.10 -y`.
+
+## Build
+
+```
+conda activate MAP
+pyinstaller --noconfirm MultiAxisPrinting.spec
+```
+
+The packaged app is written to `dist/MultiAxisPrinting`.
