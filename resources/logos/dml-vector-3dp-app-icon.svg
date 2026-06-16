@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Digital Manufacturing Lab Vector 3DP app icon</title>
+  <desc id="desc">A square software icon using a simplified 3D printing and vector toolpath symbol.</desc>
+  <defs>
+    <linearGradient id="bg" x1="96" y1="96" x2="928" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#071A2E"/>
+      <stop offset="0.5" stop-color="#0E3A78"/>
+      <stop offset="1" stop-color="#3A22A3"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="193" y1="144" x2="832" y2="875" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5BE7FF"/>
+      <stop offset="0.55" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="toolpath" x1="253" y1="388" x2="761" y2="756" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7CF7FF"/>
+      <stop offset="0.56" stop-color="#40A7FF"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
+  <rect x="96" y="96" width="832" height="832" rx="176" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="4"/>
+
+  <g>
+    <path d="M512 148 812 321v346L512 840 212 667V321L512 148Z" fill="#FFFFFF" fill-opacity="0.08"/>
+    <path d="M512 148 812 321v346L512 840 212 667V321L512 148Z" fill="none" stroke="url(#edge)" stroke-width="34" stroke-linejoin="round"/>
+    <path d="M220 324 512 492l292-168" fill="none" stroke="#BDEBFF" stroke-opacity="0.45" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M512 492v337" fill="none" stroke="#BDEBFF" stroke-opacity="0.45" stroke-width="18" stroke-linecap="round"/>
+
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M340 626c34-78 141-123 251-99 116 26 193 105 163 187-29 79-140 121-253 96-117-25-195-105-161-184Z" stroke="url(#toolpath)" stroke-width="40"/>
+      <path d="M390 628c33-48 113-74 194-56 82 18 135 71 119 121-16 48-97 73-181 55-83-18-156-68-132-120Z" stroke="#67E8F9" stroke-width="28"/>
+      <path d="M452 636c25-24 74-34 121-23 50 11 85 43 81 74-5 31-59 44-112 32-54-11-111-43-90-83Z" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="22"/>
+      <path d="M300 692c-43 31-62 69-42 101 38 61 218 98 389 60 133-30 234-95 230-167" stroke="#A78BFA" stroke-width="30" opacity="0.95"/>
+    </g>
+
+    <g fill="#FFFFFF" stroke="#071A2E" stroke-width="18">
+      <circle cx="338" cy="625" r="32"/>
+      <circle cx="752" cy="714" r="32"/>
+      <circle cx="300" cy="692" r="26"/>
+      <circle cx="877" cy="686" r="26"/>
+    </g>
+
+    <g transform="translate(644 183)">
+      <path d="M96 0 200 54 96 108 0 54 96 0Z" fill="#FFFFFF"/>
+      <path d="M68 108h58l-16 107H84L68 108Z" fill="#FFFFFF"/>
+      <path d="M96 215c44 9 74 31 74 57" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

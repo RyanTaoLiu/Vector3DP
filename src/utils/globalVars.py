@@ -17,6 +17,9 @@ VERSION_FILE_PATH = os.path.join(BASE_DIR, 'VERSION')
 RESOURCES_DIR = os.path.join(BASE_DIR, 'resources')
 # It is used to store the ICONS directory
 ICONS_DIR = os.path.join(BASE_DIR, 'resources', 'icons')
+# It is used to store the LOGOS directory
+LOGOS_DIR = os.path.join(BASE_DIR, 'resources', 'logos')
+APP_ICON_PATH = os.path.join(LOGOS_DIR, 'dml-vector-3dp-app-icon.svg')
 # It is used to store the QSS directory
 QSS_DIR = os.path.join(BASE_DIR, 'resources', 'qss')
 QSS_LIST = ['Ubuntu.qss', 'ExtendTools.qss']

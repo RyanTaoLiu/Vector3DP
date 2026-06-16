@@ -1,6 +1,7 @@
 .env
 .idea/
 .vscode/settings.json
+.worktrees/
 
 __pycache__/
 *.pyc
@@ -10,6 +11,7 @@ __pycache__/
 build/
 dist/
 
+data/mesh/
 data/mesh/temp/
 data/mesh/temp.vtk
 data/mesh/temp.vtmb

@@ -64,6 +64,7 @@ class AlgorithmWidget(QWidget):
         self._preview_mesh_snapshot = None
         self._live_preview_blocked = False
         self._last_live_preview_signature = None
+        self._is_closing = False
 
         self.setWindowTitle(self.algorithmCls.name())
 
@@ -421,8 +422,7 @@ class AlgorithmWidget(QWidget):
         self._sync_started_at = None
         self._sync_finished_at = None
         self.thread.progress_changed.connect(self.set_progress)
-        self.thread.finished.connect(self._on_finished)
-        self.thread.finished.connect(lambda _result=None: self.apply_btn.setEnabled(True))
+        self.thread.finished.connect(self._on_thread_finished)
         self.thread.start()
 
     def _run_in_main_thread(self, params, input_dict):
@@ -451,6 +451,13 @@ class AlgorithmWidget(QWidget):
             self.pbar.setRange(0, 100)
             self.pbar.setFormat("%p%")
         self.pbar.setValue(progress)
+
+    @pyqtSlot(object)
+    def _on_thread_finished(self, result):
+        if self._is_closing:
+            return
+        self._on_finished(result)
+        self.apply_btn.setEnabled(True)
 
     @pyqtSlot(object)
     def _on_finished(self, result):
@@ -493,6 +500,52 @@ class AlgorithmWidget(QWidget):
                 f"{self._sync_finished_at - self._sync_started_at} seconds"
             )
         self._reset_progress_bar()
+
+    def _disconnect_thread_signals(self, thread):
+        for signal, callback in (
+            (getattr(thread, "progress_changed", None), self.set_progress),
+            (getattr(thread, "finished", None), self._on_thread_finished),
+        ):
+            if signal is None:
+                continue
+            try:
+                signal.disconnect(callback)
+            except (TypeError, RuntimeError, ValueError):
+                pass
+
+    def _cancel_running_thread(self):
+        thread = self.thread
+        if thread is None:
+            return
+
+        self._disconnect_thread_signals(thread)
+        try:
+            is_running = bool(thread.isRunning())
+        except RuntimeError:
+            is_running = False
+
+        if is_running:
+            try:
+                thread.requestInterruption()
+            except RuntimeError:
+                pass
+            try:
+                thread.terminate()
+            except RuntimeError:
+                pass
+            try:
+                thread.wait(1000)
+            except RuntimeError:
+                pass
+
+        self.thread = None
+
+    def closeEvent(self, event):
+        self._is_closing = True
+        self._cancel_running_thread()
+        if self._supports_live_preview():
+            self._restore_preview_mesh()
+        event.accept()
 
     @pyqtSlot(str)
     def on_mesh_item_changed(self, mesh_name=""):

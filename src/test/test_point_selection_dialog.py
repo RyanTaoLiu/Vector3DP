@@ -28,6 +28,10 @@ class _FakeViewer:
         self.view_vectors = []
         self.isometric_calls = 0
         self.reset_camera_calls = 0
+        self.render_calls = 0
+        self.event_filters_removed = []
+        self.finalize_calls = 0
+        self.close_calls = 0
 
     def remove_actor(self, name, render=False):
         self.removed_actors.append((name, render))
@@ -60,6 +64,18 @@ class _FakeViewer:
 
     def reset_camera(self):
         self.reset_camera_calls += 1
+
+    def render(self):
+        self.render_calls += 1
+
+    def removeEventFilter(self, event_filter):
+        self.event_filters_removed.append(event_filter)
+
+    def Finalize(self):
+        self.finalize_calls += 1
+
+    def close(self):
+        self.close_calls += 1
 
 
 class _FakeSpinBox:
@@ -254,6 +270,34 @@ class PointSelectionDialogRenderTests(unittest.TestCase):
         )
         self.assertEqual(dialog.viewer.isometric_calls, 1)
         self.assertEqual(dialog.viewer.reset_camera_calls, 1)
+
+    def test_cleanup_viewer_finalizes_interactor_once(self):
+        dialog = PointSelectionDialog.__new__(PointSelectionDialog)
+        dialog.viewer = _FakeViewer()
+        dialog.selection_rubber_band = mock.Mock()
+        dialog._viewer_closed = False
+
+        dialog._cleanup_viewer()
+        dialog._cleanup_viewer()
+
+        self.assertTrue(dialog._viewer_closed)
+        self.assertEqual(dialog.viewer.disabled_picking, 1)
+        self.assertEqual(dialog.viewer.event_filters_removed, [dialog])
+        self.assertEqual(dialog.viewer.finalize_calls, 1)
+        self.assertEqual(dialog.viewer.close_calls, 1)
+        dialog.selection_rubber_band.hide.assert_called_once()
+
+    def test_update_selection_views_skips_render_after_viewer_cleanup(self):
+        dialog = _build_dialog_for_render()
+        dialog.load_ids = []
+        dialog.fix_ids = []
+        dialog.count_label = mock.Mock()
+        dialog.list_widget = mock.Mock()
+        dialog._viewer_closed = True
+
+        dialog._update_selection_views()
+
+        self.assertEqual(dialog.viewer.render_calls, 0)
 
     def test_box_pick_shows_traceback_instead_of_raising(self):
         dialog = PointSelectionDialog.__new__(PointSelectionDialog)

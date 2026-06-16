@@ -38,6 +38,7 @@ class SlicerTests(unittest.TestCase):
         self.assertIn("supportSkeleton", fields)
         self.assertIn("supportRadius", fields)
         self.assertAlmostEqual(Slicer.Parameters().targetEdgeLength, 0.8)
+        self.assertTrue(Slicer.Parameters().needRemesh)
 
     def test_calculate_slice_num_decreases_when_slice_thickness_increases(self):
         algorithm = Slicer()

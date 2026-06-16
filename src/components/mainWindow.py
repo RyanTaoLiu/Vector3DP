@@ -1,5 +1,5 @@
 from PyQt5.QtWidgets import QMainWindow, QMenuBar, QStatusBar, QAction, QMessageBox
-from PyQt5.QtGui import QKeySequence
+from PyQt5.QtGui import QIcon, QKeySequence
 from PyQt5.QtCore import QSettings
 
 import qtawesome as qta
@@ -11,13 +11,14 @@ from components.meshView.meshTreeView import MeshTreeView
 from components.dataManager.dataManager import DataManager
 from components.logger.loggerWidget import LoggerWidget
 from algorithms.algorithmManager import AlgorithmManager
-from utils.globalVars import QSETTINGS_FILE_PATH
+from utils.globalVars import APP_ICON_PATH, QSETTINGS_FILE_PATH
 from utils.version import build_about_dialog_payload, build_application_title, read_project_version
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.app_version = read_project_version()
+        self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(build_application_title(version=self.app_version))
         
         # Set organization and app name for QSettings

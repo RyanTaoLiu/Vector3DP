@@ -584,7 +584,9 @@ class threeAxisReinforceSlicer(AlgorithmBase):
         cell_gradient = np.zeros((mesh.n_cells, 3), dtype=float)
         nan_direction = np.full((1, 3), np.nan, dtype=float)
 
-        if params.directionMode == "Specified":
+        is_specified_mode = params.directionMode == "Specified"
+
+        if is_specified_mode:
             original_specified_direction, used_specified_direction, specified_direction_clamped = (
                 self._validate_and_clamp_specified_direction(params, nozzle_angle_rad)
             )
@@ -594,11 +596,6 @@ class threeAxisReinforceSlicer(AlgorithmBase):
                 "[3AxisReinforceSlicer] start: "
                 f"mode=Specified, active_ratio={active_ratio:.4f}, saturation_ratio={saturation_ratio:.4f}, "
                 f"global_axis={np.array2string(global_print_direction, precision=4)}"
-            )
-            reconstruction_direction = np.tile(global_print_direction[None, :], (n_points, 1))
-            scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
-                mesh,
-                reconstruction_direction,
             )
         else:
             global_print_direction = self._estimate_stress_guided_global_direction(
@@ -612,8 +609,10 @@ class threeAxisReinforceSlicer(AlgorithmBase):
                 f"mode=Auto, active_ratio={active_ratio:.4f}, saturation_ratio={saturation_ratio:.4f}, "
                 f"global_axis0={np.array2string(global_print_direction, precision=4)}"
             )
-            current_direction = np.tile(global_print_direction[None, :], (n_points, 1))
-            for iteration_idx in range(params.iterationCount):
+
+        current_direction = np.tile(global_print_direction[None, :], (n_points, 1))
+        for iteration_idx in range(params.iterationCount):
+            if not is_specified_mode:
                 global_print_direction = self._update_global_print_direction_joint(
                     current_direction,
                     stress_direction,
@@ -621,50 +620,53 @@ class threeAxisReinforceSlicer(AlgorithmBase):
                     params.globalSmoothWeight,
                     global_print_direction,
                 )
-                print(
-                    "[3AxisReinforceSlicer] iter="
-                    f"{iteration_idx}: global_axis={np.array2string(global_print_direction, precision=4)}"
-                )
-                local_target_direction = self._compute_target_direction(
-                    current_direction,
-                    stress_direction,
-                    stress_weight,
-                    global_print_direction,
-                    nozzle_angle_rad,
-                )
-                global_target_direction = self._compute_global_target_direction(global_print_direction, n_points)
-                target_direction = self._blend_auto_targets(
-                    local_target_direction,
-                    global_target_direction,
-                    params.globalSmoothWeight,
-                )
-                updated_direction = self._rotate_towards(
-                    current_direction,
-                    target_direction,
-                    step_angle_rad * stress_weight,
-                )
-                updated_direction = self._smooth_point_vectors(
-                    updated_direction,
-                    edges,
-                    params.smoothingWeight,
-                )
-                updated_direction = self._clamp_to_cone_axis(
-                    updated_direction,
-                    global_print_direction,
-                    nozzle_angle_rad,
-                    fallback_vectors=current_direction,
-                )
 
-                scalar_field, cell_gradient, reconstructed_direction = self._reconstruct_scalar_from_direction(
-                    mesh,
-                    updated_direction,
-                )
-                current_direction = self._finalize_point_direction_field(
-                    reconstructed_direction,
-                    global_print_direction,
-                    nozzle_angle_rad,
-                    fallback_vectors=updated_direction,
-                )
+            print(
+                "[3AxisReinforceSlicer] iter="
+                f"{iteration_idx}: global_axis={np.array2string(global_print_direction, precision=4)}"
+            )
+            local_target_direction = self._compute_target_direction(
+                current_direction,
+                stress_direction,
+                stress_weight,
+                global_print_direction,
+                nozzle_angle_rad,
+            )
+            global_target_direction = self._compute_global_target_direction(global_print_direction, n_points)
+            target_direction = self._blend_auto_targets(
+                local_target_direction,
+                global_target_direction,
+                params.globalSmoothWeight,
+            )
+            updated_direction = self._rotate_towards(
+                current_direction,
+                target_direction,
+                step_angle_rad * stress_weight,
+            )
+            updated_direction = self._smooth_point_vectors(
+                updated_direction,
+                edges,
+                params.smoothingWeight,
+            )
+            updated_direction = self._clamp_to_cone_axis(
+                updated_direction,
+                global_print_direction,
+                nozzle_angle_rad,
+                fallback_vectors=current_direction,
+            )
+
+            scalar_field, cell_gradient, reconstructed_direction = self._reconstruct_scalar_from_direction(
+                mesh,
+                updated_direction,
+            )
+            current_direction = self._finalize_point_direction_field(
+                reconstructed_direction,
+                global_print_direction,
+                nozzle_angle_rad,
+                fallback_vectors=updated_direction,
+            )
+
+        if not is_specified_mode:
             global_print_direction = self._update_global_print_direction_joint(
                 current_direction,
                 stress_direction,
@@ -672,20 +674,21 @@ class threeAxisReinforceSlicer(AlgorithmBase):
                 params.globalSmoothWeight,
                 global_print_direction,
             )
-            reconstruction_direction = current_direction
-            scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
-                mesh,
-                reconstruction_direction,
-            )
-            final_direction = self._finalize_point_direction_field(
-                final_direction,
-                global_print_direction,
-                nozzle_angle_rad,
-                fallback_vectors=reconstruction_direction,
-            )
             original_specified_direction = nan_direction[0]
             used_specified_direction = nan_direction[0]
             specified_direction_clamped = False
+
+        reconstruction_direction = current_direction
+        scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
+            mesh,
+            reconstruction_direction,
+        )
+        final_direction = self._finalize_point_direction_field(
+            final_direction,
+            global_print_direction,
+            nozzle_angle_rad,
+            fallback_vectors=reconstruction_direction,
+        )
 
         final_direction = self._finalize_point_direction_field(
             final_direction,
@@ -717,20 +720,17 @@ class threeAxisReinforceSlicer(AlgorithmBase):
             nozzle_angle_rad,
         )
 
-        if params.directionMode == "Specified":
-            final_target_direction = reconstruction_direction.copy()
-        else:
-            final_target_direction = self._blend_auto_targets(
-                self._compute_target_direction(
-                    final_direction,
-                    stress_direction,
-                    stress_weight,
-                    global_print_direction,
-                    nozzle_angle_rad,
-                ),
-                self._compute_global_target_direction(global_print_direction, n_points),
-                params.globalSmoothWeight,
-            )
+        final_target_direction = self._blend_auto_targets(
+            self._compute_target_direction(
+                final_direction,
+                stress_direction,
+                stress_weight,
+                global_print_direction,
+                nozzle_angle_rad,
+            ),
+            self._compute_global_target_direction(global_print_direction, n_points),
+            params.globalSmoothWeight,
+        )
 
         stress_alignment = np.sum(final_direction * stress_direction, axis=1)
         stress_alignment = np.clip(np.abs(stress_alignment), 0.0, 1.0)
@@ -790,7 +790,8 @@ class threeAxisReinforceSlicer(AlgorithmBase):
         return (
             "Auto mode jointly updates a global print axis from both the stress field and the current local "
             "direction field, then optimizes a local reinforce direction field inside the nozzle cone around that "
-            "axis. Specified mode reconstructs directly from the user direction and treats it as the cone axis. "
+            "axis. Specified mode keeps the user direction as a fixed global cone axis while optimizing the local "
+            "reinforce direction field around it. "
             "After reconstruction, the output mesh and related vector fields are rotated so the final global axis "
             "lands on +Z. The final reinforce scalar field is written to point_data['slicer_value']."
         )

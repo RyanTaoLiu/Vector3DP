@@ -29,6 +29,12 @@ class _Signal:
     def connect(self, callback):
         self._callbacks.append(callback)
 
+    def disconnect(self, callback=None):
+        if callback is None:
+            self._callbacks.clear()
+            return
+        self._callbacks.remove(callback)
+
     def emit(self, *args):
         for callback in list(self._callbacks):
             callback(*args)
@@ -39,10 +45,26 @@ class _FakeThread:
         self.progress_changed = _Signal()
         self.finished = _Signal()
         self.started = False
+        self.interruption_requested = False
+        self.terminated = False
+        self.wait_timeout = None
         self.endTime = None
 
     def start(self):
         self.started = True
+
+    def isRunning(self):
+        return self.started and not self.terminated
+
+    def requestInterruption(self):
+        self.interruption_requested = True
+
+    def terminate(self):
+        self.terminated = True
+
+    def wait(self, timeout=None):
+        self.wait_timeout = timeout
+        return True
 
 
 class _ThreadedProgressAlgorithm(AlgorithmBase):
@@ -187,6 +209,21 @@ class AlgorithmWidgetProgressTests(unittest.TestCase):
 
         self.assertIsNone(empty_params.optionalMesh)
         self.assertEqual(selected_params.optionalMesh.mesh_name, "clip-source")
+
+    def test_close_event_cancels_running_thread_and_disconnects_callbacks(self):
+        widget = AlgorithmWidget(_ThreadedProgressAlgorithm, model=mock.Mock())
+        event = mock.Mock()
+
+        with mock.patch("algorithms.algorithmWidget.AlgorithmThreadWrapper", _FakeThread):
+            widget._launch()
+            thread = widget.thread
+            widget.closeEvent(event)
+
+        self.assertTrue(thread.interruption_requested)
+        self.assertTrue(thread.terminated)
+        self.assertEqual(thread.wait_timeout, 1000)
+        self.assertEqual(thread.finished._callbacks, [])
+        event.accept.assert_called_once()
 
 
 class AlgorithmThreadWrapperProgressTests(unittest.TestCase):

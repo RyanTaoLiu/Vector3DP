@@ -16,7 +16,7 @@ class Slicer(AlgorithmBase):
     class Parameters(BaseModel):
         sliceThickness: float = Field(default=0.8, description='layer thickness(mm)')
         sliceOffset: float = Field(default=0.0, description='layer offset')
-        needRemesh: bool = Field(default=False, description='need remesh')
+        needRemesh: bool = Field(default=True, description='need remesh')
         targetEdgeLength: float = Field(default=0.8, description='target edge length(mm)')
         supportClipMesh: MESH_INPUT | None = Field(
             default=None,

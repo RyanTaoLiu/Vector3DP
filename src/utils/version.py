@@ -10,8 +10,8 @@ from PyQt5.QtCore import PYQT_VERSION_STR, QT_VERSION_STR
 from utils.globalVars import BASE_DIR, QSETTINGS_FILE_PATH, VERSION_FILE_PATH
 
 
-DEFAULT_APP_NAME = "Multi-Axis Printing"
-DEFAULT_VERSION = "0.0.0"
+DEFAULT_APP_NAME = "Vector3DP"
+DEFAULT_VERSION = "1.0.2"
 APP_DESCRIPTION = (
     "Desktop workbench for multi-axis mesh visualization, slicing, "
     "support generation, and related printing algorithms."

@@ -51,6 +51,7 @@ class PointSelectionDialog(QDialog):
         self._modifier_drag_mode: str | None = None
         self._modifier_drag_start: QPoint | None = None
         self._modifier_drag_end: QPoint | None = None
+        self._viewer_closed = False
 
         self.viewer = QtInteractor(self)
         self.viewer.set_background("white")
@@ -259,6 +260,12 @@ class PointSelectionDialog(QDialog):
         self.selection_tool = selection_tool
         self._enable_single_pick_mode()
 
+    def _viewer_is_closed(self) -> bool:
+        try:
+            return bool(object.__getattribute__(self, "__dict__").get("_viewer_closed", False))
+        except Exception:
+            return False
+
     def _on_selection_tool_changed(self, index: int):
         selection_tool = self.selection_mode_combo.itemData(index)
         if selection_tool is None:
@@ -272,6 +279,8 @@ class PointSelectionDialog(QDialog):
         return self.fix_ids if self.current_role == "load" else self.load_ids
 
     def _enable_single_pick_mode(self):
+        if self._viewer_is_closed():
+            return
         self.viewer.disable_picking()
         self._set_tip(
             f"{self._current_role_label()} mode | {self._selection_tool_label()}: left drag rotates the view. "
@@ -662,6 +671,8 @@ class PointSelectionDialog(QDialog):
         self._update_selection_views()
 
     def _remove_actor(self, name: str):
+        if self._viewer_is_closed():
+            return
         try:
             self.viewer.remove_actor(name, render=False)
         except Exception:
@@ -684,6 +695,9 @@ class PointSelectionDialog(QDialog):
             self.list_widget.addItem(
                 f"[Fix *] id={point_id}  xyz=({point[0]:.3f}, {point[1]:.3f}, {point[2]:.3f})"
             )
+
+        if self._viewer_is_closed():
+            return
 
         self._render_role_points(
             self.load_ids,
@@ -729,6 +743,8 @@ class PointSelectionDialog(QDialog):
         color: str,
         label_text: str,
     ):
+        if self._viewer_is_closed():
+            return
         self._remove_actor(point_actor_name)
         self._remove_actor(label_actor_name)
 
@@ -764,3 +780,36 @@ class PointSelectionDialog(QDialog):
         if diagonal <= 0.0:
             diagonal = 1.0
         return max(diagonal * 0.008, 1e-3)
+
+    def _cleanup_viewer(self):
+        if self._viewer_is_closed():
+            return
+        self._viewer_closed = True
+
+        try:
+            self.selection_rubber_band.hide()
+        except Exception:
+            pass
+
+        viewer = getattr(self, "viewer", None)
+        if viewer is None:
+            return
+
+        for action in (
+            lambda: viewer.removeEventFilter(self),
+            lambda: viewer.disable_picking(),
+            lambda: viewer.Finalize(),
+            lambda: viewer.close(),
+        ):
+            try:
+                action()
+            except Exception:
+                pass
+
+    def done(self, result):
+        self._cleanup_viewer()
+        super().done(result)
+
+    def closeEvent(self, event):
+        self._cleanup_viewer()
+        event.accept()

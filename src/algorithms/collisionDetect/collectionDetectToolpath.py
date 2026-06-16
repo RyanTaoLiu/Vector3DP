@@ -21,7 +21,7 @@ class CollectionDetectMesh(AlgorithmBase):
         require(globals(), Rot='scipy.spatial.transform:Rotation')
 
     class Parameters(BaseModel):
-        num_layers:int = Field(..., description='Number of layers to detect')
+        num_layers: int = Field(default=1, ge=1, description='Number of layers to detect')
 
     def get_alignment_transform(self, point, normal, eps=0.1):
         z_axis = np.array([0, 0, 1])
