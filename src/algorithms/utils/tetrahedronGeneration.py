@@ -22,7 +22,7 @@ class TetrahedronGenerator(AlgorithmBase):
     def run(self, params: Parameters, **kwargs):
         mesh = kwargs['mesh'].pv_mesh
         tet = tetgen.TetGen(mesh)
-        tet.tetrahedralize(params.cmd)
+        tet.tetrahedralize(switches=params.cmd)
         return tet.grid
     
     @classmethod

@@ -4,12 +4,14 @@ import pathlib
 import sys
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 import pyvista as pv
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
+import algorithms.fea.simplePrincipalStressField as simple_principal_module
 from algorithms.fea.simplePrincipalStressField import SimplePrincipalStressField
 
 
@@ -99,6 +101,27 @@ class SimplePrincipalStressFieldTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "fix_mask.*load_mask"):
             algorithm.run(params, mesh=mesh_item)
+
+    def test_surface_tetrahedralization_passes_command_as_switches_keyword(self):
+        algorithm = SimplePrincipalStressField()
+        surface_mesh = pv.Cube().triangulate()
+        tetra_mesh = _build_tetra_mesh()
+        calls = []
+
+        class FakeTetGen:
+            def __init__(self, mesh):
+                self.mesh = mesh
+                self.grid = tetra_mesh
+
+            def tetrahedralize(self, *args, **kwargs):
+                calls.append((args, kwargs))
+                return np.asarray(tetra_mesh.points), tetra_mesh.cells.reshape(-1, 5)[:, 1:]
+
+        with patch.object(simple_principal_module, "tetgen", SimpleNamespace(TetGen=FakeTetGen)):
+            result = algorithm._ensure_tetra_mesh(surface_mesh, "pq1.2/10a10Y")
+
+        self.assertIsInstance(result, pv.UnstructuredGrid)
+        self.assertEqual(calls, [((), {"switches": "pq1.2/10a10Y"})])
 
     def test_run_accepts_minimal_material_parameters(self):
         algorithm = SimplePrincipalStressField()

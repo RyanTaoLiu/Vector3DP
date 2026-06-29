@@ -121,7 +121,7 @@ class SupportGeneration(AlgorithmBase):
         envelopBoundaryMesh = alphaMesh + boundaryMesh
         tetGenerator = tetgen.TetGen(envelopBoundaryMesh)
         # tetGenerator.make_manifold(verbose=True)
-        nodes, elems = tetGenerator.tetrahedralize(switches='Ya4.0',verbose=True)
+        nodes, elems, *_ = tetGenerator.tetrahedralize(switches='Ya4.0',verbose=True)
         return tetGenerator.grid
 
     def hollow_tet_mesh(self, tetmesh, boundary_mesh):

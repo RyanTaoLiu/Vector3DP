@@ -85,7 +85,7 @@ class SimplePrincipalStressField(AlgorithmBase):
 
         surface_mesh = self._as_surface_mesh(mesh)
         tet = tetgen.TetGen(surface_mesh)
-        tet.tetrahedralize(tetgen_cmd)
+        tet.tetrahedralize(switches=tetgen_cmd)
         tetra_mesh = tet.grid
         if not isinstance(tetra_mesh, pv.UnstructuredGrid) or tetra_mesh.n_cells == 0:
             raise RuntimeError("TetGen did not return a valid tetrahedral mesh.")

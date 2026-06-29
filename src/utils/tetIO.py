@@ -112,7 +112,7 @@ def tetrahedron_generate_from_mesh(mesh, make_manifold=True, verbose=False):
         sourceOrgMeshTet.make_manifold(verbose=verbose)
     boundaryV, boundaryF = sourceOrgMeshTet.v.copy(), sourceOrgMeshTet.f.copy()
     # node, elem = sourceOrgMeshTet.tetrahedralize(switches="pq1.5/60a{}Y".format(100), verbose=verbose)
-    node, elem = sourceOrgMeshTet.tetrahedralize(switches="pq1.2/10a{}Y".format(10000), verbose=verbose)
+    node, elem, *_ = sourceOrgMeshTet.tetrahedralize(switches="pq1.2/10a{}Y".format(10000), verbose=verbose)
     # node, elem = sourceOrgMeshTet.tetrahedralize(switches="pq1.2/10a{}Y".format(0.1), verbose=verbose)
     print("[Tetrahedral]: Number of Nodes {}, Number of Elements {}".format(node.shape[0], elem.shape[0]))
     return node, elem, sourceOrgMeshTet.grid, boundaryV, boundaryF
