@@ -6,6 +6,9 @@ remain siblings at the repository root. Run the application from this root.
 
 ## Install and launch
 
+**Windows first-time setup:** [step-by-step Windows guide](WINDOWS_INSTALL.md),
+including the Miniforge download, C++ workload checkboxes and a route without MSVC.
+
 See [INSTALL.md](INSTALL.md) for Windows x86-64, Linux x86-64 and macOS Apple
 Silicon/Intel prerequisites and locked installation profiles.
 

@@ -5,6 +5,10 @@ Work from the repository root containing `launch.py`. Keep
 The source supports Windows x86-64, Linux x86-64 and macOS Apple Silicon/Intel;
 see INSTALL.md for prerequisites and current platform limits.
 
+For a new Windows runtime, first follow [WINDOWS_INSTALL.md](WINDOWS_INSTALL.md).
+It includes the exact C++ workload/components and an installation route without
+MSVC using `--skip-native`.
+
 For a new runtime:
 
 ```text

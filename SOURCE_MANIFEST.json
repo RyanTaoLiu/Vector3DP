@@ -876,8 +876,8 @@
   },
   {
     "path": "docs/installation.html",
-    "bytes": 5964,
-    "sha256": "ac512d5ddde53b0fae17383a1670a7e6d27affe5c58d4863af8fab3a763dc885"
+    "bytes": 7957,
+    "sha256": "02688ae6a1e450a9597559665d44674679b04dd907d901caae0685fe783750e0"
   },
   {
     "path": "docs/logs.html",
@@ -3476,8 +3476,8 @@
   },
   {
     "path": "INSTALL.md",
-    "bytes": 9034,
-    "sha256": "a6298fb034d50fa6dba987a0de75e77ee4d39268e13ad337b8e763251c2f16c3"
+    "bytes": 9258,
+    "sha256": "9150feeb796dc65211a3804f5dd4d4f6d13d0766ee2f1ca56e33debf40a725f9"
   },
   {
     "path": "installation/inputs/common.in",
@@ -5451,8 +5451,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 3980,
-    "sha256": "c90fb5812e52191808b03a851dbcd322354e18e044cbc475e357f893266a2e24"
+    "bytes": 4145,
+    "sha256": "5381fda8184a0c0f35f95bf5b71518d29fc0c361b2d67251e114a4c347a97ffb"
   },
   {
     "path": "README_PRESETS.md",
@@ -5811,8 +5811,8 @@
   },
   {
     "path": "START_HERE.md",
-    "bytes": 1506,
-    "sha256": "a00e9bd9c4bf029b9bf4ce5be6ef05e7eca080116679af62d339a6534c6642d1"
+    "bytes": 1697,
+    "sha256": "aa1d382ea27ba128e0ef8009a77dd65d8a724205b6e8f7c9f91273cace1f5e7e"
   },
   {
     "path": "SURFACE_FIELD_TOOLPATHS.md",
@@ -6156,8 +6156,8 @@
   },
   {
     "path": "WINDOWS_CUDA_SETUP.md",
-    "bytes": 1113,
-    "sha256": "c1552a45f919c1de6ba2874723f008960f0fe5454d174c0a814ca482502824e8"
+    "bytes": 1231,
+    "sha256": "952b9daed7859cda1dab7b990e6604a059dfd93b41b62b03e2994fe91957d6ba"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/dataManager/courseExport.py",
@@ -6303,5 +6303,10 @@
     "path": "open_course_linux.sh",
     "bytes": 138,
     "sha256": "25ef3240ffb4eb9839cf64e861e0dae97ea86a79211e3ac75400df880c13f92e"
+  },
+  {
+    "path": "WINDOWS_INSTALL.md",
+    "bytes": 5784,
+    "sha256": "43d6db0edc4c80f433dcdc9213ed78db13569f2383e21732ab4d504867da41cf"
   }
 ]

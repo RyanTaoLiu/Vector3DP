@@ -50,28 +50,29 @@ source and numerical settings shared. See `installation/profiles.json`,
 
 ## Windows
 
-Install Miniforge x86-64. For native accelerators, install Microsoft Build Tools
-with **Desktop development with C++**, MSVC and a Windows SDK. Open a Miniforge
-Prompt, extract this package into a writable folder, then:
+Follow [WINDOWS_INSTALL.md](WINDOWS_INSTALL.md) for the exact Miniforge and
+Microsoft C++ installer choices, compiler verification and launch steps.
+
+For a new Windows setup without compiling the optional support accelerators,
+open **Miniforge Prompt**, change into the extracted package folder, then run:
 
 ```cmd
-cd /d "D:\your-folder\MultiAxisInterface"
-python setup.py --device auto
+cd /d "C:\MultiAxisPrinting"
+python setup.py --device auto --skip-native
 python launch.py --installed-runtime
 ```
 
+For compiled support accelerators, first install the **Desktop development
+with C++** workload with **MSVC x64/x86 build tools** and a **Windows SDK**,
+then omit `--skip-native`. The compiler is optional for launching this Windows
+interface; NVIDIA CUDA/CPU selection is a separate choice. The full checklist
+is in the Windows guide.
+
 Equivalent wrappers: `setup_windows.cmd` and `launch_windows.cmd`.
-`setup_windows_cuda.cmd` is a compatibility filename for the same shared
-installer; it also defaults to Auto and accepts `--device cpu`/`--dry-run`.
-It no longer requires CUDA. The separate legacy `.ps1` accepts PowerShell
-parameters such as `-Device cpu -DryRun -Prefix "D:\my runtime"` and rejects
-unknown arguments; do not mix its argument syntax with the `.cmd`/Python CLI.
-
-Without a compiler:
-
-```cmd
-python setup.py --device auto --skip-native
-```
+`setup_windows_cuda.cmd` delegates to the same shared installer and accepts
+`--device cpu`/`--dry-run`; it does not require CUDA. The legacy `.ps1` uses
+PowerShell parameters such as `-Device cpu -DryRun`; do not mix that syntax
+with the `.cmd`/Python CLI.
 
 ## Linux (Ubuntu)
 

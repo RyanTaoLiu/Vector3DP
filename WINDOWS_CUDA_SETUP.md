@@ -1,6 +1,8 @@
 # Windows installation, CUDA or CPU
 
-Use the shared installer and profiles described in [INSTALL.md](INSTALL.md).
+Follow [WINDOWS_INSTALL.md](WINDOWS_INSTALL.md) for the explicit Miniforge, MSVC
+workload and SDK installation steps. Use the shared installer and profiles
+described in [INSTALL.md](INSTALL.md).
 Install Windows x86-64 Miniforge and optionally Microsoft C++ Build Tools.
 
 ```cmd
