@@ -1,0 +1,58 @@
+# MultiAxisPrinting — combined cross-platform interface
+
+GUI, existing FEA functionality and bundled MAP backends. The application source
+is under `MultiAxisPrinting-dev/`; the launchers and five backend folders must
+remain siblings at the repository root. Run the application from this root.
+
+## Install and launch
+
+See [INSTALL.md](INSTALL.md) for Windows x86-64, Linux x86-64 and macOS Apple
+Silicon/Intel prerequisites and locked installation profiles.
+
+```text
+python setup.py --device auto
+python launch.py --installed-runtime
+```
+
+Or activate an existing complete compatible environment and run `python launch.py`.
+Do not move an installed Conda environment between folders or operating systems.
+See [START_HERE.md](START_HERE.md) for the short guide. The existing numerical
+algorithms, settings and execution scripts are unchanged from the supplied ZIP.
+
+## Bundled MAP tools
+
+Backend algorithms are provided by **MAP, developed by Neelotpal Dutta**:
+https://github.com/neelotpal-d/MAP . This repository includes the tested source
+snapshot directly; MAP is not a separately downloaded runtime dependency yet.
+`MAP_BUNDLE.json` identifies the snapshot and exact backend file hashes.
+
+| Directory | Purpose |
+|---|---|
+| `MultiAxisPrinting-dev/` | GUI, FEA, visualization, project handling and adapters |
+| `MultiAxisFieldGenerator/` | Five-axis neural scalar-field optimization |
+| `ThreeAxisCollisionGenerator/` | Fixed-axis field optimization and collision checks |
+| `CurvedSupportGenerator/` | Support fields, trees, solids and layers |
+| `external_projected_pipeline/` | Toolpaths, supporting heights and bare export |
+| `standalone_bambu_layer_slicer/` | Bambu program assembly and 3MF packaging |
+| `installation/` | Shared installer, locked profiles and checks |
+| `docs/` | Offline user wiki, also available from Help in the GUI |
+
+Preserve the existing GUI/FEA authorship and third-party notices. Backend source
+updates should be developed in MAP and synchronized here as a reviewed snapshot.
+See [AUTHORS.md](AUTHORS.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Use and scope
+
+- [Test models](TEST_MODELS.md): eight supplied inputs, including the remeshed cube.
+- [Offline user guide](docs/index.html), [field recipes](README_PRESETS.md),
+  [course slicing](COURSE_SLICING.md), [surface paths](SURFACE_FIELD_TOOLPATHS.md),
+  and [exports](GENERAL_EXPORTS.md).
+- `python test_runner.py preflight` checks the source/runtime installation;
+  `python test_runner.py checks` runs the bounded acceptance checks.
+- Experimental or unresolved toolpath workflows retain their export guards.
+  Sampled collision checks do not certify continuous motion or physical printing.
+
+Generated jobs, checkpoints, environments, caches, collaboration handovers and
+experiment reports are excluded. Required printer reference/template inputs and
+the bundled test models are retained. Licensing placeholders inherited from the
+source are recorded in LICENSE_STATUS.md; no new blanket licence is assigned.

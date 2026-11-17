@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Run the simple linear-elastic FEM workflow; surface inputs can require tetrahedralization."><title>Solve FEA and extract principal stresses · MultiAxis Wiki</title><link rel="stylesheet" href="assets/style.css"><script defer src="assets/search.js"></script><script defer src="assets/app.js"></script></head><body><a class="skip" href="#main">Skip to content</a><nav class="sidebar" aria-label="Documentation"><a class="brand" href="index.html">MultiAxis<br>Interface wiki</a><div class="edition">COMBINED EDITION · 17 NOV 2026<br>Preset interface v1 · offline ready</div><a class="nav" href="index.html">Overview</a><a class="nav" href="installation.html">Install &amp; launch</a><a class="nav" href="test-models.html">Bundled test models</a><a class="nav" href="start.html">Getting started</a><a class="nav" href="workspace.html">Projects &amp; viewing</a><a class="nav" href="algorithms.html">Algorithm reference</a><a class="nav" href="parameters.html">All parameters</a><a class="nav" href="recipes.html">Preset comparison</a><a class="nav" href="workflow-fertility.html">Fertility workflow</a><a class="nav" href="workflow-fea.html">FEA workflows</a><a class="nav" href="workflow-t.html">T-bracket workflow</a><a class="nav" href="fields.html">Fields &amp; derivatives</a><a class="nav" href="losses.html">Loss mathematics</a><a class="nav" href="loss-sampling.html">Sampling for each loss</a><a class="nav" href="collision.html">Collision strategy</a><a class="nav" href="sampling.html">Sampling &amp; pools</a><a class="nav" href="pairs.html">Retained pairs</a><a class="nav" href="tool.html">Tool designer</a><a class="nav" href="support-layers.html">Supports &amp; layers</a><a class="nav" href="paths-heights.html">Paths &amp; heights</a><a class="nav" href="export.html">Extrusion &amp; 3MF</a><a class="nav" href="logs.html">Log glossary</a><a class="nav" href="troubleshooting.html">Troubleshooting</a><a class="nav" href="verification.html">Coverage &amp; verification</a><a class="nav" href="source-index.html">Source index</a></nav><div class="wrap"><header class="topbar"><button id="menu" class="menu-button" aria-label="Toggle navigation">Menu</button><div class="search"><label class="sr-only" for="search" hidden>Search documentation</label><input id="search" aria-label="Search algorithms, parameters and concepts" placeholder="Search algorithms, parameters, logs…" autocomplete="off"><div id="results" class="results" aria-live="polite"></div></div><button id="print" class="quiet">Print</button></header><main id="main"><div class="kicker">Pre-processing → Structural analysis</div><h1>Solve FEA and extract principal stresses</h1><p class="lede">Run the simple linear-elastic FEM workflow; surface inputs can require tetrahedralization.</p><div class="body"><div class="pipeline">Algorithm → Pre-processing → Structural analysis → Solve FEA and extract principal stresses</div><section><h2>How to call it</h2><ol><li>Import or select a compatible input in the mesh tree.</li><li>Open the menu path above. Select the required mesh and field in the dialog.</li><li>Review the parameters below; inspect saved values and any active preset before applying.</li><li>Use the dialog’s Apply action to execute. Neural generators also have Prepare job only; check the Action parameter.</li></ol></section><div class="table-wrap"><table><thead><tr><th>Input contract</th><th>Value</th></tr></thead><tbody><tr><td>Accepted mesh type</td><td>[&lt;meshType.POLY: 100&gt;, &lt;meshType.TETRA: 10&gt;, &lt;meshType.MIXED: 102&gt;]</td></tr><tr><td>Field types</td><td>None</td></tr><tr><td>Second input type</td><td>No mesh input</td></tr><tr><td>Execution mode</td><td>thread</td></tr><tr><td>Stable saved-settings key</td><td>Simple Principal Stress Field</td></tr></tbody></table></div><section><h2>What it does</h2><p>Run the simple linear-elastic FEM workflow; surface inputs can require tetrahedralization.</p><p>Tetrahedralize the input if needed, run a simple linear elastic FEM solve, and output a principal stress direction field.</p></section><section><h2>Parameters</h2><p>Factory values below were extracted from the actual parameter model. An applied preset or saved project can override them. Expand an entry for type, constraints and description. Numerical weights and network settings marked Advanced remain collapsed in the application.</p><button id="expand">Expand all details</button> <button id="collapse" class="quiet">Collapse all details</button></section><details id="param-youngsModulus"><summary>YoungsModulus <span class="tag">Main controls</span></summary><p><code>youngsModulus</code></p><p>Young&#x27;s modulus for the isotropic linear elastic solve.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>1.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Gt(gt=0.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-375926bc0ecd6ccd.html">parameter declaration and runtime use</a>.</p></details><details id="param-poissonsRatio"><summary>PoissonsRatio <span class="tag">Main controls</span></summary><p><code>poissonsRatio</code></p><p>Poisson&#x27;s ratio for the isotropic linear elastic solve.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.3</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.0); Lt(lt=0.5)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-375926bc0ecd6ccd.html">parameter declaration and runtime use</a>.</p></details><section><h2>How it is implemented</h2><p>The result carries stress directions and signed stress values. Verify loads, constraints and units before optimizing layer planes.</p><p>Entry point: <a href="source-375926bc0ecd6ccd.html#L436">MultiAxisPrinting-dev/src/algorithms/fea/simplePrincipalStressField.py:436</a></p><details><summary>Read the exact run method</summary><pre><code>    def run(self, params: Parameters, **kwargs):
+        source_mesh = kwargs[&quot;mesh&quot;].pv_mesh
+        tetra_mesh = self._ensure_tetra_mesh(source_mesh, self.DEFAULT_TETGEN_CMD)
+        tets = self._extract_tets(tetra_mesh)
+
+        load_direction = self._resolve_load_direction(source_mesh, tetra_mesh)
+        fixed_mask, load_mask = self._resolve_boundary_conditions(source_mesh, tetra_mesh)
+
+        elasticity_matrix = self._elasticity_matrix(params.youngsModulus, params.poissonsRatio)
+        stiffness_matrix, b_matrices, volumes = self._assemble_global_stiffness(
+            tetra_mesh.points,
+            tets,
+            elasticity_matrix,
+        )
+        force_vector = self._build_force_vector(
+            tetra_mesh.n_points,
+            load_mask,
+            load_direction,
+            self.DEFAULT_LOAD_MAGNITUDE,
+        )
+        displacement = self._solve_displacement(stiffness_matrix, force_vector, fixed_mask)
+        stress_fields = self._recover_stress_fields(
+            tetra_mesh.points,
+            tets,
+            displacement,
+            elasticity_matrix,
+            b_matrices,
+            load_direction,
+        )
+
+        output_mesh = tetra_mesh.copy(deep=True)
+        output_mesh.point_data[&quot;displacement&quot;] = displacement
+        output_mesh.point_data[&quot;fixed_mask&quot;] = fixed_mask.astype(np.uint8)
+        output_mesh.point_data[&quot;load_mask&quot;] = load_mask.astype(np.uint8)
+
+        output_mesh.cell_data[&quot;stress_voigt&quot;] = stress_fields[&quot;stress_voigt&quot;]
+        output_mesh.cell_data[&quot;stress_tensor&quot;] = stress_fields[&quot;stress_tensor&quot;]
+        output_mesh.cell_data[&quot;principal_stress_values&quot;] = stress_fields[&quot;principal_values&quot;]
+        output_mesh.cell_data[&quot;max_principal_stress&quot;] = stress_fields[&quot;max_principal_stress&quot;]
+        output_mesh.cell_data[&quot;principal_stress_direction&quot;] = stress_fields[&quot;principal_direction&quot;]
+        output_mesh.cell_data[&quot;principal_stress&quot;] = stress_fields[&quot;principal_vector&quot;]
+        output_mesh.cell_data[&quot;tetra_volume&quot;] = volumes
+        absolute_fields = self._absolute_max_principal_fields(stress_fields[&quot;stress_tensor&quot;], load_direction)
+        for name, values in absolute_fields.items():
+            output_mesh.cell_data[name] = values
+
+        # Recover nodal directions from averaged tensors, avoiding cancellation
+        # when equivalent neighboring eigenvectors have opposite signs.
+        point_tensors = self._attach_point_fields(output_mesh, &quot;stress_tensor&quot;)
+        for name, values in self._absolute_max_principal_fields(point_tensors, load_direction).items():
+            output_mesh.point_data[name] = values
+
+        output_mesh.point_data[&quot;principal_stress&quot;] = self._attach_point_fields(output_mesh, &quot;principal_stress&quot;)
+        output_mesh.point_data[&quot;principal_stress_direction&quot;] = self._attach_point_fields(
+            output_mesh,
+            &quot;principal_stress_direction&quot;,
+        )
+        output_mesh.point_data[&quot;max_principal_stress&quot;] = self._attach_point_fields(
+            output_mesh,
+            &quot;max_principal_stress&quot;,
+        )
+
+        output_mesh.set_active_vectors(&quot;principal_stress&quot;)
+        output_mesh.field_data[&quot;youngs_modulus&quot;] = np.array([params.youngsModulus], dtype=float)
+        output_mesh.field_data[&quot;poissons_ratio&quot;] = np.array([params.poissonsRatio], dtype=float)
+        output_mesh.field_data[&quot;load_magnitude&quot;] = np.array([self.DEFAULT_LOAD_MAGNITUDE], dtype=float)
+        output_mesh.field_data[&quot;load_direction&quot;] = np.asarray(load_direction, dtype=float)[None, :]
+        output_mesh.field_data[&quot;fixed_node_count&quot;] = np.array([int(np.sum(fixed_mask))], dtype=np.int64)
+        output_mesh.field_data[&quot;load_node_count&quot;] = np.array([int(np.sum(load_mask))], dtype=np.int64)
+        output_mesh.field_data[&quot;tetgen_used&quot;] = np.array(
+            [0 if isinstance(source_mesh, pv.UnstructuredGrid) and np.all(np.asarray(source_mesh.celltypes) == pv.CellType.TETRA) else 1],
+            dtype=np.int64,
+        )
+        return output_mesh
+</code></pre></details></section><details><summary>Directly imported project modules</summary><p>Static source links; lazy imports, subprocesses and configuration-driven calls may add other modules. This list is not a measured execution trace.</p><ul><li><a href="source-9f2e550b3abcc4c3.html">MultiAxisPrinting-dev/src/algorithms/algorithmBase.py</a></li><li><a href="source-2b21728748466126.html">MultiAxisPrinting-dev/src/utils/lazyImports.py</a></li><li><a href="source-4d3385d8dda7a9f7.html">MultiAxisPrinting-dev/src/utils/meshType.py</a></li></ul></details><section><h2>Built-in help and output guidance</h2><p>Require fix/load masks on the input mesh, solve a basic isotropic tetrahedral elasticity system, then export point and cell principal stress vectors. If field_data[&#x27;load_direction&#x27;] exists on the input mesh, it is reused automatically; otherwise the solve defaults to (0.0, 0.0, -1.0). principal_stress uses the signed maximum eigenvalue. abs_max_principal_stress displays max(abs(sigma1), abs(sigma2), abs(sigma3)); abs_max_principal_stress_signed preserves its sign. Select abs_max_principal_stress_vector for the corresponding arrows or as input to 3-Axis Reinforce Scalar Field. Point absolute-maximum fields are recovered from averaged stress tensors.</p></section><section><h2>Assess the result</h2><p>Inspect the returned mesh-tree output and log, and preserve its saved job/artifact links. A completed action is a software outcome, not a physical printing certificate. For acceptance checks and failure interpretation, follow the relevant guide:</p><ul><li><a href="tetra-fea.html">Tetrahedra and finite-element stress</a></li><li><a href="workflow-fea.html">FEA model · strength workflows</a></li></ul></section></div></main><footer class="footer">Source-inspected documentation · 17 November 2026 · <a href="verification.html">Coverage and limitations</a> · Works locally without network requests. Printed pages include currently expanded details.</footer></div></body></html>

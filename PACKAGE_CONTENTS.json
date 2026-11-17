@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-17",
+  "name": "MultiAxisPrinting-dev2-combined",
+  "profiles": [
+    "win-64",
+    "linux-64",
+    "osx-arm64",
+    "osx-64"
+  ],
+  "environment_included": false,
+  "compiled_libraries_included": false,
+  "models_included": 8,
+  "generated_jobs_included": false,
+  "wiki": "docs/index.html",
+  "start": "START_HERE.md",
+  "validation": "README.md#use-and-scope",
+  "menu_change": "Post-processing / Field orientation / Estimate support-oriented pose",
+  "shared_source": "Current presets application and numerical sources; tested portable installer/runtime policies retained.",
+  "native_evidence": "Windows, Linux CUDA/CPU and Apple Silicon CPU; Intel Mac pending. Exact new archive locally checked on Windows.",
+  "backend_source": "https://github.com/neelotpal-d/MAP",
+  "distribution": "bundled source snapshot"
+}

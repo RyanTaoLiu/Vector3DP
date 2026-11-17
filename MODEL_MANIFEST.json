@@ -1,0 +1,50 @@
+[
+  {
+    "file": "cube_40mm.obj",
+    "bytes": 267,
+    "sha256": "54e43928ed4800240f4caf257e6301c103a58d07b0df9f597dce67c8af969aee",
+    "source": "MultiAxisPrinting-presets-v1\\MultiAxisPrinting-dev\\data\\mesh\\cube_40mm.obj"
+  },
+  {
+    "file": "cube_40mm.stl",
+    "bytes": 684,
+    "sha256": "e341a9f22471ab000e8a2a4b2949609a0b2d36dbbf2d5d6298452bc2247aeb86",
+    "source": "MultiAxisPrinting-presets-v1\\MultiAxisPrinting-dev\\data\\mesh\\cube_40mm.stl"
+  },
+  {
+    "file": "cube_40mm_surface_2mm.obj",
+    "bytes": 108810,
+    "sha256": "ee71fe5c75b438c4cad26e3ed5a8568fc645c5f0f80d721a9017cca8222190f6",
+    "source": "MultiAxisPrinting-presets-v1\\MultiAxisPrinting-dev\\data\\mesh\\cube_40mm_surface_2mm.obj"
+  },
+  {
+    "file": "fertility_z_up.obj",
+    "bytes": 784199,
+    "sha256": "562c2e19a7e83fba8cacc2e51e6333a589b84abb6a3ebf63ee1917422ddd69f1",
+    "source": "output\\fertility_linux_test_20261116\\fertility_z_up.obj"
+  },
+  {
+    "file": "T_bracket_z_up_surface.obj",
+    "bytes": 583722,
+    "sha256": "928d1e4117178771fef7d90845bb0cc5f0b555c81bd3547430d511adac6f0d2e",
+    "source": "output\\tbracket_linux_test_20261116\\T_bracket_z_up_surface.obj"
+  },
+  {
+    "file": "T_bracket_z_up_stress.vtu",
+    "bytes": 11741385,
+    "sha256": "420c79149af10ae6fb59d1f5862173b1dd7955da48b3b8b63b82d455d21ea69e",
+    "source": "output\\tbracket_linux_test_20261116\\T_bracket_z_up_stress.vtu"
+  },
+  {
+    "file": "Half_FEA_0p5_model_only.vtu",
+    "bytes": 1013718,
+    "sha256": "ab6cb219d8883e1f576be20fd6d2f1eb0db32620319ca932d697bc1f3576751c",
+    "source": "MultiAxisPrinting-dev (1)\\MultiAxisPrinting-dev\\data\\mesh\\Half_FEA_0p5_model_only.vtu"
+  },
+  {
+    "file": "Full_scale_FEA_model.obj",
+    "bytes": 608283,
+    "sha256": "f92cae9e63d030310e31dc87d3af54cf9d09ea0c6bf22ee2ab23a2f742ca35ea",
+    "source": "output\\mesh\\Full_scale_FEA_model.obj"
+  }
+]

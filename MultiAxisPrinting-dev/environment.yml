@@ -1,0 +1,37 @@
+# Combined Windows x64 / NVIDIA CUDA environment.
+# Create with --prefix or --name of your choice; no machine-specific prefix.
+# Canonical setup command: ..\setup_windows_cuda.cmd
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.10.20
+  - pip>=24
+  - numpy=2.2.6
+  - pyqt=5.15.11
+  - qt-main=5.15.15
+  - pyqtads=4.3.1
+  - pymeshlab=2025.7.post1
+  - tk=8.6
+  - pip:
+      - msvc-runtime==14.42.34433
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.11.0+cu128
+      - scipy==1.15.3
+      - pyvista==0.48.4
+      - vtk==9.6.2
+      - pyvistaqt==0.11.4
+      - pydantic==2.13.4
+      - QtAwesome==1.4.2
+      - QtPy==2.4.3
+      - pyqtgraph==0.14.0
+      - libigl==2.6.1
+      - shapely==2.1.2
+      - tetgen==0.8.4
+      - meshio==5.3.5
+      - scikit-learn==1.7.2
+      - matplotlib==3.10.9
+      - einops==0.8.2
+      - python-fcl==0.7.0.11
+      - potpourri3d==1.4.0
+      - trimesh>=4.5,<5
