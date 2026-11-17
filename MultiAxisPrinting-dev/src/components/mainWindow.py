@@ -122,6 +122,8 @@ class MainWindow(QMainWindow):
         self.file_menu_actions['bundle_action'] = bundle_action
         import_bundle_action = QAction('Import Portable Project...', self)
         self.file_menu_actions['import_bundle_action'] = import_bundle_action
+        course_action = QAction('Export Course Result...',self)
+        self.file_menu_actions['course_action'] = course_action
         
         close_action = QAction(qta.icon('fa5s.times', color='white'), 'Close Project', self)
         self.file_menu_actions['close_action'] = close_action
@@ -171,6 +173,7 @@ class MainWindow(QMainWindow):
         self.file_menu.addAction(save_as_action)
         self.file_menu.addAction(bundle_action)
         self.file_menu.addAction(import_bundle_action)
+        self.file_menu.addAction(course_action)
         self.file_menu.addAction(close_action)
         self.file_menu.addSeparator()
         self.file_menu.addAction(import_mesh_action)
@@ -240,6 +243,7 @@ class MainWindow(QMainWindow):
                             ('save_as_action', self.data_manager.saveProjectAs),
                             ('bundle_action', self.data_manager.exportProjectBundle),
                             ('import_bundle_action', self.data_manager.importProjectBundle),
+                            ('course_action', self.data_manager.exportCourseResult),
                             ('close_action', self.data_manager.newProject)):
             self.file_menu_actions[key].triggered.connect(lambda checked=False, callback=method: callback())
         self.file_menu_actions['import_mesh_action'].triggered.connect(self.data_manager.importMesh)

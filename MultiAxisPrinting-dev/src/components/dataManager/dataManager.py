@@ -189,6 +189,37 @@ class DataManager(QObject):
             QMessageBox.critical(self.parent(), 'Import project failed', str(error))
             return False
 
+    def exportCourseResult(self,options=None,output=None,open_report=True):
+        if not self._ready():return False
+        from components.dataManager.courseExport import CourseExportDialog
+        from course_reporting.report import export_result
+        from components.dataManager.projectIO import save_project
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        # Use the live, baked scene and save a participant-specific working copy.
+        # Opening an instructor starter must not overwrite its project on export.
+        def scene(item):
+            return dict(name=item.mesh_name,mesh_type=int(item.mesh_type),data=item.pv_mesh,
+                active_scalars_name=item.active_scalars_name,children=[scene(child) for child in item.children])
+        try:
+            project=dict(scene=[scene(item) for item in self.model.root_item.children])
+            if options is None:
+                dialog=CourseExportDialog(project,getattr(self.model,'course_submission',{}),self.parent())
+                if dialog.exec_()!=dialog.Accepted:return False
+                options=dialog.values()
+            if output is None:
+                output=QFileDialog.getExistingDirectory(self.parent(),'Choose course results folder',str(self.project_file.parent if self.project_file else PROJECT_DIR))
+                if not output:return False
+            result=export_result(project,output,**options)
+            self.model.course_submission=dict(options)
+            working=Path(output)/(options['participant_id']+'__'+options['case_id']+'.mapproject')
+            self.project_file=save_project(self.model,working,self._view_state())
+            self._status('Course report ready: '+result['archive'])
+            if open_report:QDesktopServices.openUrl(QUrl.fromLocalFile(result['report']))
+            return result
+        except Exception as error:
+            QMessageBox.critical(self.parent(),'Course export failed',str(error));return False
+
     def importMesh(self):
         # Show file dialog for mesh import
         file_filter = meshIO.QtFliter()

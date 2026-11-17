@@ -189,6 +189,7 @@ def save_project(model, filename, view=None):
         manifest = dict(format=FORMAT, version=VERSION, saved_utc=datetime.now(timezone.utc).isoformat(),
             scene=scene,
             algorithm_settings=algorithm_settings,
+            course_submission=getattr(model,'course_submission',{}),
             history=getattr(model, 'history', []), view=view or {}, links=list(links.values()),
             revision=revision.relative_to(path.parent).as_posix())
         _atomic_json(path, manifest)
@@ -249,6 +250,7 @@ def read_project(filename):
         return result
     scene = [read_node(node) for node in manifest['scene']]
     return dict(scene=scene, algorithm_settings=_rewrite_json(manifest.get('algorithm_settings', {}), mappings),
+        course_submission=manifest.get('course_submission',{}),
         history=manifest.get('history', []), view=manifest.get('view', {}), missing_links=missing,
         filename=str(path))
 
@@ -267,6 +269,7 @@ def apply_project(model, project):
         insert(node)
     model.algorithm_settings = project['algorithm_settings']
     model.history = project['history']
+    model.course_submission = project.get('course_submission',{})
 
 
 def _json_paths(value, base):

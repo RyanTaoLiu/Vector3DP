@@ -16,6 +16,7 @@ class MeshTreeModel(QAbstractItemModel):
         self._pending_removed_actors = []
         self.algorithm_settings = {}
         self.history = []
+        self.course_submission = {}
         ###
         self.MESH_TYPE_ICONS = {
             'POLY': qta.icon('fa5s.cube', color='dodgerblue'),
@@ -207,6 +208,7 @@ class MeshTreeModel(QAbstractItemModel):
             self.endRemoveRows()
         self.algorithm_settings = {}
         self.history = []
+        self.course_submission = {}
 
     def remove_mesh(self, mesh_name):
         mesh_index = self.get_index_by_mesh_name(mesh_name)

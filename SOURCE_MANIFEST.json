@@ -4606,8 +4606,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/dataManager/dataManager.py",
-    "bytes": 9936,
-    "sha256": "1e57f175fcf5ad628f1af80c061cec22759fba1b428a780e3cd3061d580f60d5"
+    "bytes": 11934,
+    "sha256": "27ff8b525e45cd14d3703e4c1b1e3e70b2d194dd349a06a4fcbf51f7c6fd3a0e"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/dataManager/meshIO.py",
@@ -4616,8 +4616,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/dataManager/projectIO.py",
-    "bytes": 18113,
-    "sha256": "cf26b48a278a1b59332eff7fe20a049c3b0083041b40ea77f82ad9972e57640c"
+    "bytes": 18312,
+    "sha256": "a24465053f069f17b5dec7321bde23909642938860cf95810e1db0b2d9dc1dc9"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/logger/loggerWidget.py",
@@ -4636,8 +4636,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/mainWindow.py",
-    "bytes": 13659,
-    "sha256": "bf4e591901e37bf54a097795ba1be56c3fb7ddceb57b50bec931741f56e86c74"
+    "bytes": 13924,
+    "sha256": "7583fb95e2a84b8eb61b967e501ea16a595e839b48c3e3ace3187d89c97b6765"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/meshView/constraintRegionDialog.py",
@@ -4656,8 +4656,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/meshView/meshTreeModel.py",
-    "bytes": 13316,
-    "sha256": "b75a9973d3f471d23f393961f71e6eaba76fe265114ec60fc0774226cae45c34"
+    "bytes": 13388,
+    "sha256": "cf1334e132239136183fa8281d69f6318721d1919f9f32f5a36410d8584816b8"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/meshView/meshTreeView.py",
@@ -5446,13 +5446,13 @@
   },
   {
     "path": "PACKAGE_CONTENTS.json",
-    "bytes": 840,
-    "sha256": "2b63131c2ad41a88e20a51b4f927833949feea16ca034795f4406b5bc78bc5dc"
+    "bytes": 935,
+    "sha256": "570a6445b01f5cd217fe5e631ae0522c432e1b27939db7a2aa5afd1ee2a62ece"
   },
   {
     "path": "README.md",
-    "bytes": 2985,
-    "sha256": "b43d85fb756ecd2f12e5840ca0abe62c3e28efc8fc9287346f3ad29915caf8c3"
+    "bytes": 3501,
+    "sha256": "7d94869fa7f28fd86001e05db13b451047c2090fd168ef0ff28cba2047aca813"
   },
   {
     "path": "README_PRESETS.md",
@@ -6158,5 +6158,130 @@
     "path": "WINDOWS_CUDA_SETUP.md",
     "bytes": 1113,
     "sha256": "c1552a45f919c1de6ba2874723f008960f0fe5454d174c0a814ca482502824e8"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/components/dataManager/courseExport.py",
+    "bytes": 5354,
+    "sha256": "1dcdce1e2b875bfd0d4b083974e5bf0730628257729642ea55bb29297ec0d8f0"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/test/test_course_reporting.py",
+    "bytes": 8962,
+    "sha256": "02b9b20f758937838b0e5b4933c5a86124f2b9cf8893712f34fb8227d6a08b5e"
+  },
+  {
+    "path": "course_report.py",
+    "bytes": 1975,
+    "sha256": "dea5128cd2dc15186d1a76157a11304160ff0ab1c8cf3df0a7494d3ccee633ef"
+  },
+  {
+    "path": "course_reporting/README.md",
+    "bytes": 4469,
+    "sha256": "3eab01212fd314c9f81e622fcf08bf7278833a877776e051fbbbac5029c01e52"
+  },
+  {
+    "path": "course_reporting/__init__.py",
+    "bytes": 73,
+    "sha256": "dc4d89730b10428d950297bc7cd0190ee536ead60945786125dd8c2bc255f45f"
+  },
+  {
+    "path": "course_reporting/metrics.py",
+    "bytes": 7679,
+    "sha256": "0afab823bc79db8994bbf1b5467c4346d85ae187d095d440be0e362d22700413"
+  },
+  {
+    "path": "course_reporting/references/A.vtu",
+    "bytes": 3876662,
+    "sha256": "05005913db5a8994a153a03996b26ccb19dda80e307459721d2daa95b78beb0f"
+  },
+  {
+    "path": "course_reporting/references/Fertility.vtu",
+    "bytes": 2116897,
+    "sha256": "44c08698c08be9b3dbf8718393eb29aef7ad76b90ad7f4b58b24b2d48c9e303b"
+  },
+  {
+    "path": "course_reporting/references/T.vtu",
+    "bytes": 4953511,
+    "sha256": "373a46ae7091df762d222b4468490bf20e8466ace45d9b036716746e392e9a0f"
+  },
+  {
+    "path": "course_reporting/references/catalog.json",
+    "bytes": 50075,
+    "sha256": "2d4a38daf2025515fce81e9dc65f0979a4b12ec60cf013cd352819b60ccc4a7e"
+  },
+  {
+    "path": "course_reporting/report.py",
+    "bytes": 16888,
+    "sha256": "fc88cdf666549d7b5bb04afe6817b12dfdf1c221cfc4e23e9b30353e6b58ee1d"
+  },
+  {
+    "path": "course_reporting/web/app.js",
+    "bytes": 16762,
+    "sha256": "1995d99f690de08ed004318e96e6ba727f473278db6ffaddbe7bf6a4642d1127"
+  },
+  {
+    "path": "course_reporting/web/data.js",
+    "bytes": 88,
+    "sha256": "eb6f21deb409f9f3c6759cfa4d5805473718d99387eb3bf21273f29c74dd7b19"
+  },
+  {
+    "path": "course_reporting/web/guide.css",
+    "bytes": 3072,
+    "sha256": "79e37c57e3380f5377a10e4c6f94ae0a8ae2a49158d6be45830a7d74cc7ddb57"
+  },
+  {
+    "path": "course_reporting/web/guide.js",
+    "bytes": 5896,
+    "sha256": "ad4ba99f339d8ce9e0d68b35224566e2b9e002067464a237bc7f0c6e50379653"
+  },
+  {
+    "path": "course_reporting/web/index.html",
+    "bytes": 9532,
+    "sha256": "31fb0c5def98d517a7825a61e7bfd4071badf765b04a51efce39bd5fbffb3739"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/a-bracket-fea-controls.png",
+    "bytes": 26366,
+    "sha256": "490db71212c329871b5bf056c311bb7980734cdec2eac36ca0a59f16ead61aa1"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/fertility-grid-spacing.png",
+    "bytes": 108128,
+    "sha256": "94b085a10396b21791332183c6b1d0e3b644cf2ae09edfd5cf6f192e2f178ee4"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/fertility-loss-controls.png",
+    "bytes": 100917,
+    "sha256": "cc90b1760d2f10f989755982b29a37958137d8b9f2130a28d0d28e2dc87fbf85"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/fertility-sampling-base.png",
+    "bytes": 103556,
+    "sha256": "fdd9456ad0aff0a6dfd2e8494033d6c61deac26f62471103992a20d7a2baf17d"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/interpolation-layer-controls.png",
+    "bytes": 38244,
+    "sha256": "3a14c1cd0c45abf3773de1fdd5c2ea684ea2ee6f211e72670d6ef193fa877b40"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/surface-toolpath-controls.png",
+    "bytes": 101989,
+    "sha256": "2038d2c8c8b19d2919d84c78c61b350a53aafe72aa53affbb73265981aabf31f"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/surface-waypoint-controls.png",
+    "bytes": 116845,
+    "sha256": "0866d37447e1a53f325530b5f61c9cf84fa530dd7e887ccbb068143191a71275"
+  },
+  {
+    "path": "course_reporting/web/lessons.js",
+    "bytes": 35451,
+    "sha256": "90cc7328a6cefe7aeeba05d046daed105afb32c4998a508db2416d513efbb34d"
+  },
+  {
+    "path": "course_reporting/web/style.css",
+    "bytes": 11876,
+    "sha256": "e3e22c004410d44b078485f5351da45323663c5a6f3de6c986de880977838213"
   }
 ]
