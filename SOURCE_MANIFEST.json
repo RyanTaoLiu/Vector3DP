@@ -4636,8 +4636,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/mainWindow.py",
-    "bytes": 13924,
-    "sha256": "7583fb95e2a84b8eb61b967e501ea16a595e839b48c3e3ace3187d89c97b6765"
+    "bytes": 14690,
+    "sha256": "34695f6f248a5877ccd5b922284c5eeb0ab06a817bbf9bc5759f5c7ada5dc922"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/meshView/constraintRegionDialog.py",
@@ -5451,8 +5451,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 3501,
-    "sha256": "7d94869fa7f28fd86001e05db13b451047c2090fd168ef0ff28cba2047aca813"
+    "bytes": 3980,
+    "sha256": "c90fb5812e52191808b03a851dbcd322354e18e044cbc475e357f893266a2e24"
   },
   {
     "path": "README_PRESETS.md",
@@ -6231,8 +6231,8 @@
   },
   {
     "path": "course_reporting/web/guide.js",
-    "bytes": 5896,
-    "sha256": "ad4ba99f339d8ce9e0d68b35224566e2b9e002067464a237bc7f0c6e50379653"
+    "bytes": 6157,
+    "sha256": "9128cab59ad4fe7ed5f00fb76caba7633e173466f671961adfd26010cf0f7c4a"
   },
   {
     "path": "course_reporting/web/index.html",
@@ -6283,5 +6283,25 @@
     "path": "course_reporting/web/style.css",
     "bytes": 11876,
     "sha256": "e3e22c004410d44b078485f5351da45323663c5a6f3de6c986de880977838213"
+  },
+  {
+    "path": "course_reporting/web/instructions.html",
+    "bytes": 2319,
+    "sha256": "3ef809ca49e5bc6b6ede7b6ab4cefcda05031f7b213e5d9056cf0ef455c372bf"
+  },
+  {
+    "path": "open_course_windows.cmd",
+    "bytes": 67,
+    "sha256": "7ff1322df3bb0de4613a10b33f0a8f0e0fdaff044adc1351cb3b180db453cca7"
+  },
+  {
+    "path": "open_course_macos.command",
+    "bytes": 134,
+    "sha256": "430671129d439b11edb2537f783ae7d0838161a85767d876095e2b2739b06585"
+  },
+  {
+    "path": "open_course_linux.sh",
+    "bytes": 138,
+    "sha256": "25ef3240ffb4eb9839cf64e861e0dae97ea86a79211e3ac75400df880c13f92e"
   }
 ]

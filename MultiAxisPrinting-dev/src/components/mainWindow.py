@@ -210,6 +210,9 @@ class MainWindow(QMainWindow):
         self.interface_wiki_action = QAction('Interface wiki', self)
         self.interface_wiki_action.triggered.connect(self.showInterfaceWiki)
         self.help_menu.addAction(self.interface_wiki_action)
+        self.course_instructions_action = QAction('Course Instructions', self)
+        self.course_instructions_action.triggered.connect(self.showCourseInstructions)
+        self.help_menu.addAction(self.course_instructions_action)
 
         about_action = QAction('About', self)
         self.help_menu_actions['about_action'] = about_action
@@ -218,6 +221,16 @@ class MainWindow(QMainWindow):
     def showInterfaceWiki(self):
         from utils.interfaceWiki import open_interface_wiki
         open_interface_wiki(self)
+
+    def showCourseInstructions(self):
+        from pathlib import Path
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        page = Path(__file__).resolve().parents[3] / 'course_reporting/web/instructions.html'
+        if not page.is_file():
+            QMessageBox.warning(self, 'Course instructions', 'The course instructions are missing. Extract the complete interface package.')
+            return False
+        return QDesktopServices.openUrl(QUrl.fromLocalFile(str(page)))
 
     def initAlgorithmMenu(self):
         self.algorithm_menu = self.menu_bar.addMenu('Algorithm')

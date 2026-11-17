@@ -57,6 +57,10 @@ experiment reports are excluded. Required printer reference/template inputs and
 the bundled test models are retained. Licensing placeholders inherited from the
 source are recorded in LICENSE_STATUS.md; no new blanket licence is assigned.
 
+## Course instructions (offline)
+
+Open **Help → Course Instructions** in the desktop interface, or double-click the launcher for your platform: `open_course_windows.cmd`, `open_course_macos.command`, or `open_course_linux.sh`. You can also open `course_reporting/web/instructions.html` directly in any browser. Keep the complete extracted folder together so screenshots and lessons are available. No Python setup, web server, login, or submission is needed to read the guide.
+
 ## Course reports
 
 Use **File → Export Course Result…** to generate a local comparison report and submission ZIP from your current scene. Select a participant ID, assigned exercise, field, optional layers/toolpaths, and the contribution for each stage. The exporter keeps the starter project and saves a participant working copy. Open the generated `index.html`, or load `result.course.json` on the course website. See [course_reporting/README.md](course_reporting/README.md) for CLI and instructor collection.
