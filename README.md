@@ -21,8 +21,8 @@ algorithms, settings and execution scripts are unchanged from the supplied ZIP.
 
 ## Bundled MAP tools
 
-Backend algorithms are provided by **MAP, developed by Neelotpal Dutta**:
-https://github.com/neelotpal-d/MAP . This repository includes the tested source
+Backend algorithms are provided by [MAP](https://github.com/neelotpal-d/MAP).
+This repository includes the tested source
 snapshot directly; MAP is not a separately downloaded runtime dependency yet.
 `MAP_BUNDLE.json` identifies the snapshot and exact backend file hashes.
 
