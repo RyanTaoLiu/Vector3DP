@@ -121,7 +121,7 @@ ADVANCED_PARAMETER_FIELDS = {
     },
     'ProjectedModelSupportToolpaths': {
         'reduce_contact_contour_for_infill', 'contact_flow', 'contact_min_fill_area',
-        'repair_small_support_holes', 'support_repair_field_source',
+        'support_repair_field_source',
         'maximum_refinement_passes', 'refinement_subdivisions',
     },
     'RunProjectedConfig': set(),

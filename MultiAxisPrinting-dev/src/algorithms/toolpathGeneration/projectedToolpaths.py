@@ -366,8 +366,8 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
         contact_flow: float = Field(default=1, gt=0, le=1, title="Contact infill flow multiplier")
         contact_min_fill_area: float = Field(default=5, ge=0, title="Minimum contact infill area (mm²)",
             description="Smaller contact patches retain contours only.")
-        repair_small_support_holes: bool = Field(default=True,title='Repair small floating support holes',
-            description='Track holes born small and far from the model, preserving model-near/protected holes. Requires the saved support field. Source meshes are preserved; repaired paths are checked before export.')
+        repair_small_support_holes: bool = Field(default=True,title='Saved-field support repair',
+            description='On: use an available saved support grid to resolve approved projected facet conflicts and repair small, model-distant holes, with field and model-clearance checks. Off: lift directly onto the supplied triangle mesh; no saved field is needed and no holes are filled. Ambiguous projected surfaces still require repair or better layers. If no field/model is linked, planning uses the supplied mesh. Missing or invalid linked files raise an error; switch off for intentional mesh-only planning. Does not change layer-gap refinement.')
         support_repair_field_source: Path = Field(default=Path(),title='Saved support field for repair (optional)',
             description='Normally read from the paired-layer job. Older exports can supply the saved optimized support field folder; this is input data, not a code folder.',
             json_schema_extra={'fileMode':'Directory'})
