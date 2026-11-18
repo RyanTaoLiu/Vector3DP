@@ -15,15 +15,18 @@ from PyQt5.QtWidgets import (
     QInputDialog,
     QSpinBox,
     QLabel,
+    QToolTip,
 )
-from PyQt5.QtCore import Qt, pyqtSlot, QSize, QRect, QMimeData
+from PyQt5.QtCore import Qt, pyqtSlot, QSize, QRect, QMimeData, QEvent
 from PyQt5.QtGui import QBrush, QColor, QIcon, QPainter
+from pathlib import Path
 
 import pyvista as pv
 import qtawesome as qta
 
 from components.meshView.meshTreeModel import MeshTreeModel
 from utils.meshType import meshType
+from utils.globalVars import ICONS_DIR
 
 
 class ScalarFieldDelegate(QStyledItemDelegate):
@@ -86,25 +89,27 @@ class MeshDisplayModeDelegate(QStyledItemDelegate):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.icons = [
-            QIcon("resources/icons/Shade.png"),
-            QIcon("resources/icons/Mesh.png"),
-            QIcon("resources/icons/Node.png"),
+            QIcon(str(Path(ICONS_DIR) / name))
+            for name in ("view_surface.svg", "view_wireframe.svg", "view_points.svg")
         ]
         self.modes = ["surface", "wireframe", "points"]
+        self.labels = ["Solid surface", "Mesh (wireframe)", "Points"]
+
+    @staticmethod
+    def icon_rects(rect):
+        """One logical-pixel layout shared by painting, clicks and tooltips."""
+        spacing = 8
+        side = max(0, min(rect.height(), 32, (rect.width() - 2 * spacing) // 3))
+        total = side * 3 + spacing * 2
+        x = rect.x() + (rect.width() - total) // 2
+        y = rect.y() + (rect.height() - side) // 2
+        return [QRect(x + i * (side + spacing), y, side, side) for i in range(3)]
 
     def paint(self, painter, option, index):
         super().paint(painter, option, index)
         item = index.internalPointer()
-        rect = option.rect
-        icon_size = min(rect.height(), 32)
-        spacing = 8
-        total_width = icon_size * 3 + spacing * 2
-        x = rect.x() + (rect.width() - total_width) // 2
-        y = rect.y() + (rect.height() - icon_size) // 2
-
-        for i, icon in enumerate(self.icons):
+        for i, (icon, icon_rect) in enumerate(zip(self.icons, self.icon_rects(option.rect))):
             mode = self.modes[i]
-            icon_rect = QRect(x + i * (icon_size + spacing), y, icon_size, icon_size)
             is_selected = item.display_mode == mode
             if is_selected:
                 if option.state & QStyle.State_Selected:
@@ -121,23 +126,24 @@ class MeshDisplayModeDelegate(QStyledItemDelegate):
                     painter.setPen(Qt.NoPen)
                     painter.drawRoundedRect(icon_rect, 6, 6)
                     painter.restore()
-            icon.paint(painter, icon_rect, Qt.AlignCenter)
+            icon.paint(painter, icon_rect.adjusted(3, 3, -3, -3), Qt.AlignCenter)
 
     def editorEvent(self, event, model, option, index):
-        if event.type() == event.MouseButtonRelease and event.button() == Qt.LeftButton:
-            rect = option.rect
-            icon_size = min(rect.height(), 48)
-            spacing = 8
-            total_width = icon_size * 3 + spacing * 2
-            x = rect.x() + (rect.width() - total_width) // 2
-            y = rect.y() + (rect.height() - icon_size) // 2
+        if event.type() == QEvent.MouseButtonRelease and event.button() == Qt.LeftButton:
             click_pos = event.pos()
-            for i in range(3):
-                icon_rect = QRect(x + i * (icon_size + spacing), y, icon_size, icon_size)
+            for i, icon_rect in enumerate(self.icon_rects(option.rect)):
                 if icon_rect.contains(click_pos):
-                    model.setData(index, self.modes[i], Qt.EditRole)
-                    return True
+                    return model.setData(index, self.modes[i], Qt.EditRole)
         return False
+
+    def helpEvent(self, event, view, option, index):
+        for i, rect in enumerate(self.icon_rects(option.rect)):
+            if rect.contains(event.pos()):
+                selected = index.internalPointer().display_mode == self.modes[i]
+                text = self.labels[i] + (" (selected)" if selected else " — click to select")
+                QToolTip.showText(event.globalPos(), text, view, rect)
+                return True
+        return super().helpEvent(event, view, option, index)
 
     def createEditor(self, parent, option, index):
         return None
@@ -191,7 +197,8 @@ class MeshTreeView(QWidget):
         self.tree_view.header().setSectionResizeMode(2, QHeaderView.Fixed)
         self.tree_view.header().setSectionResizeMode(3, QHeaderView.Stretch)
 
-        self.tree_view.setColumnWidth(1, 60)
+        visible_width = self.tree_view.header().fontMetrics().horizontalAdvance("Visible") + 16
+        self.tree_view.setColumnWidth(1, max(60, visible_width))
         self.tree_view.setColumnWidth(2, 180)
         self.tree_view.setColumnWidth(3, 120)
 
@@ -287,6 +294,14 @@ class MeshTreeView(QWidget):
         menu = QMenu(self)
         del_action = menu.addAction("Delete")
         rename_action = menu.addAction("Rename")
+        modes = menu.addMenu("View")
+        for label, mode in (("Solid surface", "surface"), ("Mesh (wireframe)", "wireframe"), ("Points", "points")):
+            mode_action = modes.addAction(label)
+            mode_action.setCheckable(True)
+            mode_action.setChecked(item.display_mode == mode)
+            mode_index = self.model.index(index.row(), 2, index.parent())
+            mode_action.triggered.connect(
+                lambda checked=False, mode=mode: self.model.setData(mode_index, mode, Qt.EditRole))
 
         action = menu.exec_(self.tree_view.viewport().mapToGlobal(pos))
         if action == del_action:

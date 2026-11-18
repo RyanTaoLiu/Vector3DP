@@ -1,6 +1,6 @@
 # Included test inputs
 
-All files are under `MultiAxisPrinting-dev/data/mesh/`. The supplied poses use **platform Z-up**, with minimum Z=0. Existing files were copied without retraining, remeshing or recomputing stress. `MODEL_CHECKS.json` records current readback statistics and arrays; `MODEL_MANIFEST.json` records hashes and provenance.
+All files are under `MultiAxisPrinting-dev/data/mesh/`. The supplied poses use **platform Z-up**, with minimum Z=0. Existing files were copied without retraining, remeshing or recomputing stress. `MODEL_MANIFEST.json` records file hashes and original-source provenance; the table below summarizes the supplied inputs.
 
 | Input | What it contains | Suggested use |
 |---|---|---|
@@ -9,12 +9,12 @@ All files are under `MultiAxisPrinting-dev/data/mesh/`. The supplied poses use *
 | `fertility_z_up.obj` | 11,490 vertices / 22,992 triangles; surface only | Tetrahedralize, then geometry-only support-friendly five-axis tests |
 | `T_bracket_z_up_surface.obj` | 8,788 vertices / 17,584 triangles; surface only | Tetrahedralization or a fresh FEA solve |
 | `T_bracket_z_up_stress.vtu` | 17,939 vertices / 85,119 tetrahedra; precomputed principal stresses | Direct three-axis/five-axis strength tests |
-| `Half_FEA_0p5_model_only.vtu` | Half-scale FEA example; 15,000 vertices / 70,505 tetrahedra; boundary-condition masks, no stress solution | Inspect fixed/load regions, configure FEA and solve before strength field generation |
-| `Full_scale_FEA_model.obj` | Full-scale FEA-example surface; 6,735 vertices / 13,490 triangles | Full-size geometry and volume meshing; no FEA results |
+| `A_bracket_half_scale_model_only.vtu` | Half-scale A-bracket; 15,000 vertices / 70,505 tetrahedra; boundary-condition masks, no stress solution | Inspect fixed/load regions, configure FEA and solve before strength field generation |
+| `A_bracket_full_scale.obj` | Full-scale A-bracket surface; 6,735 vertices / 13,490 triangles | Full-size geometry and volume meshing; no FEA results |
 
 For the T-bracket, select **c:abs_max_principal_stress_vector** for stress field generation. Its original missing-stress mask is preserved: **853 cells lack source stress data**. Do not interpret those as known zero stress. The original Y-up T geometry and stress vectors were rotated together to this Z-up pose; no new FEA was run. Fertility's original Y-up surface was rotated to Z-up without scaling.
 
-The half-scale FEA input retains `fix_mask`, `fixed_mask`, `load_mask`, `boundary_condition_role` and `is_boundary_condition` arrays. These help inspect the intended boundary regions; they do not supply a solved stress field or universally appropriate material/load values.
+The half-scale A-bracket input retains `fix_mask`, `fixed_mask`, `load_mask`, `boundary_condition_role` and `is_boundary_condition` arrays. These help inspect the intended boundary regions; they do not supply a solved stress field or universally appropriate material/load values.
 
 Every supplied surface has zero boundary/nonmanifold edges in the edge-count check, and both VTUs contain only tetrahedral cells. These basic checks do not certify absence of all self-intersections, tetrahedral quality or physical printability.
 

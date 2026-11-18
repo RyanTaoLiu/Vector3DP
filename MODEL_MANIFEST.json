@@ -36,13 +36,13 @@
     "source": "output\\tbracket_linux_test_20261116\\T_bracket_z_up_stress.vtu"
   },
   {
-    "file": "Half_FEA_0p5_model_only.vtu",
+    "file": "A_bracket_half_scale_model_only.vtu",
     "bytes": 1013718,
     "sha256": "ab6cb219d8883e1f576be20fd6d2f1eb0db32620319ca932d697bc1f3576751c",
     "source": "MultiAxisPrinting-dev (1)\\MultiAxisPrinting-dev\\data\\mesh\\Half_FEA_0p5_model_only.vtu"
   },
   {
-    "file": "Full_scale_FEA_model.obj",
+    "file": "A_bracket_full_scale.obj",
     "bytes": 608283,
     "sha256": "f92cae9e63d030310e31dc87d3af54cf9d09ea0c6bf22ee2ab23a2f742ca35ea",
     "source": "output\\mesh\\Full_scale_FEA_model.obj"

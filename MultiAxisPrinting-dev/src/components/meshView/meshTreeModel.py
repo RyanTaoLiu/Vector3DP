@@ -34,6 +34,16 @@ class MeshTreeModel(QAbstractItemModel):
         parent_item = parent.internalPointer()
         return parent_item.child_count()
 
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        labels = ("Model", "Visible", "View", "Field")
+        if orientation == Qt.Horizontal and 0 <= section < len(labels):
+            if role == Qt.DisplayRole:
+                return labels[section]
+            if role == Qt.ToolTipRole:
+                return ("Model or layer collection", "Click the eye to show or hide",
+                        "Solid surface, mesh (wireframe), or points", "Displayed field or collection layer")[section]
+        return super().headerData(section, orientation, role)
+
     def columnCount(self, parent=QModelIndex()):
         return 4  # 0: name, 1: visible, 2: display mode, 3: active field
 
@@ -42,6 +52,9 @@ class MeshTreeModel(QAbstractItemModel):
             return QVariant()
         item = index.internalPointer()
         col = index.column()
+        if role in (Qt.ToolTipRole, Qt.AccessibleTextRole, Qt.AccessibleDescriptionRole) and col == 2:
+            mode = {"surface": "Solid surface", "wireframe": "Mesh (wireframe)", "points": "Points"}.get(item.display_mode, item.display_mode)
+            return f"View: {mode}. Click a view icon or right-click and choose View."
         if role == Qt.DisplayRole:
             if col == 0:
                 return item.mesh_name

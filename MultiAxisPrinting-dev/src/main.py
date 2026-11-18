@@ -5,6 +5,7 @@ from PyQt5.QtGui import QIcon
 
 from utils.globalVars import APP_ICON_PATH, SRC_BASE_DIR, QSS_LIST
 from utils.loadQss import loadQss
+from utils.applicationTheme import apply_light_theme
 from components.logger.logHandler import setup_print_to_log
 from components.mainWindow import MainWindow
 
@@ -22,7 +23,7 @@ def main():
     
     app = QApplication([sys.argv[0], *qt_args])
     app.setWindowIcon(QIcon(APP_ICON_PATH))
-    app.setStyleSheet(loadQss(QSS_LIST))
+    apply_light_theme(app, loadQss(QSS_LIST))
     window = MainWindow()
     if args.project and not window.data_manager.openProject(args.project, confirm=False):
         return 1

@@ -1,0 +1,70 @@
+/* Complete the existing light theme without changing form dimensions or fonts.
+   Keep these rules after Ubuntu.qss and ExtendTools.qss. */
+QWidget {
+    color: #20242a;
+}
+QWidget:disabled {
+    color: #606975;
+}
+QMainWindow, QDialog, QMessageBox, QDockWidget, QScrollArea,
+QToolBar, QStatusBar, QMenuBar, QMenuBar::item {
+    background-color: #f4f5f7;
+    color: #20242a;
+}
+QLabel, QCheckBox, QRadioButton, QGroupBox {
+    color: #20242a;
+}
+QLabel:disabled, QCheckBox:disabled, QRadioButton:disabled, QGroupBox:disabled {
+    color: #606975;
+}
+QLineEdit, QAbstractSpinBox, QComboBox, QTextEdit, QPlainTextEdit,
+QAbstractItemView, QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    alternate-background-color: #edf0f4;
+    color: #20242a;
+    selection-background-color: #dce8f7;
+    selection-color: #20242a;
+}
+QComboBox:editable, QComboBox:!editable:on, QComboBox::drop-down:editable:on {
+    background-color: #ffffff;
+    color: #20242a;
+    selection-background-color: #dce8f7;
+    selection-color: #20242a;
+}
+QLineEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled,
+QTextEdit:disabled, QPlainTextEdit:disabled, QAbstractItemView:disabled {
+    background-color: #edf0f4;
+    color: #606975;
+}
+QAbstractItemView::item:selected, QTableView::item:focus,
+QTableView::item:selected, ParameterTree::item:selected {
+    background-color: #dce8f7;
+    color: #20242a;
+}
+QHeaderView, QHeaderView::section, QHeaderView::section:horizontal,
+QHeaderView::section:selected {
+    background-color: #e4e8ee;
+    color: #20242a;
+}
+QMenu, QMenu::item {
+    background-color: #ffffff;
+    color: #20242a;
+}
+QMenu::item:selected, QMenuBar::item:selected {
+    background-color: #dce8f7;
+    color: #20242a;
+}
+QMenu::item:disabled {
+    color: #606975;
+}
+QPushButton:disabled, QToolButton:disabled,
+QWidget QPushButton:disabled, QWidget QToolButton:disabled {
+    background-color: #edf0f4;
+    color: #606975;
+}
+QToolTip {
+    background-color: #fffbea;
+    color: #20242a;
+    border: 1px solid #b7bec8;
+    padding: 4px;
+}

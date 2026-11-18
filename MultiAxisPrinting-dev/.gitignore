@@ -38,7 +38,7 @@ data/mesh/*
 !data/mesh/cube_40mm.stl
 !data/mesh/cube_40mm_surface_2mm.obj
 !data/mesh/fertility_z_up.obj
-!data/mesh/Full_scale_FEA_model.obj
-!data/mesh/Half_FEA_0p5_model_only.vtu
+!data/mesh/A_bracket_full_scale.obj
+!data/mesh/A_bracket_half_scale_model_only.vtu
 !data/mesh/T_bracket_z_up_stress.vtu
 !data/mesh/T_bracket_z_up_surface.obj
