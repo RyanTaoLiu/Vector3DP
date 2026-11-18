@@ -191,15 +191,17 @@ class MeshTreeView(QWidget):
         self.tree_view.setItemDelegateForColumn(3, ScalarFieldDelegate(self))
 
         self.tree_view.setEditTriggers(QTreeView.AllEditTriggers)
+        self.tree_view.setTextElideMode(Qt.ElideMiddle)
 
-        self.tree_view.header().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.tree_view.header().setSectionResizeMode(0, QHeaderView.Interactive)
         self.tree_view.header().setSectionResizeMode(1, QHeaderView.Fixed)
         self.tree_view.header().setSectionResizeMode(2, QHeaderView.Fixed)
         self.tree_view.header().setSectionResizeMode(3, QHeaderView.Stretch)
 
         visible_width = self.tree_view.header().fontMetrics().horizontalAdvance("Visible") + 16
+        self.tree_view.setColumnWidth(0, 240)
         self.tree_view.setColumnWidth(1, max(60, visible_width))
-        self.tree_view.setColumnWidth(2, 180)
+        self.tree_view.setColumnWidth(2, 120)
         self.tree_view.setColumnWidth(3, 120)
 
         layout = QVBoxLayout(self)

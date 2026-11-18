@@ -52,6 +52,11 @@ class MeshTreeModel(QAbstractItemModel):
             return QVariant()
         item = index.internalPointer()
         col = index.column()
+        if role in (Qt.ToolTipRole, Qt.AccessibleTextRole, Qt.AccessibleDescriptionRole):
+            if col == 0:
+                return item.mesh_name
+            if col == 3:
+                return item.active_scalars_name or "None"
         if role in (Qt.ToolTipRole, Qt.AccessibleTextRole, Qt.AccessibleDescriptionRole) and col == 2:
             mode = {"surface": "Solid surface", "wireframe": "Mesh (wireframe)", "points": "Points"}.get(item.display_mode, item.display_mode)
             return f"View: {mode}. Click a view icon or right-click and choose View."
