@@ -7,6 +7,14 @@ import pyvista as pv
 EVALUATION_VERSION='course-pl-tetra-v1'
 
 
+def datasets(mesh):
+    """Include intermediate collections carrying job-level diagnostics."""
+    if mesh is None:return
+    yield mesh
+    if isinstance(mesh,pv.MultiBlock):
+        for block in mesh:yield from datasets(block)
+
+
 def leaves(mesh):
     if isinstance(mesh,pv.MultiBlock):
         for block in mesh:
@@ -112,24 +120,66 @@ def evaluate_layers(layers):
 
 def evaluate_toolpaths(paths):
     points=segments=0;length=0.;heights=[];unresolved=0;zero_heights=0
+    active_invalid=0;active_missing=0;has_unresolved=False
     for block in leaves(paths):
+        point_data=block.point_data
         points+=block.n_points
         lines=np.asarray(block.lines,int) if hasattr(block,'lines') else np.empty(0,int)
-        cursor=0
-        while cursor<len(lines):
-            count=lines[cursor];ids=lines[cursor+1:cursor+1+count];cursor+=count+1
-            segments+=max(0,count-1);length+=float(np.linalg.norm(np.diff(block.points[ids],axis=0),axis=1).sum())
+        if len(lines) and len(lines)%3==0 and np.all(lines.reshape(-1,3)[:,0]==2):
+            edges=lines.reshape(-1,3)[:,1:]
+            segments+=len(edges)
+            length+=float(np.linalg.norm(block.points[edges[:,1]]-block.points[edges[:,0]],axis=1).sum())
+            active=np.unique(edges)
+        else:
+            cursor=0;active=[]
+            while cursor<len(lines):
+                count=lines[cursor];ids=lines[cursor+1:cursor+1+count];cursor+=count+1
+                if count>=2:active.append(ids)
+                segments+=max(0,count-1);length+=float(np.linalg.norm(np.diff(block.points[ids],axis=0),axis=1).sum())
+            active=np.unique(np.concatenate(active)) if active else np.empty(0,dtype=int)
+        measured=False
         for name in ('height','layer_height','extrusion_height'):
-            if name in block.point_data:
-                values=np.asarray(block.point_data[name],float);heights.extend(values[np.isfinite(values)&(values>0)].tolist());zero_heights+=int((values==0).sum());break
+            if name in point_data:
+                values=np.asarray(point_data[name],float);heights.extend(values[np.isfinite(values)&(values>0)].tolist());zero_heights+=int((values==0).sum())
+                active_invalid+=int((~np.isfinite(values[active])|(values[active]<=0)).sum());measured=True;break
+        if not measured:active_missing+=len(active)
         for name in ('unresolved','height_unresolved'):
-            if name in block.point_data:unresolved+=int(np.count_nonzero(block.point_data[name]));break
+            if name in point_data:has_unresolved=True;unresolved+=int(np.count_nonzero(point_data[name]));break
     result=dict(toolpath_points=int(points),extrusion_segments=int(segments),extrusion_length_mm=length)
     if heights:result.update(normal_height_mean_mm=float(np.mean(heights)),normal_height_p95_mm=float(np.percentile(heights,95)))
-    if 'unresolved_height_points' in paths.field_data:
-        result['recorded_unresolved_height_points']=int(paths.field_data['unresolved_height_points'][0])
     if heights or zero_heights:result['zero_height_points']=zero_heights
     # Absence of a flag array does not establish zero unresolved heights.
-    if any(any(k in b.point_data for k in ('unresolved','height_unresolved')) for b in leaves(paths)):
+    if has_unresolved:
         result['unresolved_height_points']=unresolved
+    blocks=list(datasets(paths))
+    field_data=[block.field_data for block in blocks]
+    guards={
+        'recorded_support_normal_over_limit_points':'support_normal_over_limit_points',
+        'recorded_unbacked_support_runs':'support_unbacked_runs',
+        'recorded_invalid_height_points':'invalid_height_points',
+        'recorded_unverified_support_points':'unverified_support_points',
+        'recorded_unresolved_height_points':'unresolved_height_points'}
+    for label,key in guards.items():
+        recorded=[int(data[key][0]) for data in field_data if key in data]
+        marker='support_backing_checked' if key=='support_unbacked_runs' else 'height_validation_checked'
+        available=[bool(data[marker][0]) for data in field_data if marker in data]
+        if recorded and (max(recorded) or not available or any(available)):result[label]=max(recorded)
+    # Collection guards repeat on patches; don't sum copies of job counters.
+    checked=all(k in result for k in guards) and any('toolpath_validation_checked' in data and bool(data['toolpath_validation_checked'][0]) for data in field_data)
+    inspection=any('machine_export_supported' in data and int(data['machine_export_supported'][0])==0 for data in field_data)
+    from external_projected_pipeline.runtime.height_warning_policy import height_outlier_counts
+    counts=[height_outlier_counts(dict(
+        support_normal_over_limit_points=data['support_normal_over_limit_points'][0],
+        support_normal_over_limit_clamped_points=data['support_normal_over_limit_clamped_points'][0]
+            if 'support_normal_over_limit_clamped_points' in data else 0,
+        height_outlier_policy=str(data['height_outlier_policy'][0]) if 'height_outlier_policy' in data else 'require_refinement'))
+        for data in field_data if 'support_normal_over_limit_points' in data]
+    clamped=max((row[1] for row in counts),default=0)
+    blocking=max((row[2] for row in counts),default=0)
+    if clamped:result['recorded_clamped_support_height_outliers']=clamped
+    needs_review=active_invalid or active_missing or unresolved or blocking or any(
+        result.get(k,0) for k in guards if k!='recorded_support_normal_over_limit_points')
+    result.update(active_invalid_height_points=active_invalid,active_missing_height_points=active_missing,
+        toolpath_validation_status='inspection_only' if inspection else 'needs_review' if needs_review else
+            'recorded_checks_with_warnings' if checked and clamped else 'recorded_checks_clear' if checked else 'not_evaluated')
     return result

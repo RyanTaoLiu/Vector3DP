@@ -38,7 +38,8 @@ def refinement_intervals(root,heights,*,guard_intervals=3):
     offset=int(compatible.get('model_main_index_offset',0));intervals=set();witnesses=[]
     for layer in meta['layers']:
         v=layer.get('support_validation',{})
-        if not v.get('support_normal_over_limit_points'):continue
+        from external_projected_pipeline.runtime.height_warning_policy import height_outlier_counts
+        if not height_outlier_counts(v)[2]:continue
         diagnostic=heights/v['diagnostic_file']
         with np.load(diagnostic) as d:
             bad=np.flatnonzero(d['support_normal_over_limit'])
@@ -50,7 +51,21 @@ def refinement_intervals(root,heights,*,guard_intervals=3):
                 hi=min(len(levels)-1,max(reference,current)+guard_intervals)
                 intervals.update(range(lo,hi))
                 witnesses.append(dict(main=int(layer['layer_main']),row=int(d['row_indices'][j]),reference_main=int(d['reference_main'][j])))
+    for finding in backing_findings(heights):
+        current=int(finding['main'])-offset
+        if not 0<=current<len(levels):raise ValueError('Backing witness is outside the saved scalar schedule.')
+        lo=max(0,current-1-guard_intervals);hi=min(len(levels)-1,current+guard_intervals)
+        intervals.update(range(lo,hi))
+        witnesses.append(dict(main=int(finding['main']),sub=int(finding['sub']),
+            row=int(finding['lo']),reason=finding['kind']))
     return levels,sorted(intervals),witnesses
+
+
+def backing_findings(heights):
+    path=Path(heights).parent/'toolpaths'/'support_backing.json'
+    if not path.is_file():return []
+    report=read(path)
+    return report.get('after',report).get('findings',[])
 
 
 def refine_paired_layers(root,heights,output,*,subdivisions=4):
@@ -64,7 +79,7 @@ def refine_paired_layers(root,heights,output,*,subdivisions=4):
     if pipeline.get('input',{}).get('trial_geometry'):
         raise ValueError('This experimental export uses custom support geometry. Run its recorded experiment runner for layer refinement so the tip profiles and backing geometry are retained.')
     levels,intervals,witnesses=refinement_intervals(root,heights)
-    if not intervals:raise ValueError('Height report requests refinement but contains no over-limit normal witnesses.')
+    if not intervals:raise ValueError('Refinement requires excessive-height or failed-backing witnesses.')
     if subdivisions<2:raise ValueError('Schedule subdivision must be at least two.')
     inserted=np.concatenate([np.linspace(levels[i],levels[i+1],subdivisions+1)[1:-1] for i in intervals])
     schedule=np.unique(np.r_[levels,inserted]);output.mkdir(parents=True,exist_ok=False)
@@ -75,6 +90,6 @@ def refine_paired_layers(root,heights,output,*,subdivisions=4):
     config.write_text(json.dumps(dict(output=str(destination.resolve()),clean_output=False,pipeline=pipeline),indent=2),encoding='utf8')
     (output/'refinement_report.json').write_text(json.dumps(dict(source=str(root),heights=str(heights),
         intervals=intervals,subdivisions=subdivisions,original_levels=len(levels),new_levels=len(schedule),
-        inserted_levels=len(inserted),witnesses=witnesses,selection='Existing normal-height diagnostics; no additional ray-query pass.'),indent=2),encoding='utf8')
+        inserted_levels=len(inserted),witnesses=witnesses,selection='Existing normal-height and chronological backing diagnostics; no additional ray-query pass.'),indent=2),encoding='utf8')
     run_cli(BUNDLE,sys.executable,config,'--stage','layers',entrypoint='workflow.py',label='Refined shared support/model layers')
     return destination

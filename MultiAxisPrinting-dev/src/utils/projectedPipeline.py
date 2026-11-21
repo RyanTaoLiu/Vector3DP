@@ -272,7 +272,11 @@ def load_toolpaths(heights, build_axis="z"):
     if len(candidates) != 1:
         raise ValueError("Expected one unambiguous height metadata file (3axis or 5axis).")
     metadata = json.loads(candidates[0].read_text(encoding="utf-8"))
+    from utils.toolpathRoles import point_roles
+    first_main = min((int(row['layer_main']) for row in metadata['layers']), default=0)
     blocks = pv.MultiBlock()
+    identities=set()
+    child_fields=[]
     for layer in sorted(metadata["layers"], key=lambda row: (row["layer_main"], row["layer_sub"])):
         if QThread.currentThread().isInterruptionRequested():
             raise InterruptedError("Projected toolpath job cancelled while loading results.")
@@ -303,26 +307,39 @@ def load_toolpaths(heights, build_axis="z"):
             print(f"[Projected Toolpaths] Skipping {layer['output_path_file']}: no extrusion edges.")
             continue
         identity = f"{layer['layer_main']}_{layer['layer_sub']}"
-        if identity in blocks.keys():
+        if identity in identities:
             raise ValueError(f"Duplicate processed layer identity: {identity}")
+        identities.add(identity)
         mesh = pv.PolyData()
         mesh.points = transform_vectors(rows[:, :3], build_axis, inverse=True)
         mesh.lines = np.column_stack((np.full(len(destinations), 2), destinations - 1, destinations)).ravel()
-        mesh.point_data["Normals"] = transform_vectors(rows[:, 3:6], build_axis, inverse=True)
-        mesh.point_data["height"] = rows[:, 6]
-        mesh.point_data["travel_destination"] = breaks.astype(np.uint8)
+        points=mesh.point_data;cells=mesh.cell_data;fields=mesh.field_data
+        roles = point_roles(heights, layer, count)
+        if roles is not None:
+            # A tag beginning at point i labels the extrusion ending at i.
+            # Travel destinations were already removed from extrusion cells.
+            cells['path_role'] = roles[destinations]
+            fields['path_role_index_basis'] = ['Original point-index tag blocks mapped to extrusion destination cells']
+        for key, value in (('layer_main', int(layer['layer_main'])), ('layer_sub', int(layer['layer_sub'])), ('job_first_layer_main', first_main)):
+            fields[key] = [value]
+            cells[key] = np.full(len(destinations), value, dtype=np.int64)
+        points["Normals"] = transform_vectors(rows[:, 3:6], build_axis, inverse=True)
+        points["height"] = rows[:, 6]
+        points["travel_destination"] = breaks.astype(np.uint8)
         if layer.get("width_profile_file"):
             widths = np.loadtxt(heights / layer["width_profile_file"], ndmin=1).reshape(-1)
             if len(widths) != count or not np.isfinite(widths).all() or np.any(widths < 0):
                 raise ValueError("Width profile does not match path points.")
-            mesh.point_data["width"] = widths
-        mesh.field_data["mesh_type"] = np.array([int(meshType.TOOL_PATH)])
+            points["width"] = widths
+        fields["mesh_type"] = np.array([int(meshType.TOOL_PATH)])
         from utils.bambuExport import store_export_path
         store_export_path(mesh, "source_path", heights / layer["output_path_file"])
         for key in ('part','layer_role','is_platform_layer','is_contact_layer','is_model_base_layer','is_planar_base_layer'):
-            if key in layer:mesh.field_data[key]=[layer[key]]
+            if key in layer:fields[key]=[layer[key]]
         mesh.set_active_scalars("height")
-        blocks[f"{layer['layer_main']}_{layer['layer_sub']}"] = mesh
+        blocks.append(mesh,name=identity)
+        child_fields.append(fields)
+        if len(blocks)%500==0:print(f'[Projected Toolpaths] Loaded {len(blocks)} path patches',flush=True)
     if not len(blocks):
         raise ValueError(f"Pipeline produced no toolpath points. See reports in {heights.parent}.")
     from utils.bambuExport import store_export_path
@@ -330,6 +347,28 @@ def load_toolpaths(heights, build_axis="z"):
     unresolved=int(metadata.get('support_validation',{}).get('unresolved_points',0))
     blocks.field_data['unresolved_height_points']=[unresolved]
     blocks.field_data['support_normal_over_limit_points']=[int(metadata.get('support_validation',{}).get('support_normal_over_limit_points',0))]
+    validation=metadata.get('support_validation',{})
+    blocks.field_data['support_normal_over_limit_clamped_points']=[int(validation.get('support_normal_over_limit_clamped_points',0))]
+    blocks.field_data['height_outlier_policy']=[validation.get('height_outlier_policy','require_refinement')]
+    from external_projected_pipeline.runtime.height_warning_policy import height_outlier_counts
+    accepted=height_outlier_counts(validation)[1]
+    if accepted:
+        print(f'WARNING: {accepted} measured support height outliers use capped extrusion; physical gaps remain. '
+              f'Backing checks remain active. Diagnostics: {heights}/*.height_validation.npz',flush=True)
+    blocks.field_data['invalid_height_points']=[int(validation.get('invalid_height_points',0))]
+    blocks.field_data['unverified_support_points']=[int(validation.get('unverified_support_points',0))]
+    from utils.supportWorkflow import backing_findings
+    blocks.field_data['support_unbacked_runs']=[len(backing_findings(heights))]
+    backing_file=heights.parent/'toolpaths'/'support_backing.json'
+    backing_checked=False
+    if backing_file.is_file():
+        backing=json.loads(backing_file.read_text(encoding='utf-8'))
+        backing_checked=backing.get('after',backing).get('status')=='passed'
+    height_checked=bool(validation.get('enabled')) and all(key in validation for key in
+        ('unresolved_points','invalid_height_points','unverified_support_points','support_normal_over_limit_points'))
+    blocks.field_data['height_validation_checked']=[int(height_checked)]
+    blocks.field_data['support_backing_checked']=[int(backing_checked)]
+    blocks.field_data['toolpath_validation_checked']=[int(height_checked and backing_checked)]
     if unresolved:
         print(f'WARNING: {unresolved} unresolved supporting-height points. Paths are retained for inspection; '
               f'machine export is blocked. Diagnostics: {heights}/*.height_validation.npz',flush=True)
@@ -340,10 +379,15 @@ def load_toolpaths(heights, build_axis="z"):
         blocks.field_data["tool_motion"] = ["layer_normal"]
         blocks.field_data["planning_approach"] = [metadata.get("planning_approach", "unknown")]
     # A single selected patch must retain the same export guards as its collection.
-    for mesh in blocks:
-        for key in ('unresolved_height_points', 'support_normal_over_limit_points',
+    root_fields=blocks.field_data
+    guards={key:root_fields.VTKObject.GetAbstractArray(key) for key in ('unresolved_height_points', 'support_normal_over_limit_points', 'support_unbacked_runs',
+                    'support_normal_over_limit_clamped_points','height_outlier_policy',
+                    'invalid_height_points','unverified_support_points','toolpath_validation_checked',
+                    'height_validation_checked','support_backing_checked',
                     'host_build_axis', 'experimental_toolpaths', 'machine_export_supported',
-                    'tool_motion', 'planning_approach'):
-            if key in blocks.field_data:
-                mesh.field_data[key] = blocks.field_data[key].copy()
+                    'tool_motion', 'planning_approach') if key in root_fields}
+    for fields in child_fields:
+        for key,value in guards.items():
+            copied=value.NewInstance();copied.DeepCopy(value);copied.SetName(key)
+            fields.VTKObject.AddArray(copied)
     return blocks

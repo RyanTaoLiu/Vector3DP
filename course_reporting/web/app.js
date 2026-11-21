@@ -11,7 +11,12 @@
     toolpath_points:{label:'Toolpath waypoints',unit:'',stage:'toolpaths',description:'Recomputed from the saved toolpath arrays. Fewer points can reduce data size; geometry and normal tolerances still matter.'},
     extrusion_length_mm:{label:'Extrusion path length',unit:' mm',stage:'toolpaths',description:'Sum of saved extrusion edges. Explicit travel breaks are excluded.'},
     normal_height_p95_mm:{label:'95th percentile normal height',unit:' mm',stage:'toolpaths',description:'Positive stored normal-ray heights. Inspect unresolved and zero-height points separately.'},
-    linked_run_waypoint_reduction_fraction:{label:'Linked run waypoint reduction',unit:'%',scale:100,stage:'toolpaths',description:'Before/after waypoint counts recorded by the linked planning run. These are run diagnostics, separate from the recomputed saved-geometry counts.'}
+    linked_run_waypoint_reduction_fraction:{label:'Linked run waypoint reduction',unit:'%',scale:100,stage:'toolpaths',description:'Before/after waypoint counts recorded by the linked planning run. These are run diagnostics, separate from the recomputed saved-geometry counts.'},
+    recorded_support_normal_over_limit_points:{label:'Over-limit support-normal height points',unit:'',stage:'toolpaths',description:'Recorded job-level height failures. Repeated patch counters are counted once. Missing checks are not zero.'},
+    recorded_unbacked_support_runs:{label:'Unbacked support runs',unit:'',stage:'toolpaths',description:'Recorded support backing failures after seam repairs. A floating run needs a supported start or physical reinforcement.'},
+    recorded_unresolved_height_points:{label:'Unresolved height points',unit:'',stage:'toolpaths',description:'Recorded unresolved extrusion heights. Resolve these before machine export.'},
+    recorded_unverified_support_points:{label:'Unverified support points',unit:'',stage:'toolpaths',description:'Recorded support points without verified thickness. These block machine export.'},
+    recorded_invalid_height_points:{label:'Invalid height points',unit:'',stage:'toolpaths',description:'Recorded invalid extrusion heights. These block machine export.'}
   };
   function validateResult(r){
     if(!r||r.format!=='siggraph-course-result'||r.version!==1||r.evaluation_version!==VERSION)throw Error('Unsupported report or evaluation version. Export a current course result.');
@@ -93,6 +98,17 @@
     if(!items.length){container.append(el('div','empty-results','No participant result loaded for '+modelName(model)+'. The comparison above contains supplied references only.'));return;}
     for(const r of items){const card=el('article','result-card');const top=el('div','result-card-top');top.append(el('h4',null,r.participant_id));const save=el('button','text-button','Save metrics ↓');save.onclick=()=>download(r,r.participant_id+'__'+r.case_id+'.course.json');top.append(save);card.append(top,el('p','case-id',caseLabel(r.case_id)+' · '+r.created_utc.slice(0,10)));
       const stages=el('div','stage-row');for(const stage of ['field','layers','toolpaths'])stages.append(el('span','stage-badge '+r.stages[stage].origin,stage+': '+origins[r.stages[stage].origin]));card.append(stages);
+      for(const key of ['mean_alignment_error_deg','p95_alignment_error_deg','support_violating_area_fraction','arm_plane_mismatch_deg']){
+        if(Number.isFinite(r.metrics[key])){const spec=metrics[key];card.append(el('p','micro',spec.label+': '+(r.metrics[key]*(spec.scale||1)).toFixed(2)+spec.unit));}
+      }
+      if(r.stages.toolpaths.origin!=='not_completed'){
+        const status=r.metrics.toolpath_validation_status||'not_evaluated';
+        const labels={recorded_checks_clear:'Recorded height/backing checks clear',recorded_checks_with_warnings:'Checks complete; support heights clamped with warnings',needs_review:'Height/backing checks need review',inspection_only:'Inspection-only snapshot',not_evaluated:'Height/backing checks not recorded'};
+        card.append(el('p','micro',labels[status]||labels.not_evaluated));
+        for(const key of ['recorded_support_normal_over_limit_points','recorded_unbacked_support_runs','recorded_unresolved_height_points','recorded_invalid_height_points','recorded_unverified_support_points']){
+          const value=r.metrics[key];card.append(el('p','micro',metrics[key].label+': '+(Number.isFinite(value)?value.toLocaleString():'Not recorded')));
+        }
+      }
       if(r.notes)card.append(el('p','observation',r.notes));for(const warning of r.warnings||[])card.append(el('div','warning',warning));
       const zero=r.metrics.zero_height_points;if(zero>0)card.append(el('div','warning',zero+' saved toolpath points have zero height. Inspect the height diagnostics.'));
       if((r.stages.field.reference_ids||[]).length)card.append(el('p','micro','Field arrays match a supplied reference. This is numerical equivalence, not proof of who ran training.'));

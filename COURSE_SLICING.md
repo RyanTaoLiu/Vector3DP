@@ -121,3 +121,33 @@ heights and a reopenable project, is in
 `verification/interpolation_paths_20261117`. It is a workflow check; Yuhu8 still
 needs its actual guide surfaces and model-specific inspection. Experimental
 normal-mode toolpaths remain for inspection, with existing machine-export guards.
+
+## Projected model + support course defaults
+
+New projected jobs use **Support height outliers → Clamp and warn**. Measured
+support-normal gaps above **Verified support normal height limit** (0.5 mm by
+default) retain their actual diagnostic values, while their extrusion heights
+are capped at that limit. Warnings remain in the log, mesh metadata and course
+report. This does not fill the physical gap or certify bridge performance.
+Choose **Require layer refinement** to restore the strict height export guard.
+Old processed jobs need fresh heights to acquire the explicit warning policy;
+old outlier reports are not silently relabelled as accepted.
+
+The chronological support-start backing check always runs. Repairs are separate
+options, off by default: **Repair support starts at existing anchors** reorders
+existing strands; **Repair small floating support holes** changes qualified
+slice holes using the saved field; **Repair backing by inserting shared layers**
+re-extracts affected shared levels and replans. Infill can provide anchors for
+repair, but failed backing and invalid/unverified heights still block machine
+export. Experimental layer-normal paths retain their inspection-only guards.
+Explicit saved repair selections remain effective.
+
+Tree recovery remains enabled, including its bounded recovery search. Layer
+generation still requires an explicit **Skip unrooted contacts and continue**
+choice to omit failed components; omitted contacts remain reported as unsupported.
+
+**Model sparse infill density** is a fraction: the historical default 0.25 means
+25%, not 0.25 mm. It applies only to the **sparse** model pattern outside the
+solid base/top bands. **Hybrid**, **raster** and **contours** ignore it, and the
+dialog disables it for those patterns. Regular support density (15%) and contact
+support density are independent settings.

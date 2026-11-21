@@ -181,7 +181,9 @@ class ProjectedToolpaths(AlgorithmBase):
         nominal_layer_height: float = Field(default=0.2, gt=0, title="Nominal slicing height (mm)",
             description="Physical target thickness scales general fallback and platform limits (1.5×). Verified support-normal hits have a separate limit. Do not enter a scalar-field interval.")
         max_verified_support_height: float = Field(default=.5, gt=0, title="Verified support normal height limit (mm)",
-            description="Use actual support-to-support normal spacing up to this physical limit. Larger verified gaps require extra support layers; ambiguous estimates retain the nominal-height fallback.")
+            description="Use actual support-to-support normal spacing up to this physical limit. Larger gaps use the selected outlier policy; clamping changes extrusion, not the physical gap. Ambiguous estimates retain the nominal-height fallback.")
+        height_outlier_policy: Literal['Clamp and warn','Require layer refinement'] = Field(default='Clamp and warn',
+            title='Support height outliers',description='Clamp and warn caps measured support-normal extrusion heights and retains gap diagnostics without automatically inserting layers. Backing and invalid-height checks remain active. Require layer refinement keeps the strict export guard.')
         max_height: float = Field(default=0.0, ge=0, title="Platform fallback cap override (mm; 0 = automatic)",
             description="Zero uses 1.5× nominal slicing height. A positive value is an explicit absolute override. Distant floating regions are still flagged.")
         model_solid: Path = Field(default=Path(), title="Original model solid (optional)",
@@ -228,9 +230,10 @@ class ProjectedToolpaths(AlgorithmBase):
                 root.child(key).setOpts(enabled=surface and root.child("surface_remesh").value())
             root.child("maximum_normal_height").setOpts(enabled=normal)
             root.child("normal_orientation").setOpts(enabled=normal)
-            for key in ("nominal_layer_height","max_verified_support_height","max_height","model_solid"):
+            root.child("density").setOpts(enabled=root.child("pattern").value()=="sparse")
+            for key in ("nominal_layer_height","max_verified_support_height","height_outlier_policy","max_height","model_solid"):
                 root.child(key).setOpts(enabled=not normal)
-            for key in ("repair_small_support_holes", "support_repair_field_source", "refine_support_heights",
+            for key in ("repair_small_support_holes", "repair_support_backing", "support_repair_field_source", "refine_support_heights",
                         "maximum_refinement_passes", "refinement_subdivisions"):
                 if key in cls.Parameters.model_fields:root.child(key).setOpts(enabled=not normal)
             if normal:widget.intro.setText(message+"Experimental surface paths and normal-ray heights. Inspect geometry, normals and unresolved heights; no machine export or swept-tool validation. Paired jobs retain roles and order; projected hole/backing repair and automatic gap refinement are unavailable in this mode.")
@@ -239,6 +242,7 @@ class ProjectedToolpaths(AlgorithmBase):
         root.child("tool_motion").sigValueChanged.connect(refresh)
         root.child("surface_remesh").sigValueChanged.connect(refresh)
         root.child("reduce_waypoints").sigValueChanged.connect(refresh)
+        root.child("pattern").sigValueChanged.connect(refresh)
         widget.mesh_selector.currentTextChanged.connect(refresh)
         refresh()
 
@@ -288,6 +292,7 @@ class ProjectedToolpaths(AlgorithmBase):
                 "--set", f"heights_3axis.previous_main_window={params.previous_main_window}",
                 "--set", f"heights_3axis.nominal_layer_height={params.nominal_layer_height}",
                 "--set", f"heights_3axis.support_validation.max_verified_support_height={params.max_verified_support_height}",
+                "--set", f"heights_3axis.support_validation.height_outlier_policy={json.dumps('clamp_warn' if params.height_outlier_policy=='Clamp and warn' else 'require_refinement')}",
                 "--set", f"heights_3axis.max_height={params.max_height if params.max_height > 0 else 'null'}",
                 "--set", f"heights_3axis.support_validation.model_solid={json.dumps(str(solid) if solid else None)}",
                 "--set", f"heights_3axis.platform_value={params.platform_value}")
@@ -358,20 +363,24 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
         filled_support_wall_width: float = Field(default=.4,ge=0,title='Wall width on infilled support patches (mm; 0 = same)',description='Only patches with actual contact infill use this narrower wall. Hollow support walls and hatch beads retain Support bead width. The outer wall edge stays aligned.')
         support_infill_wall_overlap: float = Field(default=.1,ge=0,title='Support infill–wall overlap (mm)')
         support_contours: int = Field(default=1, ge=1, title="Regular support contours")
+        regular_support_density: float = Field(default=.15, gt=0, le=1, title="Regular support infill density (0–1)")
+        regular_support_infill: bool = Field(default=True, title="Fill regular support interiors", description="Add infill inside support walls to back later strands. The default is 15%; complete-path backing and height checks still apply.")
         platform_contours: int = Field(default=3, ge=1, title="Platform support contours")
         contact_contours: int = Field(default=1, ge=1, title="Contact support contours",description='The preset can replace one inner contour with infill, retaining at least one wall. Set both regular and contact counts to 1 for a consistent single wall.')
         reduce_contact_contour_for_infill: bool = Field(default=False,title='Replace an inner contact wall with infill')
         contact_density: float = Field(default=.35, gt=0, le=1, title="Support contact infill density (0–1)",
-            description="Support contact patches only, above Minimum contact infill area. Independent of model sparse density and model pattern. Regular supports stay hollow; platform bases use dense filling. 0.25 means 25%.")
+            description="Support contact patches only, above Minimum contact infill area. Independent of regular support and model infill. Platform bases use dense filling. 0.25 means 25%.")
         contact_flow: float = Field(default=1, gt=0, le=1, title="Contact infill flow multiplier")
         contact_min_fill_area: float = Field(default=5, ge=0, title="Minimum contact infill area (mm²)",
             description="Smaller contact patches retain contours only.")
-        repair_small_support_holes: bool = Field(default=True,title='Saved-field support repair',
-            description='On: use an available saved support grid to resolve approved projected facet conflicts and repair small, model-distant holes, with field and model-clearance checks. Off: lift directly onto the supplied triangle mesh; no saved field is needed and no holes are filled. Ambiguous projected surfaces still require repair or better layers. If no field/model is linked, planning uses the supplied mesh. Missing or invalid linked files raise an error; switch off for intentional mesh-only planning. Does not change layer-gap refinement.')
+        repair_small_support_holes: bool = Field(default=False,title='Repair small floating support holes',
+            description='Track holes born small and far from the model, preserving model-near/protected holes. Requires the saved support field. Source meshes are preserved; repaired paths are checked before export.')
+        repair_support_backing: bool = Field(default=False,title='Repair support starts at existing anchors',
+            description='Optional seam reversal or splitting at an already supported point, useful with infilled supports. Adds no new material. The chronological backing check runs whether this is on or off; failed backing still blocks export.')
         support_repair_field_source: Path = Field(default=Path(),title='Saved support field for repair (optional)',
             description='Normally read from the paired-layer job. Older exports can supply the saved optimized support field folder; this is input data, not a code folder.',
             json_schema_extra={'fileMode':'Directory'})
-        refine_support_heights: bool = Field(default=True,title='Insert layers for excessive support gaps',description='Reuse normal-height diagnostics to refine the shared model/support schedule and repeat paths. Requires a saved optimized-field layer job; no new routing or field training.')
+        refine_support_heights: bool = Field(default=False,title='Repair backing by inserting shared layers',description='Optional repair for failed backing, or height outliers under Require layer refinement. Repeats model/support extraction and paths using the saved optimized field/tree. Clamp and warn never inserts layers solely for height outliers.')
         maximum_refinement_passes: int = Field(default=2,ge=1,le=4,title='Maximum layer refinement passes')
         refinement_subdivisions: int = Field(default=4,ge=2,le=8,title='Subdivisions of affected scalar intervals')
 
@@ -385,15 +394,18 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             # experimental ray misses into that incompatible repair workflow.
             return self._run_once(params, **kwargs)
         from utils.bambuExport import read_export_path
-        from utils.supportWorkflow import refine_paired_layers
+        from utils.supportWorkflow import refine_paired_layers,backing_findings
         from utils.curvedSupport import load_results
         current=params;refined=None
         for attempt in range(params.maximum_refinement_passes+1):
             blocks=self._run_once(current,**kwargs)
             over=int(blocks.field_data['support_normal_over_limit_points'][0])
-            if not over or not params.refine_support_heights:break
+            if params.height_outlier_policy=='Clamp and warn':over=0
+            heights=read_export_path(blocks,'pipeline_heights')
+            unbacked=backing_findings(heights)
+            if not (over or unbacked) or not params.refine_support_heights:break
             if attempt>=params.maximum_refinement_passes:
-                print(f'WARNING: {over} support gaps remain after bounded refinement. Machine export remains blocked.',flush=True)
+                print(f'WARNING: {over} excessive support heights and {len(unbacked)} unbacked runs remain after bounded refinement.',flush=True)
                 break
             root=read_export_path(blocks,'compatible_export');heights=read_export_path(blocks,'pipeline_heights')
             refined=refine_paired_layers(root,heights,heights.parent.parent/f'height_refinement_{attempt+1}',subdivisions=params.refinement_subdivisions)
@@ -454,6 +466,7 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             'heights_3axis.previous_main_window':params.previous_main_window,
             'heights_3axis.nominal_layer_height':params.nominal_layer_height,
             'heights_3axis.support_validation.max_verified_support_height':params.max_verified_support_height,
+            'heights_3axis.support_validation.height_outlier_policy':'clamp_warn' if params.height_outlier_policy=='Clamp and warn' else 'require_refinement',
             'heights_3axis.max_height':params.max_height if params.max_height > 0 else None,
             'heights_3axis.platform_value':report.get('plate',report.get('build_plate_projection_mm',params.platform_value)),
             'heights_3axis.contact_support_height.gap':report['contact_gap'],
@@ -461,6 +474,8 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             'support_paths.resample_spacing':params.resample_spacing,
             'support_paths.min_resample_spacing':min(.08,params.resample_spacing),
             'support_paths.regular.contour_count':params.support_contours,
+            'support_paths.regular.density':params.regular_support_density,
+            'support_paths.regular.infill_enabled':params.regular_support_infill,
             'support_paths.platform.contour_count':params.platform_contours,
             'support_paths.contact.contour_count':params.contact_contours,
             'support_paths.contact.reduce_contour_for_infill':params.reduce_contact_contour_for_infill,
@@ -473,6 +488,7 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             'support_paths.platform.infill_wall_overlap':min(.05,params.support_width*.1),
             'support_paths.contact.infill_wall_overlap':params.support_infill_wall_overlap,
             'support_paths.hole_repair.enabled':params.repair_small_support_holes and not normal,
+            'support_paths.backing_repair.enabled':params.repair_support_backing and not normal,
             'support_paths.hole_repair.field_source':str(params.support_repair_field_source.resolve()) if params.support_repair_field_source!=Path() else None,
         }
         if solid:
@@ -511,7 +527,7 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
                 'from the same saved job. Model pattern controls apply to the model; support controls set regular '
                 'contours, dense platform filling and contact filling/flow. Connected support patches retain independent '
                 'roles. Surface-field reuses the model-only mesh-distance/vector-heat recipe on both parts, including optional remeshing and field-guided normal signs. '
-                'Regular supports remain hollow, platform supports dense and contact infill uses its own density and widths. '
+                'Regular supports can retain hollow walls or add interior infill; platform supports are dense and contact infill uses its own density and widths. '
                 'Experimental layer-normal jobs are inspection-only: projected hole/backing repairs, contact-gap extrusion correction and automatic gap refinement are not applied; machine export is blocked. '
                 'Fixed-axis Projected jobs can be exported with Bambu A1 3MF. Older whole-layer '
                 'classifications must be regenerated from the saved tree first. Code and interpreter paths are implicit.')

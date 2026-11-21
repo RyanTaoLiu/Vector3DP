@@ -35,7 +35,7 @@ class SingleWallAttachmentTests(unittest.TestCase):
     def support(self,contact=True,cutoff=0):
         out=self.root/f'support_{contact}_{cutoff}';out.mkdir()
         return process_manifest_support_layer(self.source,out,entry=dict(layer_main=2,is_contact_layer=contact,is_platform_layer=False),
-            support_config=dict(width=.5,regular=dict(contour_count=1),contact=dict(contour_count=1,filled_wall_width=.4,
+            support_config=dict(width=.5,regular=dict(contour_count=1,infill_enabled=False),contact=dict(contour_count=1,filled_wall_width=.4,
                 density=.35,min_fill_area=cutoff,infill_wall_overlap=.1,alternate_angle_degrees=None)),hybrid_config=dict(spacing=.5))
     def test_filled_patch_has_one_point4_wall_point5_hatches_and_real_overlap(self):
         path,m=self.support();p,w,t,b=read_path(path,m)

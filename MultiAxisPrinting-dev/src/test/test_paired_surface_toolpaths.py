@@ -79,13 +79,19 @@ class PairedSurfaceTests(TestCase):
             outputs[role]=(rows,widths,tags,breaks,diag)
             self.assertGreater(len(rows),4);self.assertTrue(np.isfinite(rows).all())
             self.assertTrue(set(tags).issubset({f'support_{role}_boundary',f'support_{role}_infill'}))
-            if role=='regular':self.assertEqual(set(tags),{'support_regular_boundary'})
+            if role=='regular':
+                self.assertEqual(set(tags),{'support_regular_boundary','support_regular_infill'})
+                self.assertAlmostEqual(profile['line_spacing'],.5/.15)
             if role=='platform':self.assertEqual(profile['line_spacing'],.5)
             if role=='contact':
                 self.assertEqual(profile['line_spacing'],2.)
                 np.testing.assert_allclose(widths[tags=='support_contact_boundary'],.4)
                 np.testing.assert_allclose(widths[tags=='support_contact_infill'],.5)
                 self.assertTrue(diag[0]['fill_enabled']);self.assertEqual(diag[0]['effective_contour_count'],1)
+        cfg['regular']['infill_enabled']=False
+        _,_,tags,_,_,_=support_paths(v,f,settings(),
+            dict(is_platform_layer=False,is_contact_layer=False,original_main=0),cfg)
+        self.assertEqual(set(tags),{'support_regular_boundary'})
         small=plane(size=1.)
         rows,widths,tags,_,diag,_=support_paths(small.points,small.faces.reshape(-1,4)[:,1:],settings(),
             dict(is_platform_layer=False,is_contact_layer=True,original_main=0),cfg)

@@ -111,6 +111,12 @@ def build_result(project,participant_id,case_id,*,selections=None,origins=None,n
         stage_matches=[key for key,r in data['cases'].items() if r.get(stage+'_fingerprint')==stage_hash]
         stages[stage]=origin_record(stage,origins.get(stage,'auto'),stage_matches,node)
         metrics.update(evaluate_layers(node['data']) if stage=='layers' else evaluate_toolpaths(node['data']))
+    if chosen['toolpaths']:
+        status=metrics['toolpath_validation_status']
+        if status=='needs_review':warnings.append('Toolpath height/backing checks need attention. Save the diagnostics and use the prepared inspection preview to continue the course; keep machine-export guards active.')
+        if status=='recorded_checks_with_warnings':warnings.append('Measured support height outliers were clamped for extrusion. The physical gaps remain; inspect backing and bridging before printing.')
+        elif status=='not_evaluated':warnings.append('Complete toolpath height/backing checks are not recorded. Field collision results do not establish path printability.')
+        elif status=='inspection_only':warnings.append('These toolpaths are an inspection-only snapshot; use a complete validated job for machine export.')
     # A matching field and case may reuse a recorded finite reference check.
     # Never transfer a collision result to another field or tool/case.
     nominal=reference['metrics'].get('nominal_collision_check') if reference and case_id in matches else None

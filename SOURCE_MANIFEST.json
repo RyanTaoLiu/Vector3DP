@@ -21,8 +21,8 @@
   },
   {
     "path": "COURSE_SLICING.md",
-    "bytes": 7324,
-    "sha256": "884450fa4c96f8ce9df647d18469cc5539c138e8e152a3ff3078df39b3a05fcf"
+    "bytes": 9184,
+    "sha256": "26eb88b491e93fb956ad1d56a81c4d3c9f2280a857e7ae12dd52286bd28b5981"
   },
   {
     "path": "CurvedSupportGenerator/__init__.py",
@@ -3076,8 +3076,8 @@
   },
   {
     "path": "external_projected_pipeline/api.py",
-    "bytes": 14758,
-    "sha256": "40e213b16d4544e25c77fcd9ee9278f702033076928ad64efa38b356de6aac4c"
+    "bytes": 14401,
+    "sha256": "9b3f4a2706c1fcdf10fe52a2adc1e66e28b18ed67876fec922970a88df54b778"
   },
   {
     "path": "external_projected_pipeline/AUTHORS.md",
@@ -3086,8 +3086,8 @@
   },
   {
     "path": "external_projected_pipeline/bundle_manifest.json",
-    "bytes": 10634,
-    "sha256": "08c4a689fef030ffabe70ecca511ff85f95d296138f45e65de2b7074a4ab46e6"
+    "bytes": 10881,
+    "sha256": "50b3af119b6d1e1cca9ba96b7f36b5136908bd9dc829181d066ca8031b0185c4"
   },
   {
     "path": "external_projected_pipeline/configs/projected.example.json",
@@ -3096,8 +3096,8 @@
   },
   {
     "path": "external_projected_pipeline/configs/support-model.example.json",
-    "bytes": 6149,
-    "sha256": "2b3f94d393cd80c9a47e77ae4eb61d6b0d3f03267259974e84a208f9fda5834a"
+    "bytes": 6322,
+    "sha256": "5bee8f735ddddb80ff0184869c6e79629333edd57ba6eb10fac33a4d02a424f4"
   },
   {
     "path": "external_projected_pipeline/execution_settings.py",
@@ -3221,8 +3221,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/batch_compute_manifest_support_heights.py",
-    "bytes": 17540,
-    "sha256": "bd9d86ef0a047e70509f6e61e3195f291eaeffb9b20fc610bdcf0258b0bcddd1"
+    "bytes": 17823,
+    "sha256": "516dc538ce14b3ec231944ed788fd078f4e02b58e5138ed45b8ac767b216ef11"
   },
   {
     "path": "external_projected_pipeline/runtime/batch_compute_projected_nearest_heights.py",
@@ -3251,8 +3251,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/batch_generate_projected_manifest_support_paths.py",
-    "bytes": 14078,
-    "sha256": "883e2d295598c1d0295448df65b050c1bc57025fae5e13c4e87a25de30bf56bf"
+    "bytes": 14422,
+    "sha256": "8713e1b22da3771265a3d4700b462bb48ebd79f994dad7e8120664b51f7ad8fd"
   },
   {
     "path": "external_projected_pipeline/runtime/batch_generate_projected_support_model_paths.py",
@@ -3341,8 +3341,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/machine_gcode_export.py",
-    "bytes": 70687,
-    "sha256": "1d857ead921a2dc15dd420a868f77b838b54831123b695a52d2aa87fa99cb514"
+    "bytes": 70307,
+    "sha256": "812089d05ef63900037f32b2d15b86f5035a38b17376ff47bc04f62e8c5bef14"
   },
   {
     "path": "external_projected_pipeline/runtime/mesh_distance_workflow.py",
@@ -3351,8 +3351,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/path_backing_audit.py",
-    "bytes": 11873,
-    "sha256": "b193b506c2eea169545e202fd35e27a587581e6296ed1d749b4aa11311d5871e"
+    "bytes": 11956,
+    "sha256": "5da2c88256da6d6f4288b2ebd270bd22f7ccb8885fdadb21e5f754bd589d5b0e"
   },
   {
     "path": "external_projected_pipeline/runtime/path_fragment_filter.py",
@@ -3391,13 +3391,13 @@
   },
   {
     "path": "external_projected_pipeline/runtime/run_surface_pipeline_projected_manifest_support.py",
-    "bytes": 16719,
-    "sha256": "db7cf5e97f7d4c5a0145222fe4875f03cd31b425ee40b814bc5ee80afb97fc60"
+    "bytes": 16798,
+    "sha256": "cb34d758776a50c81a1ee3a44946956cea1f1a72a42607877ad7692c79d7135b"
   },
   {
     "path": "external_projected_pipeline/runtime/support_height_validation.py",
-    "bytes": 32402,
-    "sha256": "2807c747088d5a2295d2564e30b20ea42cdb3e6d9289e98d019a7afd159a880b"
+    "bytes": 33043,
+    "sha256": "588cf6802bcd096d9b44893eaed9fefe6853e9259f68112878b092fe1b761033"
   },
   {
     "path": "external_projected_pipeline/runtime/support_hole_repair.py",
@@ -3416,8 +3416,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/surface_field_support.py",
-    "bytes": 8930,
-    "sha256": "73f89717372b571ae5e5fc3d51148ea1366493525d1c346c52ba283edf0f63a4"
+    "bytes": 8995,
+    "sha256": "640d11f09ef717fff529844552e097e98acf0aab30f1ee2946334fb452f49b44"
   },
   {
     "path": "external_projected_pipeline/runtime/surface_hatch_metric.py",
@@ -3636,8 +3636,8 @@
   },
   {
     "path": "MAP_BUNDLE.json",
-    "bytes": 66647,
-    "sha256": "6fa828675076a081926a2e305d69dade24ec6861efe331069f75791108f8c3ac"
+    "bytes": 67110,
+    "sha256": "67a800acdec9a2f12713533ec546510aeb690740178b33cfd45bafaf0d17a1a3"
   },
   {
     "path": "MODEL_MANIFEST.json",
@@ -4521,8 +4521,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/toolpathGeneration/projectedToolpaths.py",
-    "bytes": 45186,
-    "sha256": "0964a340a109c4fc4e94bea899a7d68bc7dbb3aca4c979f3988b1ea7dc262fb1"
+    "bytes": 47143,
+    "sha256": "16a50a4d56335dea548340dae02a8c1966ae9ac7434114c7f1cb9398244504fb"
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/toolpathGeneration/zigzagToolpathGeneration.py",
@@ -4966,8 +4966,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_paired_surface_toolpaths.py",
-    "bytes": 14065,
-    "sha256": "d9a08e07ab967f164066c96b88a7482e96bc9a13465e823e9641105989476cfc"
+    "bytes": 14429,
+    "sha256": "2f2e187b1121219a2393fa43848a390d4799aeef235f1c465a7b2f29837705f7"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_parallel_bare_export.py",
@@ -5081,8 +5081,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_single_wall_attachment.py",
-    "bytes": 4870,
-    "sha256": "07033131cc6c5e6ecbce2d28fd3a3e20952e756999236339ac44f9ba6de53194"
+    "bytes": 4891,
+    "sha256": "b320e3b09d9e7f39b1115062db5fda75e19ddd83ca2694ef001b69b70fa50a4e"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_skeleton_cone_escape.py",
@@ -5281,8 +5281,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/bambuExport.py",
-    "bytes": 18221,
-    "sha256": "09f0c15c620230cb08b083c509c6356e3c8a804261d02280f2fc3caa9a753545"
+    "bytes": 18469,
+    "sha256": "a4c36224b6989969f2982ba47c4baf4ff8c9dc67d441cd5ee58c7a0090275955"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/curvedSupport.py",
@@ -5306,8 +5306,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/generalExport.py",
-    "bytes": 19332,
-    "sha256": "458769771d12714bd7a949d1e022da3cfc13431a7d2c94efea5591c1dbf3fdbb"
+    "bytes": 20615,
+    "sha256": "9e1d4f4570fc65f6b2ccc669ac7ca8dfe4e975ce8c4d2c120d0efcc0d73eb928"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/globalVars.py",
@@ -5366,8 +5366,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/projectedPipeline.py",
-    "bytes": 19194,
-    "sha256": "e80d3a57d07defda9ec77f0b331432eaac8f65b8c501e527ed615aa99d4d1287"
+    "bytes": 22443,
+    "sha256": "c364f8e47d05c03900730d792d7528df622573310aed4c397c4a90f38c93999d"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/pyqtGraph/parameterPresentation.py",
@@ -5396,8 +5396,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/supportWorkflow.py",
-    "bytes": 5244,
-    "sha256": "faf52733ad024ebbe4e9dbb800fbb6386dddec19c33a1e79cb44ada6fb10edfe"
+    "bytes": 6028,
+    "sha256": "f2dfe9072bb64e4c718374c1d0f7ceb8e65940c7ac5d9bf9d9c70697805bd5ef"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/surfaceFlood.py",
@@ -6186,8 +6186,8 @@
   },
   {
     "path": "course_reporting/metrics.py",
-    "bytes": 7679,
-    "sha256": "0afab823bc79db8994bbf1b5467c4346d85ae187d095d440be0e362d22700413"
+    "bytes": 10968,
+    "sha256": "fe4d7814e3f72e7035edb2844acdac249fa771acf493e9c334d07131e33ac10c"
   },
   {
     "path": "course_reporting/references/A.vtu",
@@ -6211,13 +6211,13 @@
   },
   {
     "path": "course_reporting/report.py",
-    "bytes": 16888,
-    "sha256": "fc88cdf666549d7b5bb04afe6817b12dfdf1c221cfc4e23e9b30353e6b58ee1d"
+    "bytes": 17722,
+    "sha256": "ac1414905095e8e50dfdb8c74b6d4f7b2ec461d380e0a871d0a6aaaa7af7e90a"
   },
   {
     "path": "course_reporting/web/app.js",
-    "bytes": 16762,
-    "sha256": "1995d99f690de08ed004318e96e6ba727f473278db6ffaddbe7bf6a4642d1127"
+    "bytes": 19013,
+    "sha256": "4f066bdea8d3beb368fae52f16872eac6e04a0196b3743b5bcf130054bf2ee5c"
   },
   {
     "path": "course_reporting/web/data.js",
@@ -6393,5 +6393,30 @@
     "path": "external_projected_pipeline/tests/test_support_repair_choice.py",
     "bytes": 5334,
     "sha256": "0a440a7cf97c0fdf6d3a40d2e17a9fe8b71a557cb4eff9da9d7133576e74c7b9"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/test/test_course_workflow_fixes.py",
+    "bytes": 13263,
+    "sha256": "95c98b603bc7c7a2b26c1accbf69c55b3519c1263d5b4787e86505341cfa43ac"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/test/test_regular_support_defaults.py",
+    "bytes": 3629,
+    "sha256": "c79742fd8dbf71962b27c6b35449b80a21faa6de663c3351dd74d1bdd732ccc4"
+  },
+  {
+    "path": "external_projected_pipeline/runtime/height_warning_policy.py",
+    "bytes": 1969,
+    "sha256": "bbe79c7299e16f3241916e0d834dddbbb0e888db3dc8073895a06201f64acf9a"
+  },
+  {
+    "path": "external_projected_pipeline/tests/test_course_height_policy.py",
+    "bytes": 2439,
+    "sha256": "c064601ed8ddd49b519cd4e6456128d17152af4d06147a6b4f90f816f4fd003b"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/utils/toolpathRoles.py",
+    "bytes": 3798,
+    "sha256": "8a078a1c2d00cd94417655066d87c1c336772b6292711244503ef12dfacef8f8"
   }
 ]

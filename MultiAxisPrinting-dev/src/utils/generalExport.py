@@ -17,7 +17,7 @@ class MachineProfile(BaseModel):
     dialect: Literal['Marlin / RepRap Cartesian FFF'] = 'Marlin / RepRap Cartesian FFF'
     filament_diameter: float = Field(default=1.75, gt=0, title='Filament diameter (mm)')
     flow_multiplier: float = Field(default=0.92, gt=0, le=2, title='Flow multiplier')
-    cross_section: Literal['Rounded bead width', 'Spacing x height'] = Field(default='Rounded bead width', title='Extrusion area model', description='Rounded: A = height * (width - height) + pi * height^2 / 4; width must be >= height. Spacing x height treats the width array as path spacing. Both use stored heights and average endpoint areas per segment.')
+    cross_section: Literal['Rounded bead width', 'Spacing x height'] = Field(default='Rounded bead width', title='Extrusion area model', description='Rounded uses the same symmetric capsule area as the MAP/A1 backend, with corner diameter min(width, height). Spacing x height treats the width array as path spacing. Both use stored heights and average endpoint areas per segment.')
     fallback_width: float = Field(default=0.5, gt=0, title='Width when no profile exists (mm)', description='Stored per-point widths take precedence. No fallback is used for missing heights.')
     extrusion_mode: Literal['Relative', 'Absolute'] = Field(default='Relative', title='Extruder positioning')
     print_speed: float = Field(default=30., gt=0, title='Print speed (mm/s)')
@@ -118,19 +118,29 @@ def scalar(mesh, key, default=None):
 def flags(mesh):
     return {key: scalar(mesh, key) for key in (
         'experimental_toolpaths', 'machine_export_supported', 'unresolved_height_points',
-        'support_normal_over_limit_points', 'tool_motion', 'host_build_axis', 'generator_axes')
+        'support_normal_over_limit_points', 'support_normal_over_limit_clamped_points', 'height_outlier_policy',
+        'support_unbacked_runs', 'tool_motion', 'host_build_axis', 'generator_axes')
         if key in mesh.field_data}
 
 
 def check_machine_flags(source, checked_jobs=None):
     """Honor both in-memory guards and linked height diagnostics, when supplied."""
+    if scalar(source,'course_snapshot_inspection_only',0):
+        raise ValueError('Course report snapshots are inspection-only. Generate and validate toolpaths from the matching starter project before machine export.')
     if scalar(source, 'experimental_toolpaths', 0) or scalar(source, 'machine_export_supported', 1) == 0:
         raise ValueError('Experimental toolpaths are inspection-only. Use point export; machine G-code is blocked.')
     if scalar(source, 'tool_motion', '') == 'layer_normal' or scalar(source, 'generator_axes', 3) == 5:
         raise ValueError('5-axis paths need a machine-specific kinematic postprocessor. Export XYZ + normals instead.')
-    for key in ('unresolved_height_points', 'invalid_height_points', 'support_normal_over_limit_points'):
+    from external_projected_pipeline.runtime.height_warning_policy import check_height_outliers
+    check_height_outliers(dict(support_validation=dict(
+        support_normal_over_limit_points=scalar(source,'support_normal_over_limit_points',0),
+        support_normal_over_limit_clamped_points=scalar(source,'support_normal_over_limit_clamped_points',0),
+        height_outlier_policy=scalar(source,'height_outlier_policy','require_refinement'))),warn=False)
+    for key in ('unresolved_height_points', 'invalid_height_points', 'unverified_support_points'):
         if scalar(source, key, 0):
-            raise ValueError('Unresolved or over-limit heights block machine export; refine layers / heights first.')
+            raise ValueError('Unresolved, invalid, unverified or over-limit heights block machine export; resolve the height diagnostics first.')
+    if scalar(source,'support_unbacked_runs',0):
+        raise ValueError('Unbacked support runs block machine export; reinforce supports or refine layers and regenerate paths.')
     if scalar(source, 'host_build_axis', 'z') != 'z':
         raise ValueError('Cartesian G-code expects host Z-up coordinates. Transform the complete job to Z-up first.')
     if scalar(source, 'material_index', 0) != 0:
@@ -148,8 +158,12 @@ def check_machine_flags(source, checked_jobs=None):
         if meta.get('experimental') or meta.get('machine_export_supported') is False:
             raise ValueError('Linked job blocks machine export.')
         validation = meta.get('support_validation', {})
-        if any(validation.get(key, 0) for key in ('unresolved_points', 'invalid_height_points', 'support_normal_over_limit_points')):
+        check_height_outliers(meta)
+        if any(validation.get(key, 0) for key in ('unresolved_points', 'invalid_height_points', 'unverified_support_points')):
             raise ValueError('Linked height diagnostics block machine export.')
+        from utils.supportWorkflow import backing_findings
+        if backing_findings(folder):
+            raise ValueError('Linked backing diagnostics block machine export; reinforce supports or refine layers first.')
         if any(int(layer.get('material_index', 0)) != 0 for layer in meta.get('layers', [])):
             raise ValueError('General Cartesian export currently supports a single extruder / material only.')
         if checked_jobs is not None:
@@ -211,6 +225,9 @@ def bead_areas(mesh, profile):
         raise ValueError('Invalid height / width arrays.')
     if profile.cross_section == 'Rounded bead width':
         areas = heights*(widths-heights) + math.pi*heights**2/4
+        # Match MAP/A1's existing tall-bead branch for capped support walls.
+        tall = heights > widths
+        areas[tall] = widths[tall]*(heights[tall]-widths[tall]) + math.pi*widths[tall]**2/4
     else:
         areas = widths*heights
     return heights, widths, areas
@@ -244,8 +261,6 @@ def export_gcode(source, output, profile, cancel=lambda: None, progress=lambda v
                 raise ValueError('Zero or negative extrusion height / width; no silent nominal-height replacement.')
             if not np.isfinite(area[ids]).all() or np.any(area[ids] <= 0):
                 raise ValueError('Nonfinite or nonpositive extrusion area.')
-            if profile.cross_section == 'Rounded bead width' and np.any(w[ids] < h[ids]):
-                raise ValueError('Rounded bead width must be at least its height.')
             top = max(top, float(xyz[:, 2].max()))
     safe_z = top+profile.travel_clearance
     if not math.isfinite(safe_z) or safe_z > profile.maximum_z:

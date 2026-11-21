@@ -146,10 +146,14 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
         raise ValueError(f'Processed toolpath metadata is missing: {source_dir}')
     metadata = json.loads((source_dir / 'batch_3axis.meta.json').read_text(encoding='utf-8'))
     validation=metadata.get('support_validation',{})
-    if int(validation.get('support_normal_over_limit_points',0)):
-        raise ValueError('Verified support gaps exceed the configured bead-height limit. Refine the shared model/support layers and regenerate paths before A1 export.')
-    if int(validation.get('unresolved_points',0)) or int(validation.get('invalid_height_points',0)):
-        raise ValueError('Invalid or unresolved extrusion heights remain. Resolve the height report before A1 export.')
+    from utils.supportWorkflow import backing_findings
+    if backing_findings(source_dir):
+        raise ValueError('Unbacked support runs remain. Reinforce supports or refine layers and regenerate paths before A1 export.')
+    # MAP backend policy: retain measured-gap warnings while accepting explicit caps.
+    from external_projected_pipeline.runtime.height_warning_policy import check_height_outliers
+    check_height_outliers(metadata)
+    if any(int(validation.get(key,0)) for key in ('unresolved_points','invalid_height_points','unverified_support_points')):
+        raise ValueError('Invalid, unresolved or unverified extrusion heights remain. Resolve the height report before A1 export.')
     if any(int(layer.get('material_index', 0)) != 0 for layer in metadata.get('layers', [])):
         raise ValueError('A1 export accepts only material 0 on T0. Select a single-material toolpath job.')
     destination = archive_destination(params.output_file).resolve()
