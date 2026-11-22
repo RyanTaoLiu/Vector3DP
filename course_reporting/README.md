@@ -1,4 +1,4 @@
-# Course results prototype
+# Course instructions and results
 
 Restart the interface. Use **File → Export Course Result…** after saving
 the project. Choose a participant ID, the assigned exercise and the actual
@@ -14,6 +14,40 @@ an offline comparison page and a project snapshot of the selected geometry.
 Checkpoints and full training jobs remain in the original project. Keep that
 project and its `_files` folder together; use Export Portable Project for a
 complete transfer of its linked dependencies.
+
+Toolpath reports display recorded support-height, unresolved/invalid height,
+unverified support and backing counters separately from field collisions.
+Missing diagnostics appear as **Not recorded**, rather than zero. Report
+snapshots are inspection-only because they omit the linked validation jobs;
+continue computation and machine export from the original full project.
+
+The half-A 8 mm complete-practical starter remembers the tested training,
+support-field, short contact-growth, shared-layer and toolpath settings. It
+includes matching initializer/SDF checkpoints, the tool profile, the exact
+shared schedule and checked bed reinforcement input. Import it through
+**File > Import Portable Project** into a new working folder. Solve FEA on
+the model-only item; the supplied trained field is an optional fast-forward.
+Lift the trained printer-frame field by 7.5 mm once before making supports.
+Keep automatic support-height refinement off and height/backing checks active.
+
+New jobs and the complete-practical starter use regular support infill ON at
+density 0.15 (15%). Contact density is separate. The half-A recipe, starter and
+prepared 3MF were checked at this setting with zero recorded backing and
+height failures. Keep the supplied layer schedule and bed post: infill does
+not replace those geometry fixes. Saved explicit settings remain unchanged;
+use Reset defaults in an existing toolpath dialog or import the updated starter.
+
+The A-bracket lesson links the regenerated course A1 3MF for comparison. The
+older historical archive remains a separate file. The nine full-scale/reference
+field starters have their own downloads under **Continue from a supplied field**.
+These field-comparison studies remain separate from the half-A complete practical.
+
+Before distributing these local materials, run `python -m course_reporting.preflight`
+from the application folder using its configured Python. This checks the offline
+pages, screenshots, half-A starter, lesson controls, reference labels, portable
+starter hashes and the regenerated program's recorded checks and archive
+checksums. It does not retrain or certify a physical print. Local field metrics
+remain visible on result cards when common-source comparison is unavailable.
 
 The course website loads **result.course.json**, found beside the local report.
 It also accepts an instructor's `class.course.json`. Files are read in the

@@ -153,6 +153,8 @@ def prepare_job(mesh, field_name, params):
     if tetra: model.update(node_path='model.node', ele_path='model.ele')
     training=copy.deepcopy(THREE_AXIS['training'])
     training.update(epochs=params.epochs, learning_rate=params.learning_rate, batch_size=params.batch_size,
+            learning_rate_decay_every_epochs=params.learning_rate_decay_every_epochs,
+            learning_rate_decay_factor=params.learning_rate_decay_factor,
             input_grid_spacing=params.input_spacing_mm, max_input_points=params.max_input_points,
             input_points_per_epoch=params.max_input_points, warmup_epochs=0,
             enable_input_curvature=params.curvature_weight > 0, input_curvature_mode='geometric',

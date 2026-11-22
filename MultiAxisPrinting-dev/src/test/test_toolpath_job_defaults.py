@@ -143,6 +143,20 @@ class ToolpathJobDefaultsTests(unittest.TestCase):
         self.addCleanup(widget.close)
         self.assertEqual(widget.param_root.child('planning_approach').value(), 'Projected')
         self.assertEqual(widget.param_root.child('tool_motion').value(), 'Fixed-axis')
+        self.assertTrue(widget.param_root.child('regular_support_infill').value())
+        self.assertEqual(widget.param_root.child('regular_support_density').value(), .15)
+
+    def test_saved_support_override_and_reset(self):
+        model=Model()
+        model.algorithm_settings[ProjectedModelSupportToolpaths.name()]=dict(
+            parameters=dict(regular_support_infill=False,regular_support_density=1.))
+        widget=AlgorithmWidget(ProjectedModelSupportToolpaths,model=model)
+        self.addCleanup(widget.close)
+        self.assertFalse(widget.param_root.child('regular_support_infill').value())
+        self.assertEqual(widget.param_root.child('regular_support_density').value(),1.)
+        widget._reset_defaults()
+        self.assertTrue(widget.param_root.child('regular_support_infill').value())
+        self.assertEqual(widget.param_root.child('regular_support_density').value(),.15)
 
     def test_layer2gcode_solver_default_reset_and_saved_override(self):
         model = Model()

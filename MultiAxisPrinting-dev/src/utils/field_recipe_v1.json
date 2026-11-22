@@ -7,6 +7,8 @@
       "epochs": 50,
       "batch_size": 500,
       "learning_rate": 1e-05,
+      "learning_rate_decay_every_epochs": 250,
+      "learning_rate_decay_factor": 0.1,
       "input_spacing_mm": 2.5,
       "max_input_points": 150000,
       "stress_weight": 1.0,

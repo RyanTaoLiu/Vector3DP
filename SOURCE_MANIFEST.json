@@ -6,8 +6,8 @@
   },
   {
     "path": ".gitignore",
-    "bytes": 1126,
-    "sha256": "292af8a7f675345fa0caaf3304e9dc33ce03c2ff5253af6058d8ce2d3bcb960d"
+    "bytes": 1299,
+    "sha256": "1685146b6f284c4639b416e42b8f6501c7b74b42f77f052531548a52b444f52a"
   },
   {
     "path": "AUTHORS.md",
@@ -211,8 +211,8 @@
   },
   {
     "path": "CurvedSupportGenerator/runtime/SupportGenerationCurved/layer_projection.py",
-    "bytes": 8856,
-    "sha256": "c7ebc411672744f9509cb2d46760003ba0c8d0f7d99a5942eff8014f5947e6fc"
+    "bytes": 9336,
+    "sha256": "64815e0248af60724b79e15bd4cdc22abd3821777419839044f52ccd6199af84"
   },
   {
     "path": "CurvedSupportGenerator/runtime/SupportGenerationCurved/layer_roles.py",
@@ -421,8 +421,8 @@
   },
   {
     "path": "CurvedSupportGenerator/runtime/SupportGenerationCurved/saved_field_layers.py",
-    "bytes": 15100,
-    "sha256": "812af6a20cd1158fdd2b2a2eb8c8298008392f52641f8c0475827b0ce4b71625"
+    "bytes": 18469,
+    "sha256": "dff1cf7265c2799a3284e137f9b09e63e4f24d8c1193daf17500e8b76b0d57fb"
   },
   {
     "path": "CurvedSupportGenerator/runtime/SupportGenerationCurved/separated_posts.py",
@@ -3087,7 +3087,7 @@
   {
     "path": "external_projected_pipeline/bundle_manifest.json",
     "bytes": 10881,
-    "sha256": "50b3af119b6d1e1cca9ba96b7f36b5136908bd9dc829181d066ca8031b0185c4"
+    "sha256": "4c2df0dd5f307faaed89025d597de23d343c1d178c129e878b15af67b556d1c4"
   },
   {
     "path": "external_projected_pipeline/configs/projected.example.json",
@@ -3306,8 +3306,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/export_input_guard.py",
-    "bytes": 15201,
-    "sha256": "ea7b5080380e561c75094b84ec9a10f816a3e250ceb672da39189386c2a1dda5"
+    "bytes": 15457,
+    "sha256": "3c253c4075323ec06e71aafd23f33ca44160990c2cccd77ece81c3990ae74869"
   },
   {
     "path": "external_projected_pipeline/runtime/export_projected_manifest_support.py",
@@ -3366,8 +3366,8 @@
   },
   {
     "path": "external_projected_pipeline/runtime/projection_mesh_repair.py",
-    "bytes": 4222,
-    "sha256": "772006bcfc51096658935edd661cf5723cf3600ab8404d3e686583b12f55ffe1"
+    "bytes": 4295,
+    "sha256": "4b7d6819f6b097286ff4c67ca76a179c73225dd2175a076516cbfcbfab7fb788"
   },
   {
     "path": "external_projected_pipeline/runtime/reference_geometry_cache.py",
@@ -3471,8 +3471,8 @@
   },
   {
     "path": "GENERAL_EXPORTS.md",
-    "bytes": 6095,
-    "sha256": "2ec480225cf5a3aeeb33b51dd70e30103105312699cb2e0c0beedf24b3f77c19"
+    "bytes": 8550,
+    "sha256": "f96bcfcadd083c0569ea32566fd2fffe138c9db86c2c009b7d352920ae7ceb40"
   },
   {
     "path": "INSTALL.md",
@@ -3631,13 +3631,13 @@
   },
   {
     "path": "machine_profiles/generic_cartesian_fff.json",
-    "bytes": 799,
-    "sha256": "ff1cf0d3a6920b3d1810a668e6b345faac5e196a2779ac11b5e48e22dc15d9d2"
+    "bytes": 1632,
+    "sha256": "3d11efb27dc156920eb76806129816669b6f53aa41d42163b8af5c9c7ffcef41"
   },
   {
     "path": "MAP_BUNDLE.json",
-    "bytes": 67110,
-    "sha256": "67a800acdec9a2f12713533ec546510aeb690740178b33cfd45bafaf0d17a1a3"
+    "bytes": 67428,
+    "sha256": "6c2fa75e3a1692f1eb213d90a452f0c50f8c19de5551f6602fe15a32767611ce"
   },
   {
     "path": "MODEL_MANIFEST.json",
@@ -4391,8 +4391,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/curvedSupport/curvedSupport.py",
-    "bytes": 47272,
-    "sha256": "d766dda16674b5924b29f2a69be90f2e169749c5aa54537b42249441fe02f6e6"
+    "bytes": 48947,
+    "sha256": "e77b5fd17b4016a5e0026aeda6ac19c54751b5ca121772b14057eede779ee433"
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/curvedSupport/neuralSupport.py",
@@ -4441,8 +4441,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/neuralSlicing/threeAxisField.py",
-    "bytes": 17048,
-    "sha256": "da8ff77a7048a6c269e5e163c5646203979428188ef07ef3e10850c895fae0a8"
+    "bytes": 17875,
+    "sha256": "75bf2aa3d32c4420e3c83dd8d2c8e7c2883fa72c47d394d00abf60e2743a326d"
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/slicer/3AxisReinforceSlicer.py",
@@ -4511,8 +4511,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/toolpathExport/generalExport.py",
-    "bytes": 8680,
-    "sha256": "b43be08d420c171ebf5c0f8783e516bf00b433f59a2aed917f14b5704106c744"
+    "bytes": 10099,
+    "sha256": "69fe2c6cbaf5555e399cee638d4300ea53b4d4d999f57a086edfaa4acb844547"
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/toolpathGeneration/ContourToolpathGerneration.py",
@@ -4616,8 +4616,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/dataManager/projectIO.py",
-    "bytes": 18312,
-    "sha256": "a24465053f069f17b5dec7321bde23909642938860cf95810e1db0b2d9dc1dc9"
+    "bytes": 18733,
+    "sha256": "8dd0885e96142a28678dee1058750d2aadf856686e54f443c34eef984be9b84d"
   },
   {
     "path": "MultiAxisPrinting-dev/src/components/logger/loggerWidget.py",
@@ -4866,8 +4866,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_general_exports.py",
-    "bytes": 13619,
-    "sha256": "be7541eb5cd13e386238656eeddd78ca97d0ba647cef3646db708f2fbadabaab"
+    "bytes": 18760,
+    "sha256": "f5943a1d34fdbb730a296373dfae4210d437e7d60ee376943512eeb906f30274"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_generate_test_scalar_field.py",
@@ -4931,8 +4931,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_loss_presets.py",
-    "bytes": 10346,
-    "sha256": "778468af95feeb3cbdc9d021500b59e29793b1ad6b17bee2b56d01ad41e78272"
+    "bytes": 11694,
+    "sha256": "8410db1e55a8787bb28984d8c923bf0f988eb34642e9da48038435a0c176935b"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_mesh_io.py",
@@ -5156,8 +5156,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_support_workflow_integration.py",
-    "bytes": 3053,
-    "sha256": "e5c14df1709f51fbbd6978aca1190ad76eea495f178c0ad133ba78fe37c42c83"
+    "bytes": 7380,
+    "sha256": "f6afd20c60fea1a457f9c3832fefe5bb2b238160847650152f7da89e3558949d"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_surface_flood.py",
@@ -5231,8 +5231,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_toolpath_job_defaults.py",
-    "bytes": 10294,
-    "sha256": "238769447b73ce8dea39d618d7e6932f592801c8464aa0af4286faced0588f3d"
+    "bytes": 11197,
+    "sha256": "5be5cbfe05f5c59135b94cf7e046d94e9510b85d61e15bc1f175bf545c34ea21"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_toolpath_patch_memory.py",
@@ -5286,13 +5286,13 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/curvedSupport.py",
-    "bytes": 19112,
-    "sha256": "4bfc75f991afb7f0227740a8ab974106e453a871dd08160faac9e7c17260c50d"
+    "bytes": 20646,
+    "sha256": "e0d3fe5b290b6b14e8d25bf2ea9db13e39aa77f906620d8ae0a45d11db2edc5f"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/field_recipe_v1.json",
-    "bytes": 4835,
-    "sha256": "a3c42c96b3e84abe236be62b5fc033f2f530a312ccba316e4f119491b537be45"
+    "bytes": 4925,
+    "sha256": "951709bd1bb677f081a87a004e2fd83279c06e796d687192d7fb29f27815bc2b"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/fieldLogContext.py",
@@ -5306,8 +5306,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/generalExport.py",
-    "bytes": 20615,
-    "sha256": "9e1d4f4570fc65f6b2ccc669ac7ca8dfe4e975ce8c4d2c120d0efcc0d73eb928"
+    "bytes": 31450,
+    "sha256": "d9f6185df040c05e02ade39cb8a2ec2c500b4affa24df4c5c8a58a481e871f7f"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/globalVars.py",
@@ -5371,8 +5371,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/pyqtGraph/parameterPresentation.py",
-    "bytes": 13504,
-    "sha256": "b8ff89b9a26d2bd48e82bd9780787e5fe031e276c99add663806c9935430ff0e"
+    "bytes": 14105,
+    "sha256": "fff52f43f0044df601b7c00aa069bf78b5ef7514e1ccb6767840eb2af0af0ade"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/pyqtGraph/pydanticParameterWidget.py",
@@ -5416,8 +5416,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/threeAxisField.py",
-    "bytes": 18827,
-    "sha256": "c56cb3da1d834270e7ed07cd857c78c81a767dd56140d4b1522ab2c5955aef1a"
+    "bytes": 18989,
+    "sha256": "e6a1d53c3607363f20b4c463a2cced5da96455da25f0a8568d0300c0bcfa5eea"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/toolGeometry.py",
@@ -5451,8 +5451,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 4145,
-    "sha256": "5381fda8184a0c0f35f95bf5b71518d29fc0c361b2d67251e114a4c347a97ffb"
+    "bytes": 4139,
+    "sha256": "6e5f7d94996fe92469d31e462af5bd8e24d9628472920d762cefa7161e9353ae"
   },
   {
     "path": "README_PRESETS.md",
@@ -5916,8 +5916,8 @@
   },
   {
     "path": "ThreeAxisCollisionGenerator/README.md",
-    "bytes": 10060,
-    "sha256": "bfcacafd57740829794ee21beba131f9d64c8da2129289a3506dc14485934b13"
+    "bytes": 10659,
+    "sha256": "ed182b8eac35b8119bcd24f9a4f70d16596dfab9d508b02c9dd6d253a42e5c05"
   },
   {
     "path": "ThreeAxisCollisionGenerator/requirements.txt",
@@ -5961,13 +5961,13 @@
   },
   {
     "path": "ThreeAxisCollisionGenerator/runtime/experiments/convex_hard_collision/convex_surface_quality.py",
-    "bytes": 150112,
-    "sha256": "d04bb4144b893debc4f2d450523dafddc7f2944354b71f93f107d82449f95be3"
+    "bytes": 150161,
+    "sha256": "e31298ba96debdcebfbe1df5d6825a373a68500969ff0f76730cbb4f17fb27d7"
   },
   {
     "path": "ThreeAxisCollisionGenerator/runtime/experiments/convex_hard_collision/hard_collision_sampling.py",
-    "bytes": 62411,
-    "sha256": "e5a8a1b197329651530a1d0ec123b3629bb9505db3fab045c03227a2cb982563"
+    "bytes": 62507,
+    "sha256": "e2786adb666d427672938ef90ed2c5c2992447c978144eb38634b1aee93d8a70"
   },
   {
     "path": "ThreeAxisCollisionGenerator/runtime/exportIsoSurfaces.py",
@@ -6006,8 +6006,8 @@
   },
   {
     "path": "ThreeAxisCollisionGenerator/runtime/runBandedSurfaceQualityPipeline.py",
-    "bytes": 136013,
-    "sha256": "0e9178ee2aa2751192d232247a3d0ee6c951202b3131ab1877c02bb25be1f5f7"
+    "bytes": 136748,
+    "sha256": "bba37b6a3756ab5e1b87e95e8a5ea9d8bea2cca12ad917719307788973a46e35"
   },
   {
     "path": "ThreeAxisCollisionGenerator/runtime/runBandedSurfaceQualityPipelineLocalEdge.py",
@@ -6166,8 +6166,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_course_reporting.py",
-    "bytes": 8962,
-    "sha256": "02b9b20f758937838b0e5b4933c5a86124f2b9cf8893712f34fb8227d6a08b5e"
+    "bytes": 16939,
+    "sha256": "eb266f7cc7a21016fbfcbb995e16beb0c40b28b753d7f7585aa87e3b3a279ab1"
   },
   {
     "path": "course_report.py",
@@ -6176,8 +6176,8 @@
   },
   {
     "path": "course_reporting/README.md",
-    "bytes": 4469,
-    "sha256": "3eab01212fd314c9f81e622fcf08bf7278833a877776e051fbbbac5029c01e52"
+    "bytes": 6718,
+    "sha256": "3358188caabeaa11b0856566f32046b3e2c19a10913bdef64aaa2cbf1d48a226"
   },
   {
     "path": "course_reporting/__init__.py",
@@ -6211,18 +6211,18 @@
   },
   {
     "path": "course_reporting/report.py",
-    "bytes": 17722,
-    "sha256": "ac1414905095e8e50dfdb8c74b6d4f7b2ec461d380e0a871d0a6aaaa7af7e90a"
+    "bytes": 18131,
+    "sha256": "ae7c6c8a51f08cbcdd63e8a85626a86b594765b9aad92f17dc0a76133d94c215"
   },
   {
     "path": "course_reporting/web/app.js",
-    "bytes": 19013,
-    "sha256": "4f066bdea8d3beb368fae52f16872eac6e04a0196b3743b5bcf130054bf2ee5c"
+    "bytes": 19190,
+    "sha256": "8ff564ded8faa1f425f3e1d414bd204589d24a2fd3c5dac680c5c11ef488323d"
   },
   {
     "path": "course_reporting/web/data.js",
-    "bytes": 88,
-    "sha256": "eb6f21deb409f9f3c6759cfa4d5805473718d99387eb3bf21273f29c74dd7b19"
+    "bytes": 42841,
+    "sha256": "4417cdeceb6f2f10998fbec1e750cea966d852aa90faed14d5a140e9798d6a40"
   },
   {
     "path": "course_reporting/web/guide.css",
@@ -6231,13 +6231,13 @@
   },
   {
     "path": "course_reporting/web/guide.js",
-    "bytes": 6157,
-    "sha256": "9128cab59ad4fe7ed5f00fb76caba7633e173466f671961adfd26010cf0f7c4a"
+    "bytes": 6634,
+    "sha256": "4208159ffb172c1fffa85ae35a224eb50d047915bca018fff981ac5c0d74f3c5"
   },
   {
     "path": "course_reporting/web/index.html",
-    "bytes": 9532,
-    "sha256": "31fb0c5def98d517a7825a61e7bfd4071badf765b04a51efce39bd5fbffb3739"
+    "bytes": 9564,
+    "sha256": "1556856702f12083b96e0647c9dea539eb4c6f63592ae4d4edfcc3635fe84d7a"
   },
   {
     "path": "course_reporting/web/lesson-assets/a-bracket-fea-controls.png",
@@ -6276,8 +6276,8 @@
   },
   {
     "path": "course_reporting/web/lessons.js",
-    "bytes": 35451,
-    "sha256": "90cc7328a6cefe7aeeba05d046daed105afb32c4998a508db2416d513efbb34d"
+    "bytes": 41090,
+    "sha256": "14d1b9ead85b95d383da06b4b3ea352ebef936f6bf9b1d86d688aaa735c8a5af"
   },
   {
     "path": "course_reporting/web/style.css",
@@ -6286,8 +6286,8 @@
   },
   {
     "path": "course_reporting/web/instructions.html",
-    "bytes": 2319,
-    "sha256": "3ef809ca49e5bc6b6ede7b6ab4cefcda05031f7b213e5d9056cf0ef455c372bf"
+    "bytes": 2411,
+    "sha256": "ab1e5c82ad9c5c089af1923230bbc08ac9bdaa8fcbbde16f56712384b8e33717"
   },
   {
     "path": "open_course_windows.cmd",
@@ -6361,8 +6361,8 @@
   },
   {
     "path": "external_projected_pipeline/tests/test_support_sheet_spacing.py",
-    "bytes": 9601,
-    "sha256": "7f2fbf9e65bc33c7f879e24ee70e87c56b1e48e6b78054c66fe7bf9bc56e1452"
+    "bytes": 14329,
+    "sha256": "05e23a874777aaddf35853c22e7f28b197e33653dfdd4fff08c85faaf0e53038"
   },
   {
     "path": "update_interface.py",
@@ -6418,5 +6418,140 @@
     "path": "MultiAxisPrinting-dev/src/utils/toolpathRoles.py",
     "bytes": 3798,
     "sha256": "8a078a1c2d00cd94417655066d87c1c336772b6292711244503ef12dfacef8f8"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/test/test_course_export_snapshot.py",
+    "bytes": 2233,
+    "sha256": "c79809e06a99af09252ba3d41b52d99a4a4989755a3b01a2c97757b45e07a7d2"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/test/test_machine_profile_roles.py",
+    "bytes": 10144,
+    "sha256": "6a2883990f60e960f5ffc8bab539c1d5df363945320af65aab4458eb898b6e98"
+  },
+  {
+    "path": "ThreeAxisCollisionGenerator/tests/test_learning_rate_schedule.py",
+    "bytes": 3804,
+    "sha256": "85748c5574de7a5db88625e181f9fd707b8fb9d9410b009c12405f6bb2fe7788"
+  },
+  {
+    "path": "course_reporting/preflight.py",
+    "bytes": 7658,
+    "sha256": "51174b6ebff10f27d4924184100699fc8193acb4d0a2650e159bf8ced6215cfb"
+  },
+  {
+    "path": "course_reporting/recipes/a_half_8mm/bed_reinforcement_posts.json",
+    "bytes": 187,
+    "sha256": "4c095fb295507773a20b730a3799471c6c10bfe560eb173f76bb06552b0485c2"
+  },
+  {
+    "path": "course_reporting/recipes/a_half_8mm/nominal_tool.json",
+    "bytes": 244,
+    "sha256": "ff8f8591df4eee21f48a0e001a7d10fbfa2fd9c9ae2f5b779d980ccd8e0e23ad"
+  },
+  {
+    "path": "course_reporting/recipes/a_half_8mm/shared_scalar_values.txt",
+    "bytes": 11027,
+    "sha256": "9be8fe46ac21e4728d7c9b80112ca4ad1b0ea71758e744fd61864fb93ce6f0ab"
+  },
+  {
+    "path": "course_reporting/recipes/a_half_8mm/sparse_support_verification.json",
+    "bytes": 4017,
+    "sha256": "401ba857f3ace394718d784dcb18fed12f933a6252adfb2ed1377f2f81c8d1c9"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_3axis_4p5mm.mapproject.zip",
+    "bytes": 24740434,
+    "sha256": "496710e6520a619fdf325f8ee51798df908f97c5fe7b800a2d580ef2bceb59b0"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_3axis_8mm.mapproject.zip",
+    "bytes": 24747750,
+    "sha256": "907d0f9738771089b8293792f539b96927e9df54c39b0e4df79386e0dbe6184d"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_5axis_collision.mapproject.zip",
+    "bytes": 24464810,
+    "sha256": "caa5456176b66856395c53b1e10bcea7c5952594c376cd74b8e8d4fb8ce54b25"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_HALF_COURSE_VERIFIED.gcode.3mf",
+    "bytes": 28277647,
+    "sha256": "1d6e21b0aadcc8fac78470d46d31d505f3cb820255b614f17c87c2bff6c38993"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_HALF_COURSE_VERIFIED.gcode.3mf.json",
+    "bytes": 1201,
+    "sha256": "872e4dd0cf368c70fdf99b27505f3a14aba19042e0de6764b0422ec3ce68eb27"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_bracket_half_historical_A1.gcode.3mf",
+    "bytes": 17684593,
+    "sha256": "a41481480b0651b4e986c1a9156bbf696d663d1e62a85740f0f1cf6ec1fcf84c"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_bracket_half_historical_A1.gcode.3mf.json",
+    "bytes": 454,
+    "sha256": "952d60dee61bec7927e1525a018193d4c94fdff1111cc86fff79eae5828e7e1b"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_half_8mm_complete_practical.mapproject.zip",
+    "bytes": 26866122,
+    "sha256": "6908b825e4bcedf91f8e8dbd5f44169b3ac4390bcf42a9bcde72fcb3847dea7d"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_with_collision.mapproject.zip",
+    "bytes": 7470241,
+    "sha256": "28652b0f9645b2e36eb3ec946a3e3bf847b1af57de57133d09929100614a553e"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_without_collision.mapproject.zip",
+    "bytes": 7480743,
+    "sha256": "949c1ccd4e053b562f84df9fce2af16f08c259b3251fa79ea254c92b6eccd9b6"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/T_3axis_8mm_Z_init.mapproject.zip",
+    "bytes": 13552216,
+    "sha256": "2ec1d47cda6ccba4a7c09686b7edf47c70dfd2c3f8d6722db31c0844a0da39f4"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/T_3axis_8mm_stress_init.mapproject.zip",
+    "bytes": 14092585,
+    "sha256": "4142639d7eb3b881b32f45e97dac24ecbd403995c31d268ea56e025f65471744"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/T_5axis_Z_init.mapproject.zip",
+    "bytes": 14047469,
+    "sha256": "470f3110db77a3656d9dfe0878643e7ed1b0034cf05eff5a5f33bf20d6a36e68"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/T_5axis_stress_init.mapproject.zip",
+    "bytes": 14064676,
+    "sha256": "1938040a2f60ce2d3041a673f10097e9c06dcdd841cfa47e001f23a2ea77fb27"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/course_starters.json",
+    "bytes": 3594,
+    "sha256": "1212a5156f36b2f39d7a04fb24245bcce7f4eccc558e28d9227c05bf37c88f6f"
+  },
+  {
+    "path": "machine_profiles/README.md",
+    "bytes": 2272,
+    "sha256": "bf5e7fcc659c44e2a9f73e16043388f328c9256682f33a800773c983b1d78ec9"
+  },
+  {
+    "path": "machine_profiles/flsun_q5_layer2gcode.json",
+    "bytes": 3324,
+    "sha256": "e39c7ee9d668c60f58159d680bfbc1b6f9e00c2cc9533cf26cee3572bcfb0569"
+  },
+  {
+    "path": "course_reporting/recipes/a_half_8mm/initializer.pt",
+    "bytes": 610129,
+    "sha256": "4d349b93ebbdd9dbb363e57838f3ccf85b4e59db4663274490736d123b8688fe"
+  },
+  {
+    "path": "course_reporting/recipes/a_half_8mm/sdf.pt",
+    "bytes": 1066103,
+    "sha256": "00e5982ed0bde318cd289827923f07581d40aa6b99022ec4b1d46312ec403758"
   }
 ]

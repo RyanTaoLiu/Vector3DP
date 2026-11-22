@@ -97,13 +97,14 @@ def _mesh_links(mesh):
 
 
 def _tool_setting_links(settings):
-    """Keep selected custom tools portable even before a field job is generated."""
+    """Keep tools and explicit layer recipe inputs portable before generation."""
     if not isinstance(settings, dict):
         return
     for key, value in settings.items():
         if isinstance(value, dict):
             yield from _tool_setting_links(value)
-        elif key in ('custom_tool', 'training_tool', 'validation_tool', 'tool_profile') and isinstance(value, str) and value:
+        elif key in ('custom_tool', 'training_tool', 'validation_tool', 'tool_profile',
+                     'shared_layer_values','reinforcement_posts_file','initializer_checkpoint','sdf_checkpoint') and isinstance(value, str) and value:
             path = Path(value).expanduser()
             if path.is_file():
                 manifest = path.parent/'profile.json'
@@ -118,6 +119,7 @@ def _tool_setting_links(settings):
 
 
 def _restore_mesh_links(mesh, mappings):
+    if not mappings:return
     for block in datasets(mesh):
         for key in PATH_FIELDS.intersection(block.field_data.keys()):
             old = str(read_export_path(block, key))
@@ -223,8 +225,12 @@ def read_project(filename):
         else:
             missing.append(original)
             continue
-        mappings.append((original, replacement))
-        mappings.extend((alias, replacement) for alias in link.get('aliases', []))
+        # Thousands of unchanged per-patch paths need no remapping. Keeping
+        # them made every restored field scan every unchanged Windows path.
+        normalized_replacement=replacement.replace('\\','/').rstrip('/')
+        for source in (original,*link.get('aliases', [])):
+            if source.replace('\\','/').rstrip('/')!=normalized_replacement:
+                mappings.append((source,replacement))
     mappings.sort(key=lambda row: len(row[0]), reverse=True)
 
     names = set()

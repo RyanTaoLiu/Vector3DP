@@ -1,0 +1,11 @@
+{
+  "format": "course-prepared-preview",
+  "version": 1,
+  "file": "A_bracket_half_historical_A1.gcode.3mf",
+  "bytes": 17684593,
+  "sha256": "a41481480b0651b4e986c1a9156bbf696d663d1e62a85740f0f1cf6ec1fcf84c",
+  "scope": "Historical half-A Bambu A1 program, inspection only. Not the freshly trained 8 mm/4.5 mm comparison or the Q5 trial.",
+  "zip_crc": "passed",
+  "plate_gcode_md5": "passed",
+  "physical_print_validation": "not_recorded"
+}

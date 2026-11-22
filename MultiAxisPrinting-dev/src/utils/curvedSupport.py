@@ -216,21 +216,39 @@ def load_results(output, axis):
         manifest = output / f"{part}_layer_manifest.json"
         if not manifest.is_file():
             continue
-        records = json.loads(manifest.read_text(encoding="utf-8"))
-        layers = pv.MultiBlock()
-        for record in sorted(records, key=lambda r: (r["main_index"], r["sub_index"])):
+        records = sorted(json.loads(manifest.read_text(encoding="utf-8")),key=lambda r:(r['main_index'],r['sub_index']))
+        # Current exports already write binary viewer geometry. Re-reading
+        # thousands of text OBJs here made completed course jobs appear stuck.
+        # Older exports and changed source files retain the authoritative OBJ
+        # route; only a complete collection newer than its sources is reused.
+        cached=None
+        collection=output/f'{part}_layers.vtm'
+        if collection.is_file():
+            stamp=collection.stat().st_mtime_ns
+            paths=[Path(r['file']) if Path(r['file']).is_absolute() else output/r['file'] for r in records]
+            if stamp>=manifest.stat().st_mtime_ns and all(p.is_file() and p.stat().st_mtime_ns<=stamp for p in paths):
+                candidate=pv.read(collection)
+                names=[f"{part}_{r['main_index']}_{r['sub_index']}" for r in records]
+                if isinstance(candidate,pv.MultiBlock) and len(names)==len(set(names))==len(candidate) and names==list(candidate.keys()) and all(isinstance(block,pv.PolyData) and block.n_cells for block in candidate):
+                    cached=candidate
+        print(f'Loading {part}: {len(records)} patches from '+('binary viewer collection' if cached is not None else 'source geometry'),flush=True)
+        layers = cached if cached is not None else pv.MultiBlock()
+        for index,record in enumerate(records):
             path = Path(record["file"])
-            mesh = pv.read(path if path.is_absolute() else output / path)
+            mesh = cached[index] if cached is not None else pv.read(path if path.is_absolute() else output / path)
             if not mesh.n_cells:
                 continue
             restore_geometry(mesh, axis)
+            fields=mesh.field_data
             for key in ("main_index", "sub_index", "scalar", "layer_scalar", "model_scalar", "layer_role_flags",
                         "is_platform_layer", "is_contact_layer", "is_model_base_layer", "is_planar_base_layer", "physical_height"):
                 if key in record:
-                    mesh.field_data[key] = [record[key]]
-            mesh.field_data["part"] = [part]
-            mesh.field_data["layer_role"] = [record.get("layer_role", "regular")]
-            layers.append(mesh, name=f'{record["main_index"]}_{record["sub_index"]}')
+                    fields[key] = [record[key]]
+            fields["part"] = [part]
+            fields["layer_role"] = [record.get("layer_role", "regular")]
+            if cached is not None:layers.set_block_name(index,f'{record["main_index"]}_{record["sub_index"]}')
+            else:layers.append(mesh, name=f'{record["main_index"]}_{record["sub_index"]}')
+            if (index+1)%500==0:print(f'Loaded {part}: {index+1}/{len(records)} patches',flush=True)
         if layers.n_blocks:
             layers.field_data["mesh_type"] = [int(meshType.SLICED_LAYERS)]
             results[f"{part.capitalize()} layers"] = layers

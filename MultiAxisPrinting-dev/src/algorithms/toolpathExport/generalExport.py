@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 from PyQt5.QtCore import QThread
-from PyQt5.QtWidgets import QFileDialog, QHBoxLayout, QMessageBox, QPushButton, QWidget
+from PyQt5.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QMessageBox, QPushButton, QWidget
 
 from algorithms.algorithmBase import AlgorithmBase
 from utils.globalVars import BASE_DIR
@@ -16,6 +16,7 @@ from utils.bambuExport import store_export_path
 
 
 EXPORTS = Path(BASE_DIR)/'data'/'general_exports'
+PROFILES = Path(BASE_DIR).resolve().parent/'machine_profiles'
 
 
 def check_cancelled():
@@ -30,8 +31,9 @@ def profile_from_root(root):
 def apply_profile(root, profile):
     # Validate the entire document before changing any control.
     profile = MachineProfile.model_validate(profile)
-    for key, value in profile.model_dump().items():
-        root.child(key).setValue(value)
+    with root.treeChangeBlocker():
+        for key, value in profile.model_dump().items():
+            root.child(key).setValue(value)
 
 
 class GeneralGCodeExport(AlgorithmBase):
@@ -46,14 +48,21 @@ class GeneralGCodeExport(AlgorithmBase):
         widget.param_root.child('schema_version').setOpts(visible=False)
         buttons = QWidget(widget)
         layout = QHBoxLayout(buttons)
+        presets = QComboBox(buttons)
+        presets.addItem('Choose a built-in profile…', None)
+        for name, label in [('generic_cartesian_fff.json','Generic Cartesian FFF'), ('flsun_q5_layer2gcode.json','FLSUN Q5 · Layer2Gcode')]:
+            if (PROFILES/name).is_file(): presets.addItem(label, str(PROFILES/name))
+        apply = QPushButton('Apply preset', buttons)
         load = QPushButton('Load machine profile…', buttons)
         save = QPushButton('Save machine profile…', buttons)
+        layout.addWidget(presets)
+        layout.addWidget(apply)
         layout.addWidget(load)
         layout.addWidget(save)
         widget.layout().insertWidget(2, buttons)
 
         def load_clicked():
-            path, _ = QFileDialog.getOpenFileName(widget, 'Load machine profile', '', 'Machine profile (*.json)')
+            path, _ = QFileDialog.getOpenFileName(widget, 'Load machine profile', str(PROFILES), 'Machine profile (*.json)')
             if path:
                 try:
                     apply_profile(widget.param_root, load_profile(path))
@@ -69,6 +78,11 @@ class GeneralGCodeExport(AlgorithmBase):
                     QMessageBox.warning(widget, 'Machine profile', str(error))
         load.clicked.connect(load_clicked)
         save.clicked.connect(save_clicked)
+        def apply_clicked():
+            if presets.currentData():
+                try: apply_profile(widget.param_root, load_profile(presets.currentData()))
+                except (OSError, ValueError) as error: QMessageBox.warning(widget, 'Machine profile', str(error))
+        apply.clicked.connect(apply_clicked)
 
     def run(self, params, **kwargs):
         source = kwargs['mesh'].pv_mesh
@@ -80,6 +94,7 @@ class GeneralGCodeExport(AlgorithmBase):
         store_export_path(source, 'general_gcode', output)
         store_export_path(source, 'general_gcode_report', output.with_suffix('.gcode.json'))
         print(f'General G-code saved: {output}\nProfile / extrusion report: {output}.json\nDeposited filament: {report["deposited_filament_mm"]:.3f} mm. No physical machine validation performed.')
+        for warning in report.get('warnings', []): print('Export note: '+warning)
 
     @classmethod
     def name(cls): return 'General Cartesian G-code'
@@ -91,7 +106,9 @@ class GeneralGCodeExport(AlgorithmBase):
     @classmethod
     def help(cls):
         return ('Select a generated toolpath collection, not layer surfaces. Uses the selected in-memory coordinates, widths, measured heights and line connectivity; viewer edits therefore affect export. '
-                'Save/load JSON profiles with start/end G-code, extrusion model, filament diameter, flow, speeds, retraction, offsets and bounds. '
+                'Save/load JSON profiles with start/end G-code, extrusion model, filament diameter, flow, role speeds/accelerations, retract/prime settings, offsets and rectangular/circular bounds. '
+                'Saved planner tags stay attached to extrusion line cells; role settings do not use file names or collection positions. First-layer overrides use saved main/job-start indices. Reload older height jobs to preserve these tags. '
+                'The FLSUN Q5 preset imports the saved Layer2Gcode tuning. Its firmware handles delta inverse kinematics from the generated XYZ moves. '
                 'Profile values also survive project saving and are copied into the export JSON report. Stored widths override the fallback; heights never fall back. '
                 'Extrusion averages endpoint cross-section areas and uses 3D segment length. Flow is applied once; volumetric E is disabled and firmware flow set to 100 percent. '
                 'XYZ is absolute Z-up in millimeters; E may be relative or absolute. Each disconnected strand starts with a non-extruding move. '

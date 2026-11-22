@@ -1,0 +1,115 @@
+{
+  "format": "regular-support-default-validation",
+  "version": 1,
+  "density": 0.15,
+  "case": "half-A 8 mm",
+  "same_field_geometry_and_shared_schedule": true,
+  "shared_levels": 533,
+  "regular_layers_replanned": 2209,
+  "backing": {
+    "schema": "support-start-screen.v1",
+    "status": "passed",
+    "findings": [],
+    "support_runs": 9743,
+    "queries": 9743,
+    "lower": [
+      -0.6,
+      -0.8,
+      -0.6
+    ],
+    "upper": [
+      0.6,
+      0.020000000000000004,
+      0.6
+    ],
+    "bed": 0.0,
+    "bed_start_tolerance": 0.30000000000000004,
+    "scope": "Finite earlier-centreline proximity and supported-start screen. No bond strength, continuous backing, bridge calibration or rotating-tool certificate.",
+    "backend": "native",
+    "seconds": 0.4840669000404887
+  },
+  "height_validation": {
+    "enabled": true,
+    "check_height_factor": 1.75,
+    "max_bead_height_factor": 1.5,
+    "normal_miss_tolerance_degrees": 3.0,
+    "max_verified_support_height": 0.5,
+    "reference_cache_max_entries": 512,
+    "reference_cache_max_bytes": 268435456,
+    "nominal_layer_height": 0.2,
+    "check_height": 0.35000000000000003,
+    "max_bead_height": 0.30000000000000004,
+    "limit_interface_reach": true,
+    "ambiguous_height_policy": "threshold",
+    "intentional_hole_bridge_points": 4,
+    "checked_points": 3914,
+    "recovered_points": 3914,
+    "unresolved_points": 0,
+    "normal_miss_fallback_points": 0,
+    "threshold_fallback_points": 0,
+    "unverified_support_points": 0,
+    "invalid_height_points": 0,
+    "geometrically_verified_points": 3914,
+    "normal_miss_actual_points": 0,
+    "normal_miss_cap_points": 0,
+    "clamped_height_points": 2069,
+    "uncapped_model_normal_points": 0,
+    "above_cap_model_normal_points": 0,
+    "contact_platform_flags_cleared": 0,
+    "verified_support_normal_points": 1304,
+    "support_normal_over_limit_points": 0,
+    "recent_reference_reuses": 1355,
+    "older_reference_cache_hits": 8143,
+    "older_reference_mesh_loads": 5789,
+    "older_reference_cache_evictions": 4687,
+    "older_reference_load_seconds": 686.0724025992677,
+    "older_reference_tree_build_seconds": 269.5830473032547
+  },
+  "checks": {
+    "command_verification": "passed",
+    "final_motion_verification": "passed",
+    "bare_deposition_check": "passed",
+    "final_deposition_check": "passed"
+  },
+  "archive_sha256": "1d6e21b0aadcc8fac78470d46d31d505f3cb820255b614f17c87c2bff6c38993",
+  "automatic_refinement": false,
+  "portable_starter_roundtrip_missing_links": 0,
+  "small_tests": [
+    "Sparse interior landing passes; hollow interior landing fails.",
+    "Floating landing remains a genuine failure."
+  ],
+  "physical_print": "not_performed",
+  "matched_hollow_control": {
+    "density": 0,
+    "backing_findings": 0,
+    "same_geometry": true,
+    "explanation": "The corrected shared schedule, bed post and existing seam ordering already clear this course case; sparse infill adds interior backing for variations."
+  },
+  "regression_suites": [
+    {
+      "name": "Defaults, planners, Qt persistence and export guards",
+      "passed": 61
+    },
+    {
+      "name": "Support sheets and focused sparse regressions (overlaps first suite)",
+      "passed": 19
+    },
+    {
+      "name": "Course reports, portable starter and teaching controls",
+      "passed": 18
+    }
+  ],
+  "course_preflight": {
+    "format": "course-material-preflight",
+    "version": 1,
+    "status": "passed",
+    "checks": [
+      "Offline lessons, controls, screenshots and starter",
+      "Report references and deliberately flagged examples",
+      "Portable starter files and verified imports",
+      "Regenerated complete-course A1 program integrity and checks"
+    ],
+    "errors": [],
+    "scope": "Offline materials and reference integrity only. Fresh training/support/path jobs require their own diagnostics; this does not certify physical printing."
+  }
+}

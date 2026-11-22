@@ -27,6 +27,9 @@ verification/
 SEND_BACK_*.zip
 *.log
 *.pt
+# Checked small inputs required by the reproducible half-A course recipe.
+!course_reporting/recipes/a_half_8mm/initializer.pt
+!course_reporting/recipes/a_half_8mm/sdf.pt
 *.pth
 outputs/
 output/

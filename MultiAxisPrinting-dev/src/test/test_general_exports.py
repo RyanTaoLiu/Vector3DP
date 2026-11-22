@@ -39,6 +39,45 @@ class Model:
 
 
 class GeneralExportTests(TestCase):
+    def test_failed_backing_blocks_machine_export_even_with_valid_heights(self):
+        source=paths();source[0].field_data['support_unbacked_runs']=[1]
+        with TemporaryDirectory() as tmp:
+            output=Path(tmp)/'unbacked.gcode'
+            with self.assertRaisesRegex(ValueError,'Unbacked support'):
+                export_gcode(source,output,MachineProfile())
+            self.assertFalse(output.exists())
+            # Older saved projects can lack the in-memory guard; linked
+            # diagnostics must still protect both machine export routes.
+            del source[0].field_data['support_unbacked_runs']
+            root=Path(tmp);heights=root/'heights';heights.mkdir();raw=root/'toolpaths';raw.mkdir()
+            (heights/'batch_3axis.meta.json').write_text(json.dumps(dict(layers=[],support_validation={})))
+            (raw/'support_backing.json').write_text(json.dumps(dict(after=dict(findings=[dict(kind='no_sampled_backing')]))))
+            from utils.bambuExport import store_export_path,export_a1_job
+            store_export_path(source,'pipeline_heights',heights)
+            with self.assertRaisesRegex(ValueError,'Linked backing'):
+                export_gcode(source,output,MachineProfile())
+            with self.assertRaisesRegex(ValueError,'Unbacked support'):
+                export_a1_job(SimpleNamespace(),heights,root,root,'python')
+    def test_cooling_uses_original_main_layers_and_requires_provenance(self):
+        source=paths()
+        for main in (10,11):
+            mesh=source[0].copy()
+            mesh.field_data['layer_main']=[main]
+            mesh.field_data['layer_sub']=[0]
+            mesh.field_data['job_first_layer_main']=[10]
+            if main==10:source[0]=mesh
+            else:source['second']=mesh
+        with TemporaryDirectory() as tmp:
+            profile=MachineProfile(fan_speed_percent=100,fan_off_main_layers=1)
+            output=Path(tmp)/'cooling.gcode';export_gcode(source,output,profile)
+            text=output.read_text()
+            self.assertEqual(text.count('M107'),1)
+            self.assertEqual(text.count('M106 S255'),1)
+            self.assertLess(text.index('M107'),text.index('G1 X'))
+            self.assertGreater(text.index('M106 S255'),text.index('G1 X'))
+            with self.assertRaisesRegex(ValueError,'saved main-layer indices'):
+                export_gcode(paths(),Path(tmp)/'missing.gcode',profile)
+
     def test_point_roundtrip_preserves_strands_and_normal_sign(self):
         source = paths()
         source.field_data['experimental_toolpaths'] = [1]
@@ -230,6 +269,44 @@ class GeneralExportTests(TestCase):
             result = load_toolpaths(folder)
             self.assertEqual(result[0].field_data['machine_export_supported'][0], 0)
             self.assertEqual(result[0].field_data['unresolved_height_points'][0], 1)
+
+    def test_loader_rejects_duplicate_identities_without_scanning_collection(self):
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp);np.savetxt(folder/'0_0.txt',[[0,0,0,0,1,0,.2],[1,0,0,0,1,0,.2]])
+            row=dict(layer_main=0,layer_sub=0,output_path_file='0_0.txt')
+            (folder/'batch_3axis.meta.json').write_text(json.dumps(dict(layers=[row,row])))
+            with self.assertRaisesRegex(ValueError,'Duplicate processed layer identity'):load_toolpaths(folder)
+
+    def test_loader_records_complete_checks_and_keeps_failed_counters(self):
+        from course_reporting.metrics import evaluate_toolpaths
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)/'heights';folder.mkdir()
+            raw=folder.parent/'toolpaths';raw.mkdir()
+            np.savetxt(folder/'0_0.txt',[[0,0,0,0,1,0,.2],[1,0,0,0,1,0,.2]])
+            meta=dict(layers=[dict(layer_main=0,layer_sub=0,output_path_file='0_0.txt')],
+                      support_validation=dict(enabled=True,unresolved_points=0,invalid_height_points=0,
+                          unverified_support_points=0,support_normal_over_limit_points=0))
+            path=folder/'batch_3axis.meta.json';path.write_text(json.dumps(meta))
+            missing=evaluate_toolpaths(load_toolpaths(folder))
+            self.assertEqual(missing['toolpath_validation_status'],'not_evaluated')
+            self.assertNotIn('recorded_unbacked_support_runs',missing)
+            (raw/'support_backing.json').write_text(json.dumps(dict(after=dict(status='passed',findings=[]))))
+            result=load_toolpaths(folder)
+            self.assertEqual(result[0].field_data['toolpath_validation_checked'][0],1)
+            self.assertEqual(evaluate_toolpaths(result)['toolpath_validation_status'],'recorded_checks_clear')
+            result[0].field_data['unresolved_height_points'][0]=7
+            self.assertEqual(result.field_data['unresolved_height_points'][0],0)
+            meta['support_validation']['support_normal_over_limit_points']=74
+            path.write_text(json.dumps(meta))
+            result=load_toolpaths(folder)
+            self.assertEqual(result[0].field_data['support_normal_over_limit_points'][0],74)
+            self.assertEqual(evaluate_toolpaths(result)['toolpath_validation_status'],'needs_review')
+            del meta['support_validation']['unverified_support_points']
+            meta['support_validation']['support_normal_over_limit_points']=0
+            path.write_text(json.dumps(meta))
+            missing=evaluate_toolpaths(load_toolpaths(folder))
+            self.assertEqual(missing['toolpath_validation_status'],'not_evaluated')
+            self.assertNotIn('recorded_unresolved_height_points',missing)
 
     def test_new_export_links_survive_portable_project_bundle(self):
         from components.meshView.meshTreeModel import MeshTreeModel

@@ -39,6 +39,11 @@ class ThreeAxisNeuralField(AlgorithmBase):
         epochs: int = Field(default=50, ge=1)
         batch_size: int = Field(default=500, ge=1)
         learning_rate: float = Field(default=1e-5, gt=0, json_schema_extra={'decimals':8, 'step':1e-6, 'minStep':1e-8})
+        learning_rate_decay_every_epochs: int = Field(default=250, ge=0, title='Learning-rate decay every N epochs',
+            description='Main field optimizer only. Zero keeps a constant learning rate. The existing backend default is 250 epochs, so shorter runs do not decay.')
+        learning_rate_decay_factor: float = Field(default=.1, gt=0, le=1, title='Learning-rate decay factor',
+            description='Main field optimizer only. Each decay multiplies its current learning rate by this factor; separate from the collision SDF schedule.',
+            json_schema_extra={'decimals':4,'step':.1,'minStep':.001})
         input_spacing_mm: float = Field(default=2.5, gt=0, title='Interior sample spacing (mm)')
         max_input_points: int = Field(default=150000, ge=8, title='Interior sample cap',
             description='All retained interior points and all boundary curvature points are visited each epoch.')
@@ -165,6 +170,7 @@ class ThreeAxisNeuralField(AlgorithmBase):
                 'Fixed +Z is available for an already chosen input printing pose. The example head is a configurable rectangular enclosure; fit it to your machine. '
                 'Collision training and the nominal checker use the same constant frame; layers may curve without changing the tool direction. '
                 'The base alignment weight is a soft penalty and does not guarantee connected layer growth. '
+                'Advanced contains the main field learning rate and decay schedule: every 250 epochs by 0.1 by default; interval zero disables decay. Collision SDF decay is configured separately. '
                 'The result contains slicer_value and optional layer surfaces; these still require toolpaths and machine validation. '
                 'Jobs, logs and collision reports are retained in the output folder. Closing the running dialog cancels its subprocess tree.')
     @classmethod

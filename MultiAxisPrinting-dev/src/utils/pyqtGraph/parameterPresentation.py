@@ -15,6 +15,11 @@ ADVANCED_PARAMETER_FIELDS = {
         'retract_length', 'retract_speed', 'travel_clearance',
         'offset_x', 'offset_y', 'offset_z', 'minimum_x', 'maximum_x',
         'minimum_y', 'maximum_y', 'minimum_z', 'maximum_z',
+        'profile_notes', 'kinematics', 'platform_speed', 'top_surface_speed',
+        'first_layer_extrusion_scale', 'path_start_slowdown_fraction', 'path_start_feedrate_scale',
+        'print_acceleration', 'travel_acceleration', 'retract_acceleration', 'wall_acceleration',
+        'infill_acceleration', 'support_acceleration', 'support_interface_acceleration', 'first_layer_acceleration',
+        'prime_length', 'prime_speed', 'bed_shape', 'bed_center_x', 'bed_center_y', 'bed_radius',
     },
     'CollectionDetectLayers': {'maxCollisions', 'useRemesh'},
     'CollectionDetectMesh': set(),
@@ -77,6 +82,7 @@ ADVANCED_PARAMETER_FIELDS = {
     'LoadFiveAxisFieldJob': {'python_executable', 'max_layers'},
     'ThreeAxisNeuralField': {
         'python_executable', 'batch_size', 'learning_rate', 'max_input_points',
+        'learning_rate_decay_every_epochs', 'learning_rate_decay_factor',
         'stress_weight', 'support_weight', 'curvature_weight', 'curvature_radius_mm',
         'base_band_mm', 'base_alignment_weight', 'max_height_ratio', 'scalar_consistency_mode',
         'local_edge_scalar_weight', 'surface_scalar_delay_epochs', 'training_seed',
@@ -121,7 +127,7 @@ ADVANCED_PARAMETER_FIELDS = {
     },
     'ProjectedModelSupportToolpaths': {
         'reduce_contact_contour_for_infill', 'contact_flow', 'contact_min_fill_area',
-        'support_repair_field_source',
+        'repair_small_support_holes', 'support_repair_field_source',
         'maximum_refinement_passes', 'refinement_subdivisions',
     },
     'RunProjectedConfig': set(),

@@ -19,8 +19,8 @@ python launch.py --installed-runtime
 
 Or activate an existing complete compatible environment and run `python launch.py`.
 Do not move an installed Conda environment between folders or operating systems.
-See [START_HERE.md](START_HERE.md) for the short guide. The existing numerical
-algorithms, settings and execution scripts are unchanged from the supplied ZIP.
+See [START_HERE.md](START_HERE.md) for the short guide. Backend maintenance
+revisions and exact bundled source hashes are recorded in `MAP_BUNDLE.json`.
 
 ## Bundled MAP tools
 

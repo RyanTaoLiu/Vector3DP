@@ -50,7 +50,7 @@
   let model=results[0]?.model||'T';let metric='mean_alignment_error_deg';
   const $=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-  const modelName=m=>({T:'T-bracket',A:'A-bracket',Fertility:'Fertility',Yuhu8:'Yuhu8','Interpolation demo':'Interpolation demo'})[m]||m;
+  const modelName=m=>({T:'T-bracket',A:'A-bracket',Fertility:'Fertility',Yuhu8:'emnbossed_Shape','Interpolation demo':'Interpolation demo'})[m]||m;
   function caseLabel(id){
     if(id==='Interpolation_demo')return 'Synthetic two-guide workflow';
     if(id==='Yuhu8_interpolation')return 'Two-guide interpolation';
@@ -133,13 +133,15 @@
     if(incoming.length){results=latestResults([...results,...incoming]);if(results.length>500){error('Load at most 500 results at once.');results=results.slice(-500);}model=incoming[0].model;render();$('status').textContent='Loaded '+incoming.length+' result(s). Latest submission per participant and case is shown.';}
     if(failures.length)error(failures.join(' '));
   }
-  function sample(which){const example=(data.examples||[]).find(r=>which==='interpolation'?r.model==='Interpolation demo':r.model==='T')||(data.examples||[])[0];if(!example){error('No example report is bundled with this local report. Load another result JSON to compare.');return;}results=latestResults([...results,validateResult(example)]);setModel(example.model);$('status').textContent='Loaded a labelled prototype example. This is not a participant submission.';error('');$('compare').scrollIntoView({behavior:'smooth'});}
+  function sample(which){const example=(data.examples||[]).find(r=>which==='interpolation'?['Interpolation demo','Yuhu8'].includes(r.model):r.model==='T');if(!example){error('No matching demonstration report is bundled. Load a result JSON to compare.');return;}results=latestResults([...results,validateResult(example)]);setModel(example.model);$('status').textContent='Loaded a supplied demonstration result. This is not a participant submission.';error('');$('compare').scrollIntoView({behavior:'smooth'});}
   $('result-files').addEventListener('change',e=>{loadFiles(e.target.files);e.target.value='';});
   const drop=$('drop-zone');drop.onclick=()=>$('result-files').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('result-files').click();}};
   for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragging');});
   drop.addEventListener('dragleave',()=>drop.classList.remove('dragging'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('dragging');loadFiles(e.dataTransfer.files);});
   $('metric').onchange=e=>{metric=e.target.value;drawChart();};
   $('try-example').onclick=()=>sample('T');$('load-interpolation').onclick=()=>sample('interpolation');
+  $('try-example').hidden=!(data.examples||[]).some(r=>r.model==='T');
+  $('load-interpolation').hidden=!(data.examples||[]).some(r=>['Interpolation demo','Yuhu8'].includes(r.model));
   $('clear-results').onclick=()=>{results=[];error('');$('status').textContent='Loaded results cleared. Supplied references remain.';if(model==='Interpolation demo')model='T';render();};
   $('download-collection').onclick=()=>download({format:'siggraph-course-collection',version:1,evaluation_version:VERSION,results,summary:summary(results)},'class.course.json');
   for(const button of document.querySelectorAll('[data-model]'))button.onclick=()=>{setModel(button.dataset.model);$('compare').scrollIntoView({behavior:'smooth'});};

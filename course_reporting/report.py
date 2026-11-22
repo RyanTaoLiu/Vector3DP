@@ -11,7 +11,7 @@ import zipfile
 import numpy as np
 import pyvista as pv
 
-from .metrics import fingerprint,evaluate_field,evaluate_layers,evaluate_toolpaths,leaves,EVALUATION_VERSION
+from .metrics import fingerprint,evaluate_field,evaluate_layers,evaluate_toolpaths,leaves,datasets,EVALUATION_VERSION
 
 HERE=Path(__file__).resolve().parent
 ORIGINS=('auto','participant','provided','refined','unknown')
@@ -166,11 +166,19 @@ def build_result(project,participant_id,case_id,*,selections=None,origins=None,n
 def _clean_mesh(mesh):
     """A report snapshot retains geometry/arrays, excluding external job links."""
     mesh=mesh.copy(deep=True)
-    for block in [mesh,*list(leaves(mesh))]:
-        for key in list(block.field_data):
-            if key in {'source_path','field_generator_job'} or any(word in key for word in
+    blocks=list(datasets(mesh))
+    toolpaths=any(getattr(b,'n_lines',0)>0 for b in blocks)
+    external={'fixed_axis_tool','support_collision_tool','compatible_export','curved_support_summary',
+              'bambu_a1_gcode','general_gcode','toolpath_point_export'}
+    for block in blocks:
+        fields=block.field_data
+        for key in list(fields):
+            if key in {'source_path','field_generator_job',*external} or any(word in key for word in
                     ('_job','_source','_output','pipeline_','_archive','_report','toolpath_point_export')):
-                del block.field_data[key]
+                del fields[key]
+        if toolpaths:
+            fields['course_snapshot_inspection_only']=[1]
+            fields['machine_export_supported']=[0]
     return mesh
 
 

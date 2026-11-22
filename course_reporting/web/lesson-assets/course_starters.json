@@ -1,0 +1,105 @@
+{
+  "format": "course-starters",
+  "version": 1,
+  "projects": [
+    {
+      "case": "T_5axis_stress_init",
+      "file": "T_5axis_stress_init.mapproject.zip",
+      "sha256": "1938040a2f60ce2d3041a673f10097e9c06dcdd841cfa47e001f23a2ea77fb27",
+      "bytes": 14064676,
+      "nominal_collision_status": "not_evaluated",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": false
+    },
+    {
+      "case": "T_5axis_Z_init",
+      "file": "T_5axis_Z_init.mapproject.zip",
+      "sha256": "470f3110db77a3656d9dfe0878643e7ed1b0034cf05eff5a5f33bf20d6a36e68",
+      "bytes": 14047469,
+      "nominal_collision_status": "not_evaluated",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": false
+    },
+    {
+      "case": "A_3axis_8mm",
+      "file": "A_3axis_8mm.mapproject.zip",
+      "sha256": "907d0f9738771089b8293792f539b96927e9df54c39b0e4df79386e0dbe6184d",
+      "bytes": 24747750,
+      "nominal_collision_status": "sampled_clear",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "A_3axis_4p5mm",
+      "file": "A_3axis_4p5mm.mapproject.zip",
+      "sha256": "496710e6520a619fdf325f8ee51798df908f97c5fe7b800a2d580ef2bceb59b0",
+      "bytes": 24740434,
+      "nominal_collision_status": "sampled_clear",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "A_5axis_collision",
+      "file": "A_5axis_collision.mapproject.zip",
+      "sha256": "caa5456176b66856395c53b1e10bcea7c5952594c376cd74b8e8d4fb8ce54b25",
+      "bytes": 24464810,
+      "nominal_collision_status": "sampled_clear",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "T_3axis_8mm_stress_init",
+      "file": "T_3axis_8mm_stress_init.mapproject.zip",
+      "sha256": "4142639d7eb3b881b32f45e97dac24ecbd403995c31d268ea56e025f65471744",
+      "bytes": 14092585,
+      "nominal_collision_status": "sampled_clear",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "T_3axis_8mm_Z_init",
+      "file": "T_3axis_8mm_Z_init.mapproject.zip",
+      "sha256": "2ec1d47cda6ccba4a7c09686b7edf47c70dfd2c3f8d6722db31c0844a0da39f4",
+      "bytes": 13552216,
+      "nominal_collision_status": "residual_hits",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "Fertility_without_collision",
+      "file": "Fertility_without_collision.mapproject.zip",
+      "sha256": "949c1ccd4e053b562f84df9fce2af16f08c259b3251fa79ea254c92b6eccd9b6",
+      "bytes": 7480743,
+      "nominal_collision_status": "residual_hits",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "Fertility_with_collision",
+      "file": "Fertility_with_collision.mapproject.zip",
+      "sha256": "28652b0f9645b2e36eb3ec946a3e3bf847b1af57de57133d09929100614a553e",
+      "bytes": 7470241,
+      "nominal_collision_status": "sampled_clear",
+      "field_match": true,
+      "missing_links": 0,
+      "tool_included": true
+    },
+    {
+      "case": "A_half_8mm_complete_practical",
+      "file": "A_half_8mm_complete_practical.mapproject.zip",
+      "sha256": "6908b825e4bcedf91f8e8dbd5f44169b3ac4390bcf42a9bcde72fcb3847dea7d",
+      "bytes": 26866122,
+      "missing_links": 0,
+      "inputs_and_checkpoints_portable": true,
+      "regular_support_density": 0.15
+    }
+  ]
+}

@@ -393,6 +393,12 @@ class GenerateCurvedSupportLayers(AlgorithmBase):
         layer_values: Path = Field(default=Path(), title="Scalar bounds / sampled schedule (optional)",
             description="Leave unset for automatic bounds. Online stepping uses a supplied schedule's endpoints; sampled stepping refines its levels for support. Saved refinement jobs can supply an explicit shared schedule.",
             json_schema_extra={"fileMode":"ExistingFile", "nameFilter":"Scalar schedule (*.txt);;All files (*)"})
+        shared_layer_values: Path = Field(default=Path(), title="Exact shared scalar schedule (optional)",
+            description="Use every supplied scalar level for BOTH model and support, without automatic stepping. Only reuse a schedule with its matching field and pose. Normal-height and backing checks remain active.",
+            json_schema_extra={"fileMode":"ExistingFile", "nameFilter":"Scalar schedule (*.txt);;All files (*)"})
+        reinforcement_posts_file: Path = Field(default=Path(), title="Bed reinforcement posts (optional JSON)",
+            description="Load checked bed-connected posts. File frame must be support-internal-y-up-mm. Each post specifies center_xz, top_y and radius. Whole-post model clearance is checked before extraction.",
+            json_schema_extra={"fileMode":"ExistingFile", "nameFilter":"Bed reinforcements (*.json)"})
         clearance: float = Field(default=.4, ge=0, title="Model clearance (mm)", description="A selected tree supplies its saved clearance automatically. For folder input, must match clearance_mm in the report.")
         branch_diameter: float = Field(default=2.4, gt=0, title="Minimum branch diameter (mm)")
         gradual_widening: bool = Field(default=True, title="Gradually widen branches toward bed",
@@ -506,8 +512,18 @@ class GenerateCurvedSupportLayers(AlgorithmBase):
         if saved_field:inputs['support_field_source']=saved_field
         if params.layer_values != Path():
             inputs["layer_values"] = str(params.layer_values.resolve())
+        if params.shared_layer_values != Path():
+            if params.layer_values != Path():raise ValueError("Choose either an exact shared schedule or scalar bounds, not both.")
+            inputs['shared_layer_values']=str(params.shared_layer_values.resolve())
+        posts=[]
+        if params.reinforcement_posts_file != Path():
+            record=json.loads(params.reinforcement_posts_file.read_text(encoding='utf-8-sig'))
+            if record.get('frame')!='support-internal-y-up-mm' or not isinstance(record.get('posts'),list):
+                raise ValueError('Bed reinforcement JSON needs frame=support-internal-y-up-mm and a posts array.')
+            posts=record['posts']
         settings = params.model_dump(exclude={"tree_preview","skeleton_folder","tetrahedral_volume","scalar_name","layer_values",
-            "clearance","display_build_axis","output_folder","gradual_widening","smooth_support_field_upward"})
+            "shared_layer_values","reinforcement_posts_file","clearance","display_build_axis","output_folder","gradual_widening","smooth_support_field_upward"})
+        if posts:settings['reinforcement_posts']=posts
         settings['branch_sizing'] = 'bambu' if params.gradual_widening else 'preserved'
         settings['field_platform_upward']=params.smooth_support_field_upward
         if not params.smooth_support_field_upward:

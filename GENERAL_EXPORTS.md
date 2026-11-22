@@ -1,17 +1,17 @@
 # General G-code and toolpath point exports
 
-Restart the current presets interface. Select a **toolpath** collection or patch, not the layer surfaces used to generate it. The existing Bambu A1 G-code 3MF export remains available and unchanged.
+Restart the current presets interface. Select a **toolpath** collection or patch, not the layer surfaces used to generate it. The existing Bambu A1 G-code 3MF export remains available.
 
 ## General Cartesian G-code
 
 Open **Algorithm → Post-processing → Printer export → General Cartesian → General Cartesian G-code**.
 
-1. Configure the profile or click **Load machine profile…** to load a JSON profile. The bundled `machine_profiles/generic_cartesian_fff.json` is a starting template, not a tested hardware preset.
+1. Choose **FLSUN Q5 · Layer2Gcode** or **Generic Cartesian FFF** from the built-in dropdown and click **Apply preset**, or click **Load machine profile…** to load your own JSON profile. The generic profile is a starting template. The FLSUN preset carries the saved Layer2Gcode tuning; see [preset details](machine_profiles/README.md).
 2. Enter your printer's **Start / pre-code** and **End / post-code** in the multiline editors. These are literal G-code. Start code must handle homing, thermal setup, leveling and priming as appropriate. End code handles shutdown/parking. The template deliberately does not guess those operations for your printer.
 3. Set filament diameter, flow, bead-area model, width fallback, and print/travel speeds. Stored point widths override the fallback. Heights must already exist and be valid; no nominal-height replacement is made.
 4. In **Advanced**, set extrusion positioning, maximum volume rate, retraction, offsets, the machine's axis limits and travel clearance. These controls start collapsed and indicate modified values. There is no implicit centering or scaling. The generic template's 0–250 mm bounds must be changed to your machine where necessary.
 5. Click **Save machine profile…** to reuse these settings on other models or computers. All profile values also persist in ordinary project settings and in the export's JSON report.
-6. Choose a fresh `.gcode` filename and Apply. The `.gcode.json` report includes the complete profile, path length, deposited volume and filament length. Existing G-code/report files are not overwritten.
+6. Choose a fresh `.gcode` filename and Apply. The `.gcode.json` report includes the complete profile, path length, deposited volume, filament length, per-role segment totals and actual speed ranges. Existing G-code/report files are not overwritten.
 
 The exporter uses the selected **in-memory toolpath geometry** and current per-point arrays. Geometry/array edits affect this output. Existing linked diagnostics are checked when present; this does not revalidate edited geometry for collisions. This differs from the specialized A1 action, which uses its saved pipeline files.
 
@@ -20,10 +20,11 @@ The exporter uses the selected **in-memory toolpath geometry** and current per-p
 At a point with height `h` and width `w`, **Rounded bead width** uses
 
 ```text
-A = h (w − h) + π h² / 4, requiring w ≥ h > 0.
+D = min(w, h)
+A = w h − (1 − π/4) D², requiring w > 0 and h > 0.
 ```
 
-**Spacing x height** uses `A = s h`, interpreting the width array (or fallback) as centerline spacing `s`. Choose the policy matching the meaning of your input widths; the exporter does not automatically classify walls versus infill or replace the specialized A1 slope corrections.
+**Spacing x height** uses `A = s h`, interpreting the width array (or fallback) as centerline spacing `s`. Choose the policy matching the meaning of your input widths. Role speed selection does not change this area formula or apply the specialized A1 slope corrections.
 
 For a segment from points `i` to `i+1`, with 3D length `L`, filament diameter `d` and flow multiplier `f`:
 
@@ -32,15 +33,25 @@ V = L × (A[i] + A[i+1]) / 2 × f
 ΔE = V / (π d² / 4)
 ```
 
-The volume-rate limit lowers print speed when needed. Deposited filament totals exclude retraction and custom start/end code. The report is a calculation, not a weighed physical measurement.
+The optional first-layer extrusion scale multiplies `f` once on the configured original main layers. The volume-rate limit uses this effective flow when lowering print speed. Deposited filament totals exclude retract/prime moves and custom start/end code. The report separately records generated retract, prime and net E totals.
+
+### Role speeds, acceleration and saved indices
+
+Set wall, infill, support, support infill and support contact speeds independently. Zero inherits the parent speed shown in the control label. Advanced settings include top surfaces and support platforms. The loader maps saved half-open point-index tag blocks onto extrusion line cells, using each edge's destination point. Travel destinations are excluded. These cell labels survive project saving and preserve the association when point numbering or display names change.
+
+`boundary_loop` selects wall settings; `inner_raster`, `sparse_infill` and `base_layer` select infill settings; `top_boundary_loop`, `top_inner_raster`, `top_layer` and `ironing` select top surface settings. Support contact tags select contact settings; regular support boundary and infill tags select their respective support settings. First-layer overrides use saved `layer_main` relative to `job_first_layer_main`; selecting a later patch does not turn it into the first layer.
+
+Older saved projects may lack detailed cell labels and original layer indices. Reload their processed height job through the toolpath loader to populate them, then save the project again. Without these labels, export uses coarse support labels or the base print setting and records fallback notes. It does not infer roles or first layers from collection order or filenames.
+
+In Advanced, explicit print, travel and retract/prime accelerations emit [Marlin M204 P, T and R](https://marlinfw.org/docs/gcode/M204.html). Zero leaves that firmware setting alone. Set a base print acceleration before adding role acceleration overrides, so the exporter can restore it between roles. Firmware maximum limits still apply. Retract and prime have separate lengths and speeds; prime length `-1` restores the retracted amount. Slow-start settings reduce speed over the beginning of each continuous strand.
 
 ### G-code conventions and current limits
 
 The implemented dialect is Cartesian FFF using Marlin/RepRap-style commands. After custom pre-code, the generated body sets millimeters, absolute XYZ, the chosen relative/absolute E mode, non-volumetric filament E, firmware flow 100%, and E origin zero. This applies the profile's flow multiplier once. See the primary documentation for [linear motion and feedrate](https://marlinfw.org/docs/gcode/G000-G001.html), [absolute coordinates](https://marlinfw.org/docs/gcode/G090.html), [relative E](https://marlinfw.org/docs/gcode/M083.html), [volumetric extrusion](https://marlinfw.org/docs/gcode/M200.html), and [firmware flow percentage](https://marlinfw.org/docs/gcode/M221.html).
 
-This version is **single-extruder, fixed-axis, host Z-up**. It does not generate rotary A/B/C commands. Experimental/layer-normal paths and unresolved or excessive support heights remain blocked from machine G-code. A separate, machine-specific postprocessor is required for five-axis kinematics.
+This version is **single-extruder, fixed-axis, host Z-up**. It does not generate rotary A/B/C commands. Experimental/layer-normal paths, invalid or unverified heights, and failed backing checks remain blocked from machine G-code. Explicitly capped support-height outliers can export with warnings; legacy or strict outliers require refinement. A separate, machine-specific postprocessor is required for five-axis kinematics.
 
-Between disconnected strands, the exporter retracts, lifts above the entire job's highest Z plus the chosen clearance, moves horizontally, descends and restores retraction. This conservative strategy can be slow on tall models. Bounds include the clearance lift. It is not a swept-head collision audit, and user pre/post-code and the initial physical machine state are not validated. No printer execution occurs when exporting.
+Between disconnected strands, the exporter retracts, lifts above the entire job's highest Z plus the chosen clearance, moves horizontally, descends and primes by the configured amount. This conservative strategy can be slow on tall models. Bounds include the clearance lift; circular bed checks also include half the bead width. Delta printers receive Cartesian XYZ moves and perform inverse kinematics in firmware. User pre/post-code and the initial physical machine state are not validated. No printer execution occurs when exporting.
 
 ## Plain toolpath point files
 

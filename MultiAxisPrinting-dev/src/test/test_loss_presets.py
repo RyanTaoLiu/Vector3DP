@@ -27,6 +27,21 @@ def mesh(stress=True):
     return m
 
 class LossPresetTests(unittest.TestCase):
+    def test_three_axis_main_decay_is_exported_separately_from_sdf(self):
+        defaults=Three.Parameters()
+        self.assertEqual((defaults.learning_rate_decay_every_epochs,defaults.learning_rate_decay_factor),(250,.1))
+        with tempfile.TemporaryDirectory() as root:
+            params=Three.Parameters(output_folder=Path(root),stress_loss=False,collision_training=False,
+                learning_rate_decay_every_epochs=10,learning_rate_decay_factor=.5,
+                sdf_lr_decay_step=123,sdf_lr_decay_factor=.2)
+            folder=prepare3(mesh(False),None,params)
+            job=json.loads((folder/'job.json').read_text())
+            training=job['pipeline']['training']
+            self.assertEqual((training['learning_rate_decay_every_epochs'],training['learning_rate_decay_factor']),(10,.5))
+            command=_command(_flatten_job(job,folder/'job.json',None))
+            self.assertEqual(command[command.index('--learning-rate-decay-every-epochs')+1],'10')
+            self.assertEqual(command[command.index('--learning-rate-decay-factor')+1],'0.5')
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
@@ -139,6 +154,8 @@ class LossPresetTests(unittest.TestCase):
             if axis==3:
                 root.child('input_spacing_mm').setValue(2.)
                 root.child('initializer_stress_grid_spacing_mm').setValue(3.)
+                root.child('learning_rate_decay_every_epochs').setValue(10)
+                root.child('learning_rate_decay_factor').setValue(.5)
             dialog.remember_settings()
             project=save_project(model,self.root/f'{axis}.mapproject')
             loaded=MeshTreeModel();apply_project(loaded,read_project(project))
@@ -148,6 +165,7 @@ class LossPresetTests(unittest.TestCase):
             self.assertEqual(p.learning_rate,9e-6)
             if axis==3:
                 self.assertEqual((p.input_spacing_mm,p.initializer_stress_grid_spacing_mm),(2.,3.))
+                self.assertEqual((p.learning_rate_decay_every_epochs,p.learning_rate_decay_factor),(10,.5))
             self.assertEqual(p.stress_weight,7.)
             self.assertFalse(p.stress_loss)
             self.assertFalse(reopened.param_view.parameter_widget.advanced_item.isExpanded())
