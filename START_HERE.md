@@ -1,40 +1,27 @@
 # Start here
 
-Work from the repository root containing `launch.py`. Keep
-`MultiAxisPrinting-dev/` and all five backend directories beside it.
-The source supports Windows x86-64, Linux x86-64 and macOS Apple Silicon/Intel;
-see INSTALL.md for prerequisites and current platform limits.
+1. Choose your [Windows, macOS or Linux installer](INSTALLERS.md).
+2. Complete setup, then use the application shortcut/menu entry described there.
+3. In the interface, open **Help → Course Instructions** for the exercises or
+   **Help → Interface wiki** for algorithm documentation.
 
-For a new Windows runtime, first follow [WINDOWS_INSTALL.md](WINDOWS_INSTALL.md).
-It includes the exact C++ workload/components and an installation route without
-MSVC using `--skip-native`.
+The automatic installers provide Miniforge/Python, pinned dependencies and the
+matching backend source. No existing Python/Conda environment is needed.
+Windows/Linux releases include native support-query binaries; Mac setup may
+request Apple's Command Line Tools. GPU computation is optional.
 
-For a new runtime:
+For manual installation, follow the [four numbered steps](INSTALLERS.md#manual-installation-optional).
+Use the named source ZIP linked there. `setup.py` creates the environment; normal
+launch after setup is `python launch.py --installed-runtime` from that same folder.
+Do not repeat installation for every launch.
 
-```text
-python setup.py --device auto
-python launch.py --installed-runtime
-```
+Starter models are under `MultiAxisPrinting-dev/data/mesh/` inside the selected
+application version. Read [TEST_MODELS.md](TEST_MODELS.md) before selecting inputs.
+The remeshed cube is a small initial test. Run outputs and reports are accessible
+through **File → Run reports…**; project saves and final exports use your chosen
+destination.
 
-Linux also provides `bash setup_linux.sh`; macOS provides `bash setup_macos.sh`;
-Windows provides `setup_windows.cmd`. The pinned profiles, installation code,
-CPU/CUDA selection and numerical execution are unchanged from the supplied ZIP.
-
-For an existing complete native environment, activate it and run:
-
-```text
-python launch.py --device auto
-```
-
-Or call its Python by absolute path from this repository. Reuse the runtime at
-its original location; do not move a Conda environment. Mac uses CPU, not MPS.
-CPU fallback does not replace a working desktop/OpenGL driver.
-
-`python test_runner.py preflight` checks the installation. `checks` runs bounded
-acceptance tests; `gui` opens the interface. Use `--runtime-python` with an
-absolute native Python path when reusing an external runtime. Tests and GUI use
-can create local logs and output folders; these are excluded from Git.
-
-Open `docs/index.html` or Help → Interface wiki for instructions. Test models
-are in `MultiAxisPrinting-dev/data/mesh/`; read TEST_MODELS.md first. Start with
-the remeshed cube, using Preserve surface facets off when testing refinement.
+See [installation folders and logs](INSTALLERS.md#installation-folders),
+[platform requirements](INSTALL.md), [download prompts](DOWNLOAD_SECURITY.md)
+and [updating an existing installation](UPDATE_INTERFACE.md) as needed.
+An installed CPU runtime still needs a working desktop/OpenGL driver for the GUI.

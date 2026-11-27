@@ -21,8 +21,8 @@
   },
   {
     "path": "BOOTSTRAP_INSTALLERS.md",
-    "bytes": 11585,
-    "sha256": "e939687de50e63e26c408b92d7e8f28253adb0354fb65ef407887d8248dba530"
+    "bytes": 3455,
+    "sha256": "387d3e7ec131ed97e189c82604e9a5f8ab7627e6b7d9c79eb4480993a6912d90"
   },
   {
     "path": "COURSE_SLICING.md",
@@ -580,6 +580,11 @@
     "sha256": "93c568dd90e89f3a13befbb87fd3c912bf6e5f07cf408f93fe1ebf67745cf81d"
   },
   {
+    "path": "DOWNLOAD_SECURITY.md",
+    "bytes": 2466,
+    "sha256": "3c657b694f1b6101c451ee919ff992bdb238408eb56a846d06a85d824d8194e3"
+  },
+  {
     "path": "ENVIRONMENTS",
     "bytes": 36,
     "sha256": "295b83b0f8549240ae66b4b71adefdb1f4a7bec6a681a068d8a8dd3f0909154b"
@@ -591,18 +596,23 @@
   },
   {
     "path": "INSTALL.md",
-    "bytes": 9258,
-    "sha256": "9150feeb796dc65211a3804f5dd4d4f6d13d0766ee2f1ca56e33debf40a725f9"
+    "bytes": 6405,
+    "sha256": "4e5d94db99470fd4ba45168aa946ffa0957a2695d9d386bbf613a71f701013f3"
   },
   {
     "path": "INSTALLERS.md",
-    "bytes": 20811,
-    "sha256": "7b4bbf9b7c36980205f8db957046cc40b866d5511355594f06b32b14bc9c765c"
+    "bytes": 22523,
+    "sha256": "3a7998607471cf36fe72787b17a3bcc870389c40d1336ec2fecb4128c96f4c06"
   },
   {
     "path": "LICENSE_STATUS.md",
     "bytes": 909,
     "sha256": "d526084f309032a7613dab330876b3592390deaa7053b2425bd7e3e9148162c0"
+  },
+  {
+    "path": "MAP_BACKEND_DOWNLOAD.md",
+    "bytes": 2557,
+    "sha256": "06505537225de3761170707dc0b9aa0f5ba9d4259db1ed43f44c4695ce3ef770"
   },
   {
     "path": "MAP_BUNDLE.json",
@@ -2726,8 +2736,8 @@
   },
   {
     "path": "OS_INSTALLATION_NOTES.md",
-    "bytes": 411,
-    "sha256": "b7ca09b32fdfae2cc622be80656754f57ddecba387e7e14189d3633f58e9c400"
+    "bytes": 1798,
+    "sha256": "e4b19ed24b6e541fe33788beaef1bb3d5eeb0b3c4cb10711c0da0667c70882e3"
   },
   {
     "path": "PACKAGE_CONTENTS.json",
@@ -2736,8 +2746,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 10486,
-    "sha256": "c50b17f329c555d1c11395bd68aeb96724f45af58d92e04aed567c40bfd1f240"
+    "bytes": 10763,
+    "sha256": "1e00c6e8695b0bf7ad6b81d5ff6f49ab2c21c4cec7df54920a08fc29753d2888"
   },
   {
     "path": "README_PRESETS.md",
@@ -2746,8 +2756,8 @@
   },
   {
     "path": "START_HERE.md",
-    "bytes": 1697,
-    "sha256": "aa1d382ea27ba128e0ef8009a77dd65d8a724205b6e8f7c9f91273cace1f5e7e"
+    "bytes": 1562,
+    "sha256": "c0e9b708284f770c459676d14b1dc1fc6f0a94d03938c5b62a058711615e8740"
   },
   {
     "path": "SURFACE_FIELD_TOOLPATHS.md",
@@ -3086,8 +3096,8 @@
   },
   {
     "path": "UPDATE_INTERFACE.md",
-    "bytes": 2560,
-    "sha256": "5fdc4f5f622fa39c2b53ce7c091dedb9f94db07298ece971d22d58ce50d56b5e"
+    "bytes": 2998,
+    "sha256": "486b29537e895086e4a1e99d5707fbcf273ca5c298566fb1859be68877a48993"
   },
   {
     "path": "VERSION",
@@ -3096,13 +3106,13 @@
   },
   {
     "path": "WINDOWS_CUDA_SETUP.md",
-    "bytes": 1231,
-    "sha256": "952b9daed7859cda1dab7b990e6604a059dfd93b41b62b03e2994fe91957d6ba"
+    "bytes": 1543,
+    "sha256": "10e4eb3418d39b76f07b251ddfdc31b519d013152817c97f5a832461a4e2ac94"
   },
   {
     "path": "WINDOWS_INSTALL.md",
-    "bytes": 5784,
-    "sha256": "43d6db0edc4c80f433dcdc9213ed78db13569f2383e21732ab4d504867da41cf"
+    "bytes": 3702,
+    "sha256": "0dfbeeaf9318815bb5557645b3da86947958964b73d1db5382c81484d04afe36"
   },
   {
     "path": "check_environment.py",
@@ -3646,8 +3656,8 @@
   },
   {
     "path": "docs/installation.html",
-    "bytes": 7957,
-    "sha256": "02688ae6a1e450a9597559665d44674679b04dd907d901caae0685fe783750e0"
+    "bytes": 5954,
+    "sha256": "2a57b5450ee7b9513ced598a35f06daa59c83c7bfb1811bf04866503217aff0d"
   },
   {
     "path": "docs/logs.html",

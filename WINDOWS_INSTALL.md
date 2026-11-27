@@ -1,122 +1,77 @@
-# Windows: install and launch the interface
+# Windows installation and launch
 
-Use these steps on a new Windows x86-64 computer. If the interface already
-launches using a working environment, reuse that environment; these prerequisites
-do not need to be installed again for the course update.
+## Recommended: automatic installer
 
-## 1. Extract the complete application
+1. Download [MultiAxisPrinting-Setup-Windows.exe](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/MultiAxisPrinting-Setup-Windows.exe).
+2. Open it and keep the default per-user destination, or choose a writable folder.
+3. Leave automatic CUDA/CPU selection enabled, or select **CPU only**.
+4. Select **Install / Check** and wait for **Setup passed**.
+5. Select **Launch interface**. On later visits, use the **MultiAxisPrinting**
+   Desktop or Start-menu shortcut. **MultiAxisPrinting Instructions** opens the guide.
 
-Right-click the application ZIP, choose **Extract All**, and extract it into a
-writable folder. Open the folder containing `setup.py`, `launch.py` and
-`launch_windows.cmd`. Keep the folders inside it together.
+This route installs its own Miniforge/Python environment. It includes verified
+support-query C++ binaries, so **MSVC, a separate CUDA Toolkit and manual Conda
+activation are not required**. A GPU driver must already be installed if CUDA
+computation is wanted. See [download prompts](DOWNLOAD_SECURITY.md) if Windows
+blocks the downloaded file.
 
-The examples below use `C:\MultiAxisPrinting`. Replace that path with the
-folder you actually extracted. Do not run setup from inside the ZIP viewer.
+## Manual/source fallback
 
-## 2. Install Miniforge
-
-1. Open the [official Miniforge download page](https://conda-forge.org/download/).
-2. Download the **Windows x86-64** installer (`Miniforge3-Windows-x86_64.exe`).
-3. Run it and complete the installation. A per-user installation is suitable.
-4. Open **Miniforge Prompt** from the Windows Start menu.
-5. Check that these commands print version numbers:
-
-```cmd
-conda --version
-python --version
-```
-
-Use Miniforge Prompt for application setup. With Miniforge's default Windows
-installation, a normal Command Prompt or PowerShell window may not find Conda.
-You do not need to change the system PATH for these instructions.
-
-## 3. Choose whether to install the C++ build tools
-
-The Windows interface can run without a C++ compiler. The compiler builds two
-optional support-query accelerators. Skipping their compilation uses the
-existing exact fallbacks, which can be slower for support processing. This
-choice is separate from whether PyTorch uses NVIDIA CUDA or CPU.
-
-### Quick start: launch without MSVC
-
-In **Miniforge Prompt**, run:
+Use the [numbered manual setup](INSTALLERS.md#manual-installation-optional), including
+its named source ZIP. Install Miniforge Windows x86-64 once, then open
+**Miniforge Prompt** from Start. For an application extracted to your user folder:
 
 ```cmd
-cd /d "C:\MultiAxisPrinting"
-python setup.py --device auto --skip-native
-```
-
-Wait for setup to finish successfully, then continue to step 4. A separate
-CUDA Toolkit is not required for the bundled prebuilt PyTorch wheels.
-
-### Full installation: include the compiled support accelerators
-
-1. Open [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
-   and click **Download Build Tools**.
-2. Run the downloaded installer. It opens **Visual Studio Installer**.
-3. In **Workloads**, select **Desktop development with C++**.
-4. In the **Installation details** panel, make sure these are selected:
-
-   | Component | What to select |
-   |---|---|
-   | MSVC compiler | Stable **MSVC C++ x64/x86 build tools**. The exact label depends on the installer version; a Visual Studio 2022 installer calls these **MSVC v143 – VS 2022 C++ x64/x86 build tools**. |
-   | Windows SDK | A recommended **Windows 10 SDK** or **Windows 11 SDK**. Keep the workload's recommended SDK selected. |
-
-5. Keep the other workload defaults and click **Install**. For an existing
-   Visual Studio installation, use **Modify** to add the same workload/components.
-6. Wait until installation completes. Restart Windows if the installer requests it.
-7. Reopen **Miniforge Prompt** and run:
-
-```cmd
-cd /d "C:\MultiAxisPrinting"
+conda activate base
+cd /d "%USERPROFILE%\MultiAxisPrinting"
 python setup.py --device auto
-```
-
-The standalone Build Tools installer is sufficient; the full Visual Studio IDE
-is not required. The Visual C++ Redistributable alone does not include `cl.exe`,
-the compiler used to build these accelerators.
-
-To verify the compiler separately, open **x64 Native Tools Command Prompt** or
-**Developer Command Prompt for Visual Studio** from the Start menu and run
-`cl`. A Microsoft compiler version banner confirms the compiler is available;
-a following “no source files” message is expected when no file was supplied.
-`cl` being unavailable in an ordinary Miniforge Prompt alone does not prove
-the tools are missing: application setup also attempts to find the installed
-Build Tools automatically.
-
-## 4. Launch the desktop interface
-
-After setup reports success, run from the same extracted application folder:
-
-```cmd
 python launch.py --installed-runtime
 ```
 
-On later visits, double-click **launch_windows.cmd**. Keep the installed runtime
-at its original location. Launching the interface does not require repeating
-setup each time.
+Use your actual extracted path. Setup creates `.runtime\win-64\`, installs the
+pinned packages and verifies its prebuilt accelerators. It does not install the
+application's dependencies into `base`. On later visits activate `base`, change
+to the same folder and run only the launch command.
 
-## 5. Open the course instructions
+For deliberate application-environment activation after setup:
 
-In the interface, choose **Help → Course Instructions**. Alternatively,
-double-click **open_course_windows.cmd** in the extracted application folder.
-Reading the course guide requires no application setup, login, or submission.
+```cmd
+cd /d "%USERPROFILE%\MultiAxisPrinting"
+conda activate ".\.runtime\win-64"
+python launch.py
+```
 
-## If something fails
+The environment is identified by a path, not a required Conda name. For a custom
+prefix, use the interpreter/environment path recorded in `.runtime\selection.json`.
 
-| Message or symptom | Next step |
-|---|---|
-| `conda` or `python` is not recognized | Open **Miniforge Prompt** from Start, then change into the extracted application folder. |
-| `setup.py` cannot be found | Open the folder that actually contains `setup.py`; extracted ZIPs can have an extra outer folder. |
-| MSVC/compiler/Windows SDK error | Complete step 3's C++ workload and SDK checklist, or use the quick-start route with `--skip-native`. |
-| Runtime destination already exists after a failed setup | Do not delete a working environment. Choose a fresh destination, for example `python setup.py --device auto --skip-native --prefix ".runtime\win-64-fallback"`. The launcher uses the runtime recorded by a successful setup. |
-| Setup completed but the application closes | Launch from Miniforge Prompt using the command in step 4 so the error remains visible. Keep the complete terminal message for troubleshooting. |
+## Find installed files and repair
 
-## Official references
+The automatic installer's default base is `%LOCALAPPDATA%\MultiAxisPrinting`.
+Versioned source is under `versions\<release-id>\`. Shortcut **Properties** shows
+the exact `--launch` root and **Start in** folder; do not select a version by date.
+Starter models are in `MultiAxisPrinting-dev\data\mesh\`. Use **File → Run reports…**
+inside the interface for run outputs. Project saves and final exports use your
+selected destination.
 
-- [Miniforge Windows installation and shell behavior](https://github.com/conda-forge/miniforge)
-- [Microsoft: install C++ Build Tools](https://learn.microsoft.com/en-us/cpp/overview/acquire-msvc)
-- [Microsoft: workload, SDK and compiler verification](https://code.visualstudio.com/docs/cpp/config-msvc)
+Automatic setup logs are `setup-*.log` in the installation base; launch errors
+are in the selected version's `.runtime\launch.log`. To repair that version,
+open the same installer, keep its destination, select **Repair using a fresh
+runtime**, then **Install / Check**. Earlier runtime attempts are retained.
+For a new release, install it as its own version and retain saved projects and
+their referenced data. See [updating](UPDATE_INTERFACE.md).
 
-These are setup instructions. A fresh Windows/MSVC installation was not
-performed while editing this guide.
+## Optional: compile the native helpers yourself
+
+This is unnecessary for the normal Windows release. For an explicit source build,
+install [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
+select **Desktop development with C++**, and keep the x64/x86 MSVC compiler and a
+recommended Windows SDK. The full Visual Studio IDE is unnecessary. From the
+application folder use a fresh prefix:
+
+```cmd
+python setup.py --device auto --native-mode build --prefix ".runtime\win-64-source-build"
+```
+
+To check the compiler itself, run `cl` in **x64 Native Tools Command Prompt**.
+This is separate from CUDA selection. `--skip-native` is an explicit slower
+fallback for manual setup, not the standard route for machines without MSVC.

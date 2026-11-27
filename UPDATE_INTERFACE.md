@@ -1,36 +1,60 @@
-# Updating an existing interface
+# Updating an existing installation
 
-Maintenance update: 18 November 2026, revision 4.
+## Install a newer application release
 
-Close the interface. Copy these four files into the installation folder, beside `launch.py`:
+1. Save the project and close the interface.
+2. Download the installer for your OS from [INSTALLERS.md](INSTALLERS.md).
+3. Install it as its own version or choose a new writable installation base.
+4. Open the new version through its shortcut/menu entry. Keep the earlier
+   application folders and runtime until saved projects and linked data are checked.
 
-- `update_interface.py`
-- `UPDATE_INTERFACE.command`
-- `UPDATE_INTERFACE.cmd`
-- `UPDATE_INTERFACE.md`
+Application updates do not move saved projects or copy their referenced job data
+automatically. For transfer to another computer, export a project bundle rather
+than relying on links to old folders. Keep original model inputs, checkpoints,
+prints and reports. Do not move an installed Conda environment to a new path.
 
-On **Mac**, double-click `UPDATE_INTERFACE.command`. On **Windows**, double-click `UPDATE_INTERFACE.cmd`. Restart using your usual launcher once the update completes.
+## Repair the same installer version
 
-If macOS does not run the command file, open Terminal in the installation folder and run:
+| Platform | Repair route |
+|---|---|
+| Windows | Reopen that version's EXE, keep the original destination, select **Repair using a fresh runtime**, then **Install / Check**. Earlier runtime attempts remain. |
+| Linux | Run the same `.sh` installer with `--fresh` and the same destination. Earlier runtime attempts remain. |
+| Mac | Re-run the complete extracted setup to check/reuse its runtime. For an isolated fresh attempt, choose a new base using the command below. |
+| Manual source ZIP | Use `python setup.py --check-only` to check the existing default prefix. For an incomplete installation, use a fresh application folder or an explicit fresh `--prefix`. |
 
-```sh
-bash UPDATE_INTERFACE.command
+Mac fresh attempt, using the actual extracted command-file path:
+
+```bash
+MULTIAXIS_INSTALL_DIR="$HOME/.local/share/multiaxisprinting-repair" bash "/path/to/extracted/Install MultiAxisPrinting.command"
 ```
 
-On Linux, use that same command, or run the Python script directly:
+Linux fresh runtime, using the same base as the earlier installation:
 
-```sh
-python3 update_interface.py --package .
+```bash
+bash "$HOME/Downloads/MultiAxisPrinting-Setup-Linux.sh" --fresh
 ```
 
-The update uses the existing Python 3.10+ installation and works offline. It applies the consistent light theme and fixes the mesh tree's Solid / Mesh / Points icons, tooltips and click targets. Generated objects show their result type and source, such as "Support layers · A bracket half scale", with numbered labels where needed. Full processing names remain on hover. The column can be resized and long text is shortened in the middle. Geometry, numerical algorithms, stored mesh names, saved projects and environments remain unchanged. This update supports the original package and earlier icon/name updates.
+Add the earlier `--destination` or `MULTIAXIS_INSTALL_DIR` value if a custom base
+was used. Mac's setup script has no `--fresh` command-line option; do not pass the
+Linux flag to it. Review [logs and installation locations](INSTALLERS.md#installation-folders)
+when identifying a version.
 
-Revision 4 also makes **Saved-field support repair** visible in the paired toolpath dialog. Turning it off uses triangle-mesh lifting and disables field-backed hole repairs. If no saved field/model is linked, planning uses mesh lifting; conflicting projections are still rejected. Linked files that are missing or invalid raise an error rather than silently disabling repair. Existing defaults are retained. This checkbox does not change layer-gap refinement. Field-repair reports include lifting-axis displacement, an initial normalized field-error estimate and elapsed repair time. A native-distance setup issue with float32 model meshes is corrected by converting query arrays to the required types. This does not refine layer meshes or alter their coordinates.
+## Older appearance-only updater
 
-Original changed files are saved below `.map_patch_backups/interface-appearance-20261118/`. All component updates are validated before anything is changed; unexpected local source changes are refused. To check without changing files:
+`update_interface.py`, `UPDATE_INTERFACE.command` and `UPDATE_INTERFACE.cmd`
+are a fixed, versioned appearance/icon patch. They are **not a general updater**
+and do not download future application releases, backends or course materials.
+Use them only with the matching maintenance update's instructions. They preserve
+backups under `.map_patch_backups/interface-appearance-20261118/` and reject
+unexpected source changes.
 
-```sh
-python3 update_interface.py --check
+For that patch only, close the app and place its matching files beside `launch.py`.
+With Python available, inspect its proposed changes without applying them:
+
+```text
+python update_interface.py --package . --check
 ```
 
-This is a versioned maintenance update, not a downloader for future releases. A fresh checkout of `dev2` already contains these fixes. Native Mac/Linux rendering still needs tester confirmation.
+Keep the patch's complete output if it refuses the installation; use the normal
+new-release/repair route instead of editing its guards. Read
+[download prompts](DOWNLOAD_SECURITY.md) when an OS blocks a downloaded file.

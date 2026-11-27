@@ -36,8 +36,7 @@ First setup downloads the exact tested backend from the public
 checks its hashes and keeps it locally. Normal launch does not download code.
 Read the [package installation notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/INSTALLERS.md)
 for prerequisites and offline backend installation. These are development releases. See the
-[release verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/VERIFICATION.json) for the exact Windows/Linux
-tests and the remaining fresh-install/native-Mac limits. For blocked downloads,
+[Windows/Mac verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/VERIFICATION.json) and [Linux verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/VERIFICATION.json) for tested scope and fresh-install limits. For blocked downloads,
 read **DOWNLOAD_SECURITY.md** inside the extracted application package.
 
 ### Downloads, installed files and later launches
@@ -66,7 +65,7 @@ and manual/offline installation.
 
 ### Manual/source installation (fallback)
 
-Use these steps if you choose manual setup instead of the Windows, Mac or Linux installer.
+Use these steps only if you choose the source ZIP instead of an automatic installer. The shared source ZIP includes all four platform profiles.
 
 **1. Install Miniforge once.** Download the installer for your OS/CPU from the
 [official Miniforge page](https://github.com/conda-forge/miniforge#install).
@@ -75,8 +74,8 @@ the shell-initialization prompt, then open a new Terminal. If Conda already work
 use that installation. [Miniforge installation steps for each OS](INSTALLERS.md#step-1-install-miniforge-once).
 
 **2. Download and extract the application.** From the
-[interface release](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2),
-download the file named **application.zip**. Extract it to `C:\MultiAxisPrinting`
+[shared manual source download](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/application.zip),
+download the file named **application.zip**. Extract it to `%USERPROFILE%\MultiAxisPrinting`
 on Windows, or `~/MultiAxisPrinting` on Mac/Linux. The extracted folder must
 contain `setup.py` and `launch.py`. If you choose another folder, use its path
 in the commands below.
@@ -87,7 +86,7 @@ Windows — in **Miniforge Prompt**:
 
 ```cmd
 conda activate base
-cd /d "C:\MultiAxisPrinting"
+cd /d "%USERPROFILE%\MultiAxisPrinting"
 python setup.py --device auto
 python launch.py --installed-runtime
 ```
@@ -116,8 +115,8 @@ python launch.py --installed-runtime
 ```
 
 You do not need to repeat setup. The launcher uses the recorded application
-environment. See the [manual setup guide](INSTALLERS.md#linux-and-manualsource-installation)
-for explicit Conda activation, installation checks and common setup messages.
+environment. See the [manual setup guide](INSTALLERS.md#manual-installation-optional)
+for explicit Conda activation, installation checks and common setup messages. Close the interface before running setup, checks or repair.
 
 
 ## Bundled MAP tools
