@@ -1,6 +1,6 @@
 # Install MultiAxisPrinting
 
-Download the [installation packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map).
+Download the [installation packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2).
 
 | Platform | Package | Start |
 |---|---|---|
@@ -14,7 +14,7 @@ Windows/Linux use NVIDIA CUDA when available, with CPU fallback; Mac profiles us
 
 ## MAP backends
 
-Setup installs the exact [MAP backend release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27)
+Setup installs the exact [MAP backend release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27-r2)
 specified by `MAP_BACKEND_LOCK.json`. It verifies the archive and every member
 before installing the component folders. Normal launch and check-only use the
 installed files without a download. Source files that differ from the lock are
@@ -24,7 +24,7 @@ For offline backend installation, download the matching MAP ZIP and run this
 from the extracted interface folder before normal setup:
 
 ```text
-python map_backend.py --archive /path/to/MAP-backends-2026-11-27.zip
+python map_backend.py --archive /path/to/MAP-backends-2026-11-27-r2.zip
 ```
 
 ## Manual/source installation (fallback)
