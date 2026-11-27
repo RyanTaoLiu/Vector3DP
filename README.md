@@ -1,5 +1,21 @@
 # MultiAxisPrinting — combined cross-platform interface
 
+<!-- BEGIN INTERFACE INSTALLERS -->
+## Interface installers (development prerelease)
+
+[Download Windows, macOS and Linux/source packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27) · [Installation notes](INSTALLERS.md)
+
+The installers include test models, the offline wiki/course guide and the tested
+backend snapshot. **MAP backend algorithms and integration:**
+[neelotpal-d/MAP](https://github.com/neelotpal-d/MAP).
+The GUI, existing FEA implementation and third-party components retain their
+original authorship and notices. Source links are visible in the installers.
+
+Use the uploaded **application.zip** for the exact reviewed source snapshot;
+GitHub's automatic source archives at the release tag may differ. Fresh-machine
+installation is still a manual check; see the release verification notes.
+<!-- END INTERFACE INSTALLERS -->
+
 GUI, existing FEA functionality and bundled MAP backends. The application source
 is under `MultiAxisPrinting-dev/`; the launchers and five backend folders must
 remain siblings at the repository root. Run the application from this root.
