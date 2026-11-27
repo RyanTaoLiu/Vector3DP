@@ -13,7 +13,7 @@ initial setup.
 
 ### Recommended: use the installation packages
 
-Download the [Windows/macOS installer release](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2) and choose your platform:
+Choose the installer for your operating system from the table below.
 
 | Platform | Package | Install and launch |
 |---|---|---|

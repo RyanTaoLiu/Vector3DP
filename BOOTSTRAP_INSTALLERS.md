@@ -5,7 +5,7 @@ and offline course pages. They download a dedicated Miniforge environment and ru
 hash-locked dependency installer. Participants do not need an existing Python,
 Miniforge, terminal configuration or MSVC installation on Windows.
 
-Download the development prerelease from [GitHub Releases](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2).
+Choose the Windows, macOS or Linux installer from the [installation guide](INSTALLERS.md).
 The **MAP backend algorithms and integration** originate from
 [neelotpal-d/MAP](https://github.com/neelotpal-d/MAP); the **GUI and existing FEA**
 retain their [MultiAxisPrinting authorship](AUTHORS.md). The Windows setup screen

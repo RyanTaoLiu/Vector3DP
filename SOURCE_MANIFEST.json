@@ -21,8 +21,8 @@
   },
   {
     "path": "BOOTSTRAP_INSTALLERS.md",
-    "bytes": 11846,
-    "sha256": "3183eec7d73ed2b93cd0d58734a20e1dd43a41d58c29ed0091143bb59257e373"
+    "bytes": 11585,
+    "sha256": "e939687de50e63e26c408b92d7e8f28253adb0354fb65ef407887d8248dba530"
   },
   {
     "path": "COURSE_SLICING.md",
@@ -596,8 +596,8 @@
   },
   {
     "path": "INSTALLERS.md",
-    "bytes": 20411,
-    "sha256": "6c3a539f2b64b113d792c7532359dd556a9d6375a8d42d876fd50aa64d594f78"
+    "bytes": 20811,
+    "sha256": "7b4bbf9b7c36980205f8db957046cc40b866d5511355594f06b32b14bc9c765c"
   },
   {
     "path": "LICENSE_STATUS.md",
@@ -2736,8 +2736,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 10584,
-    "sha256": "c50ca95a249a8214a7eab22aaf602b9a7c63ae0b1b66c845352b96879f151e80"
+    "bytes": 10486,
+    "sha256": "c50b17f329c555d1c11395bd68aeb96724f45af58d92e04aed567c40bfd1f240"
   },
   {
     "path": "README_PRESETS.md",
