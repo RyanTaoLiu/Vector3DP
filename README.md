@@ -1,50 +1,79 @@
 # MultiAxisPrinting — combined cross-platform interface
 
 <!-- BEGIN INTERFACE INSTALLERS -->
-## Interface installers — MAP backend downloads
-
-[Download Windows, macOS and Linux/source packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map) · [Installation notes](INSTALLERS.md)
-
-First-time setup installs the exact tested backend directly from the public
-[MAP release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27),
-verifies its ZIP and every source file, and caches it locally. Later launches
-and check-only use the local source without a network download.
-
-**Backend algorithms and integration:** [neelotpal-d/MAP](https://github.com/neelotpal-d/MAP).
-The GUI, existing FEA and third-party components retain their authorship/notices.
-The frontend source is **application.zip**; its **MAP_BACKEND_LOCK.json** pins the
-separate backend source. Automatic tag-source archives may differ. This remains
-a development prerelease for manual final installation checks.
+**Installer packages:** [Windows, macOS and Linux/source downloads](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map).
+See [Install and launch](#install-and-launch) below.
 <!-- END INTERFACE INSTALLERS -->
 
-GUI, existing FEA functionality and bundled MAP backends. The application source
-is under `MultiAxisPrinting-dev/`; the launchers and five backend folders must
-remain siblings at the repository root. Run the application from this root.
+Cross-platform interface for FEA, slicing, support generation, toolpaths and
+export, using MAP backend algorithms. Use the installation packages below for
+initial setup.
 
 ## Install and launch
 
-**Windows first-time setup:** [step-by-step Windows guide](WINDOWS_INSTALL.md),
-including the Miniforge download, C++ workload checkboxes and a route without MSVC.
+### Recommended: use the installation packages
 
-See [INSTALL.md](INSTALL.md) for Windows x86-64, Linux x86-64 and macOS Apple
-Silicon/Intel prerequisites and locked installation profiles.
+Download the current [installer release](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map) and choose your platform:
+
+| Platform | Package | Install and launch |
+|---|---|---|
+| Windows x86-64 | [MultiAxisPrinting-Setup-Windows.exe](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/MultiAxisPrinting-Setup-Windows.exe) | Open the EXE, choose **Install / Check**, then **Launch interface**. Use the installed shortcut on later launches. |
+| macOS 14+, Apple Silicon or Intel | [MultiAxisPrinting-Setup-macOS.zip](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/MultiAxisPrinting-Setup-macOS.zip) | Extract the complete ZIP and open **Install MultiAxisPrinting.app**. Follow the prompts, then open **MultiAxisPrinting.app** in your user Applications folder. |
+| Linux x86-64 | [application.zip](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/application.zip) | Extract into a fresh folder and follow **INSTALL.md** inside the package. This is the Linux/source package; a graphical Linux installer is not supplied. |
+
+**Windows and macOS:** setup creates its own private Miniforge/Python environment
+and installs the pinned dependencies. You do not need to install Conda/Python
+separately or manually activate an environment. Mac setup may request Apple's
+Command Line Tools. The default Windows native accelerators need no MSVC install.
+Windows/Linux select NVIDIA CUDA when usable, with CPU fallback; Macs use CPU.
+
+First setup downloads the exact tested backend from the public
+[MAP release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27),
+checks its hashes and keeps it locally. Normal launch does not download code.
+Read the [package installation notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/INSTALLERS.md)
+for prerequisites and offline backend installation. This interface repository is
+private, so downloading its release assets requires access; an installer received
+directly can run without a GitHub login.
+
+These are development prerelease packages for manual final checks. See the
+[release verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/VERIFICATION.json) for the exact Windows/Linux
+tests and the remaining fresh-install/native-Mac limits. For blocked downloads,
+read **DOWNLOAD_SECURITY.md** inside the extracted application package.
+
+### Manual/source installation (fallback)
+
+Use this route if the packaged installer cannot be used or you need a developer
+setup. Download **application.zip from the same release**, extract it into a fresh
+folder, and open a Miniforge/Conda terminal there. Follow the package's **INSTALL.md**
+for your OS, environment manager and locked dependency profile. The
+[Windows manual setup guide](WINDOWS_INSTALL.md) is an alternative for source setup.
+
+From the folder containing `setup.py` and `launch.py`:
 
 ```text
 python setup.py --device auto
 python launch.py --installed-runtime
 ```
 
-Or activate an existing complete compatible environment and run `python launch.py`.
-Do not move an installed Conda environment between folders or operating systems.
-See [START_HERE.md](START_HERE.md) for the short guide. Backend maintenance
-revisions and exact bundled source hashes are recorded in `MAP_BUNDLE.json`.
+If you already have a complete compatible environment, activate it and run
+`python launch.py`. Download-based source packages need their pinned MAP backend
+installed by setup first. Full development checkouts can use their included
+backend folders. Keep the GUI/backend folders as siblings at the application root;
+do not move an installed Conda environment between folders or operating systems.
+GitHub's automatic tag-source archives may differ from the reviewed release
+artifacts, so use the uploaded **application.zip** for this fallback.
+
+See [START_HERE.md](START_HERE.md) for first use after installation. For an
+existing installation, retain saved projects and use the matching release’s repair
+or updater instructions when provided.
 
 ## Bundled MAP tools
 
 Backend algorithms are provided by [MAP](https://github.com/neelotpal-d/MAP).
-This repository includes the tested source
-snapshot directly; MAP is not a separately downloaded runtime dependency yet.
-`MAP_BUNDLE.json` identifies the snapshot and exact backend file hashes.
+Published download-based installers obtain a pinned, hash-verified backend
+from MAP during setup; full development checkouts can use their included source.
+`MAP_BUNDLE.json` records the snapshot and source hashes, and the release package
+includes `MAP_BACKEND_LOCK.json` for the exact downloaded backend.
 
 | Directory | Purpose |
 |---|---|
