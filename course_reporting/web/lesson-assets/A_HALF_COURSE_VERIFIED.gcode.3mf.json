@@ -1,0 +1,31 @@
+{
+  "format": "course-prepared-preview",
+  "version": 1,
+  "file": "A_HALF_COURSE_VERIFIED.gcode.3mf",
+  "bytes": 28277647,
+  "sha256": "1d6e21b0aadcc8fac78470d46d31d505f3cb820255b614f17c87c2bff6c38993",
+  "scope": "Half-A 8 mm practical with 15% regular support infill; full height, backing, deposition and motion checks passed. Physical printing is a separate trial.",
+  "generated_from_fresh_FEA_and_training": true,
+  "automatic_refinement": false,
+  "shared_scalar_levels": 533,
+  "rooted_contacts": 845,
+  "unrooted_contacts": 0,
+  "height_backing_status": "recorded_checks_clear",
+  "A1_export_verification": "passed",
+  "support_normal_over_limit_points": 0,
+  "unresolved_height_points": 0,
+  "invalid_height_points": 0,
+  "unverified_support_points": 0,
+  "unbacked_support_runs": 0,
+  "checks": {
+    "command_verification": "passed",
+    "final_motion_verification": "passed",
+    "bare_deposition_check": "passed",
+    "final_deposition_check": "passed"
+  },
+  "bambu_studio_visual_check": "not_run_desktop_helper_unavailable",
+  "regular_support_infill": true,
+  "regular_support_density": 0.15,
+  "contact_density": 0.15,
+  "backing_support_runs": 9743
+}

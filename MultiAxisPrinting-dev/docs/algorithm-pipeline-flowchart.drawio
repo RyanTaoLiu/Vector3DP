@@ -1,0 +1,153 @@
+<mxfile host="app.diagrams.net" agent="Codex" pages="2">
+  <diagram id="algorithm-pipeline" name="Algorithm Pipeline / 算法流程">
+    <mxGraphModel dx="1664" dy="874" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=28;fontStyle=1;fontColor=#1F2937;" value="Algorithm Pipeline / 算法流程" vertex="1">
+          <mxGeometry height="50" width="640" x="380" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Input Boundary Mesh&lt;br&gt;输入边界网格" vertex="1">
+          <mxGeometry height="80" width="180" x="80" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Tetrahedralization&lt;br&gt;四面体化" vertex="1">
+          <mxGeometry height="80" width="180" x="320" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="FEA&lt;br&gt;有限元分析" vertex="1">
+          <mxGeometry height="80" width="180" x="560" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Printing Field Generation&lt;div&gt;打印场生成&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="180" x="800" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="5QOUEGvTMqnWxFh7k7OX-1" edge="1" parent="1" source="n5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="n6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Support Generation&lt;br&gt;支撑生成" vertex="1">
+          <mxGeometry height="80" width="180" x="1040" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#7C3AED;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Slicing&lt;br&gt;切片" vertex="1">
+          <mxGeometry height="80" width="180" x="1280" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Field-following Toolpath&lt;br&gt;沿场路径生成&lt;br&gt;&lt;b&gt;TODO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="1280" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="GCode Generation&lt;br&gt;GCode 生成&lt;br&gt;&lt;b&gt;TODO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="90" width="180" x="1040" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="out" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#6B7280;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" value="Output&lt;br&gt;打印路径 / 机床指令&lt;div&gt;TODO&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="180" x="800" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="n1" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="n2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="n2" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="n3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="n3" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="n4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="n4" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="n5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="n6" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="n7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="n7" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="n8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="n8" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#475569;" target="out" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="algorithm-status" name="Algorithm Status / 算法完成情况">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title2" value="Algorithm Development Status / 算法开发完成情况" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=28;fontStyle=1;fontColor=#1F2937;" vertex="1" parent="1">
+          <mxGeometry x="320" y="30" width="760" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="legendDone" value="Completed / 已完成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#14532D;fontSize=15;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="330" y="100" width="210" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="legendPartial" value="Prototype / Partly Done&lt;br&gt;原型 / 部分完成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=15;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="595" y="96" width="210" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="legendTodo" value="TODO / 未完成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#7F1D1D;fontSize=15;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="860" y="100" width="210" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="statusCore" value="Algorithm Platform Core&lt;br&gt;算法平台核心" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=17;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="580" y="190" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="coreDone" value="Done / 已完成&lt;br&gt;Base interface&lt;br&gt;Discovery and menu&lt;br&gt;Pydantic parameter UI&lt;br&gt;Threaded execution" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=14;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="280" y="310" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="coreTodo" value="TODO / 未完成&lt;br&gt;Result contracts&lt;br&gt;Cancellation and timeout&lt;br&gt;Error categorization&lt;br&gt;Cleaner AlgorithmWidget split" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=14;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="870" y="310" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="slicer" value="slicer&lt;br&gt;切片" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="90" y="500" width="180" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="slicerTxt" value="Done: Slicer, HeatMethodSlicer, 3AxisReinforceSlicer&lt;br&gt;TODO: S3Slicer.py, more HeatMethodSlicer tests, metadata standardization" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="55" y="575" width="250" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="fea" value="fea&lt;br&gt;有限元分析" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="330" y="500" width="180" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="feaTxt" value="Done: boundary conditions, masks, simplified principal stress, tests&lt;br&gt;TODO: semantics, units, solver assumptions, more load cases" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="295" y="575" width="250" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="support" value="supportGeneration&lt;br&gt;支撑生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="570" y="500" width="180" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="supportTxt" value="Done: support domain, alpha-shape, skeleton, vector extrapolation, skeleton mesh type&lt;br&gt;TODO: stabilize prototype, unit tests, stable IO contract" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="535" y="575" width="250" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="toolpath" value="toolpathGeneration&lt;br&gt;路径生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="810" y="500" width="180" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="toolpathTxt" value="Done: contour-based core flow&lt;br&gt;TODO: field-following path, zigzagToolpathGeneration.py, multi-layer organization, formats, tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="775" y="575" width="250" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="collision" value="collisionDetect&lt;br&gt;碰撞检测" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="500" width="180" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="collisionTxt" value="Done: python-fcl prototype, layer nozzle collision collection&lt;br&gt;TODO: CollectionDetectMesh.run, standard IO, tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="1015" y="575" width="250" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="gcode" value="GCode Generation&lt;br&gt;GCode 生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=16;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="570" y="740" width="180" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="gcodeTxt" value="TODO / 未完成&lt;br&gt;Convert toolpaths to machine commands&lt;br&gt;把路径转换为机床指令" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=13;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="535" y="815" width="250" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="coreDone">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="coreTodo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="slicer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="fea">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="support">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="toolpath">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="" style="endArrow=none;html=1;rounded=0;strokeWidth=2;strokeColor=#94A3B8;" edge="1" parent="1" source="statusCore" target="collision">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="" style="endArrow=block;html=1;rounded=0;strokeWidth=2;strokeColor=#DC2626;dashed=1;" edge="1" parent="1" source="toolpath" target="gcode">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,18 @@
+{
+  "build_direction": [
+    0,
+    0,
+    1
+  ],
+  "in_plane_u": [
+    1,
+    0,
+    0
+  ],
+  "tool_x_min": -25.0,
+  "tool_x_max": 25.0,
+  "tool_z_min": -25.0,
+  "tool_z_max": 25.0,
+  "tool_y_min": 8.0,
+  "tool_y_max": 100.0
+}

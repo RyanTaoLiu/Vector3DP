@@ -1,0 +1,102 @@
+#!/bin/bash
+set -euo pipefail
+
+release='@RELEASE_ID@'
+source_sha='@SOURCE_SHA256@'
+miniforge_version='@MINIFORGE_VERSION@'
+here="$(cd -- "$(dirname -- "$0")" && pwd)"
+
+download_spec() {
+  case "$1" in
+    osx-arm64) url='@MAC_ARM_URL@'; expected='@MAC_ARM_SHA@' ;;
+    osx-64) url='@MAC_INTEL_URL@'; expected='@MAC_INTEL_SHA@' ;;
+    *) echo 'Unsupported macOS architecture.' >&2; return 1 ;;
+  esac
+}
+
+# Source/build checks can inspect a plan without installing or running downloads.
+if [[ "${1:-}" == '--plan' ]]; then
+  download_spec "${2:-osx-arm64}"
+  printf 'Release: %s\nSource SHA-256: %s\nMiniforge: %s\nURL: %s\nSHA-256: %s\n' "$release" "$source_sha" "$miniforge_version" "$url" "$expected"
+  exit 0
+fi
+
+fail() { printf '\nSetup did not finish: %s\n' "$*" >&2; read -r -p 'Press Return to close. ' unused || true; exit 1; }
+[[ "$(uname -s)" == Darwin ]] || fail 'This installer runs on macOS only.'
+if [[ "$(/usr/sbin/sysctl -in sysctl.proc_translated 2>/dev/null || true)" == 1 ]]; then
+  exec /usr/bin/arch -arm64 /bin/bash "$0" "$@"
+fi
+major="$(/usr/bin/sw_vers -productVersion | cut -d. -f1)"
+[[ "$major" -ge 14 ]] || fail 'The application profiles require macOS 14 or later.'
+case "$(uname -m)" in arm64) tag=osx-arm64 ;; x86_64) tag=osx-64 ;; *) fail 'Unsupported macOS CPU.' ;; esac
+download_spec "$tag"
+
+base="${MULTIAXIS_INSTALL_DIR:-$HOME/.local/share/multiaxisprinting}"
+mkdir -p "$base"
+base="$(cd -- "$base" && pwd)"
+log="$base/setup-$(date -u +%Y%m%dT%H%M%SZ)-$$.log"
+exec > >(tee -a "$log") 2>&1
+printf 'MultiAxisPrinting setup · %s\n\n' "$release"
+printf 'MAP backend algorithms and integration: https://github.com/neelotpal-d/MAP\nGUI and existing FEA: https://github.com/RyanTaoLiu/MultiAxisPrinting/tree/dev2\nDownload-based releases fetch a pinned, hash-verified MAP backend during setup. Normal application launch stays offline.\n\n'
+printf 'This installs a private Python environment and downloads pinned dependencies.\nYour system Python and shell configuration are preserved.\nApplication data: %s\nLog: %s\n\n' "$base" "$log"
+read -r -p 'Press Return to install, or Ctrl+C to cancel. ' unused
+
+payload="$here/payload/application.zip"
+[[ -f "$payload" ]] || fail 'Extract the complete setup ZIP before opening the installer.'
+actual="$(/usr/bin/shasum -a 256 "$payload" | awk '{print $1}')"
+[[ "$actual" == "$source_sha" ]] || fail 'The bundled interface failed its checksum check. Nothing was installed.'
+app="$base/versions/$release"
+if [[ -f "$base/current-app.txt" ]]; then
+  saved="$(cat "$base/current-app.txt")"
+  case "$saved" in "$base"/versions/*)
+    if [[ -f "$saved/.bootstrap-source.sha256" && "$(cat "$saved/.bootstrap-source.sha256")" == "$source_sha" ]]; then app="$saved"; fi ;;
+  esac
+fi
+if [[ ! -f "$app/.bootstrap-source.sha256" ]]; then
+  if [[ -e "$app" ]]; then app="$app-$(date -u +%Y%m%dT%H%M%SZ)-$$"; fi
+  mkdir -p "$app"
+  echo 'Extracting the interface, starter models and course pages.'
+  /usr/bin/ditto -x -k "$payload" "$app"
+  printf '%s\n' "$source_sha" > "$app/.bootstrap-source.sha256"
+fi
+
+if ! /usr/bin/xcrun --find clang >/dev/null 2>&1; then
+  printf '\nApple Command Line Tools are needed for native support-query acceleration and, on Apple Silicon, the docking library.\nSetup will open Apple’s installer. Complete its prompts, including any licence acceptance.\n'
+  /usr/bin/xcode-select --install || true
+  read -r -p 'Press Return after Apple’s installation has finished. ' unused
+  /usr/bin/xcrun --find clang >/dev/null 2>&1 || fail 'Apple tools are not ready. Finish their installation, then run this setup again.'
+fi
+
+manager=''
+if [[ -f "$base/manager-path.txt" ]]; then
+  saved="$(cat "$base/manager-path.txt")"
+  case "$saved" in "$base"/managers/*)
+    if [[ -x "$saved/bin/python" ]] && "$saved/bin/python" -I -m conda --version; then manager="$saved"; fi ;;
+  esac
+fi
+if [[ -z "$manager" ]]; then
+  mkdir -p "$base/downloads" "$base/managers"
+  installer="$base/downloads/Miniforge3-$tag-$miniforge_version.sh"
+  if [[ ! -f "$installer" ]]; then
+    partial="$installer.part.$$"
+    echo 'Downloading the official Miniforge bootstrap.'
+    /usr/bin/curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' --tlsv1.2 "$url" -o "$partial"
+    actual="$(/usr/bin/shasum -a 256 "$partial" | awk '{print $1}')"
+    [[ "$actual" == "$expected" ]] || fail 'Miniforge SHA-256 verification failed. The download was not executed.'
+    mv -- "$partial" "$installer"
+  fi
+  actual="$(/usr/bin/shasum -a 256 "$installer" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] || fail 'The cached Miniforge installer failed its checksum check.'
+  manager="$base/managers/miniforge-$miniforge_version-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  /bin/bash "$installer" -b -p "$manager"
+  "$manager/bin/python" -I -m conda --version || fail 'Miniforge did not produce a working Python/Conda installation.'
+  printf '%s\n' "$manager" > "$base/manager-path.txt"
+fi
+
+unset PYTHONPATH PYTHONHOME MULTIAXIS_PYTHON MULTIAXIS_WORKER_PYTHON QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH
+echo 'Installing/checking the pinned CPU application environment. This can take several minutes.'
+"$manager/bin/python" -I -B "$app/installation/bootstrap/install_runtime.py" --app-root "$app" --device cpu --shortcuts-root "$HOME/Applications" || fail "See $log for the failed installation stage. Existing runtimes were retained."
+printf '%s\n' "$app" > "$base/current-app.txt"
+printf '\nSetup passed. Open MultiAxisPrinting.app or MultiAxisPrinting Instructions.app in your Applications folder.\n'
+read -r -p 'Launch the interface now? [Y/n] ' answer
+case "$answer" in n|N|no|NO) ;; *) /usr/bin/open "$HOME/Applications/MultiAxisPrinting.app" ;; esac

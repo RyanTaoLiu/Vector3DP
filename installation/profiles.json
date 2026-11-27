@@ -1,0 +1,36 @@
+{
+  "win-64": {
+    "native": "locks/win-64.native.txt",
+    "cpu": "locks/win-64.cpu.txt",
+    "cuda": "locks/win-64.cuda.txt",
+    "python": "3.10.20",
+    "numpy": "2.2.6"
+  },
+  "linux-64": {
+    "native": "locks/linux-64.native.txt",
+    "cpu": "locks/linux-64.cpu.txt",
+    "cuda": "locks/linux-64.cuda.txt",
+    "python": "3.10.20",
+    "numpy": "2.2.6"
+  },
+  "osx-arm64": {
+    "native": "locks/osx-arm64.native.txt",
+    "cpu": "locks/osx-arm64.cpu.txt",
+    "cuda": null,
+    "python": "3.10.20",
+    "numpy": "2.2.6",
+    "build_docking": {
+      "url": "https://codeload.github.com/githubuser0xFFFF/Qt-Advanced-Docking-System/tar.gz/refs/tags/4.3.1",
+      "sha256": "d7c244d9accaa78766e90124c0ce6054327b78625dae8ba2cfe22fc29dfba37d",
+      "source_tag": "4.3.1",
+      "upstream_metadata_version": "4.4.1"
+    }
+  },
+  "osx-64": {
+    "native": "locks/osx-64.native.txt",
+    "cpu": "locks/osx-64.cpu.txt",
+    "cuda": null,
+    "python": "3.10.20",
+    "numpy": "1.26.4"
+  }
+}

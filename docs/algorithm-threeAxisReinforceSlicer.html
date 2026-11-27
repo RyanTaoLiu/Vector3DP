@@ -1,0 +1,218 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Legacy reinforce-oriented scalar optimization with a nozzle cone."><title>3-axis stress-aligned reinforcement field · MultiAxis Wiki</title><link rel="stylesheet" href="assets/style.css"><script defer src="assets/search.js"></script><script defer src="assets/app.js"></script></head><body><a class="skip" href="#main">Skip to content</a><nav class="sidebar" aria-label="Documentation"><a class="brand" href="index.html">MultiAxis<br>Interface wiki</a><div class="edition">COMBINED EDITION · 17 NOV 2026<br>Preset interface v1 · offline ready</div><a class="nav" href="index.html">Overview</a><a class="nav" href="installation.html">Install &amp; launch</a><a class="nav" href="test-models.html">Bundled test models</a><a class="nav" href="start.html">Getting started</a><a class="nav" href="workspace.html">Projects &amp; viewing</a><a class="nav" href="algorithms.html">Algorithm reference</a><a class="nav" href="parameters.html">All parameters</a><a class="nav" href="recipes.html">Preset comparison</a><a class="nav" href="workflow-fertility.html">Fertility workflow</a><a class="nav" href="workflow-fea.html">FEA workflows</a><a class="nav" href="workflow-t.html">T-bracket workflow</a><a class="nav" href="fields.html">Fields &amp; derivatives</a><a class="nav" href="losses.html">Loss mathematics</a><a class="nav" href="loss-sampling.html">Sampling for each loss</a><a class="nav" href="collision.html">Collision strategy</a><a class="nav" href="sampling.html">Sampling &amp; pools</a><a class="nav" href="pairs.html">Retained pairs</a><a class="nav" href="tool.html">Tool designer</a><a class="nav" href="support-layers.html">Supports &amp; layers</a><a class="nav" href="paths-heights.html">Paths &amp; heights</a><a class="nav" href="export.html">Extrusion &amp; 3MF</a><a class="nav" href="logs.html">Log glossary</a><a class="nav" href="troubleshooting.html">Troubleshooting</a><a class="nav" href="verification.html">Coverage &amp; verification</a><a class="nav" href="source-index.html">Source index</a></nav><div class="wrap"><header class="topbar"><button id="menu" class="menu-button" aria-label="Toggle navigation">Menu</button><div class="search"><label class="sr-only" for="search" hidden>Search documentation</label><input id="search" aria-label="Search algorithms, parameters and concepts" placeholder="Search algorithms, parameters, logs…" autocomplete="off"><div id="results" class="results" aria-live="polite"></div></div><button id="print" class="quiet">Print</button></header><main id="main"><div class="kicker">Slicing → Field generation → Model → Mesh-based</div><h1>3-axis stress-aligned reinforcement field</h1><p class="lede">Legacy reinforce-oriented scalar optimization with a nozzle cone.</p><div class="body"><div class="pipeline">Algorithm → Slicing → Field generation → Model → Mesh-based → 3-axis stress-aligned reinforcement field</div><section><h2>How to call it</h2><ol><li>Import or select a compatible input in the mesh tree.</li><li>Open the menu path above. Select the required mesh and field in the dialog.</li><li>Review the parameters below; inspect saved values and any active preset before applying.</li><li>Use the dialog’s Apply action to execute. Neural generators also have Prepare job only; check the Action parameter.</li></ol></section><div class="table-wrap"><table><thead><tr><th>Input contract</th><th>Value</th></tr></thead><tbody><tr><td>Accepted mesh type</td><td>meshType.TETRA</td></tr><tr><td>Field types</td><td>[&#x27;point_vector&#x27;, &#x27;cell_vector&#x27;]</td></tr><tr><td>Second input type</td><td>No mesh input</td></tr><tr><td>Execution mode</td><td>thread</td></tr><tr><td>Stable saved-settings key</td><td>3-Axis Reinforce Scalar Field</td></tr></tbody></table></div><section><h2>What it does</h2><p>Legacy reinforce-oriented scalar optimization with a nozzle cone.</p><p>Generate a reinforce-oriented scalar field whose gradient stays within the nozzle cone while tending to remain perpendicular to the maximum principal stress.</p></section><section><h2>Parameters</h2><p>Factory values below were extracted from the actual parameter model. An applied preset or saved project can override them. Expand an entry for type, constraints and description. Numerical weights and network settings marked Advanced remain collapsed in the application.</p><button id="expand">Expand all details</button> <button id="collapse" class="quiet">Collapse all details</button></section><details id="param-directionMode"><summary>DirectionMode <span class="tag">Main controls</span></summary><p><code>directionMode</code></p><p>Choose Auto to optimize from stress, or Specified to reconstruct from a user direction.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>Auto</code></td></tr><tr><td>Type / choices</td><td><code>typing.Literal[&#x27;Auto&#x27;, &#x27;Specified&#x27;]</code></td></tr><tr><td>Declared constraints</td><td>No additional field-level bounds declared; cross-field validation may still apply.</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-nozzleDirectionX"><summary>NozzleDirectionX <span class="tag">Main controls</span></summary><p><code>nozzleDirectionX</code></p><p>X component of the user-specified nozzle direction when DirectionMode is Specified.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>No additional field-level bounds declared; cross-field validation may still apply.</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-nozzleDirectionY"><summary>NozzleDirectionY <span class="tag">Main controls</span></summary><p><code>nozzleDirectionY</code></p><p>Y component of the user-specified nozzle direction when DirectionMode is Specified.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>No additional field-level bounds declared; cross-field validation may still apply.</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-nozzleDirectionZ"><summary>NozzleDirectionZ <span class="tag">Main controls</span></summary><p><code>nozzleDirectionZ</code></p><p>Z component of the user-specified nozzle direction when DirectionMode is Specified.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>1.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>No additional field-level bounds declared; cross-field validation may still apply.</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-nozzleApexAngleDeg"><summary>NozzleApexAngleDeg <span class="tag">Main controls</span></summary><p><code>nozzleApexAngleDeg</code></p><p>Maximum allowed angle between the layer normal and +Z.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>30.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=1.0); Le(le=89.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-maxStressClipPercent"><summary>MaxStressClipPercent <span class="tag">Advanced</span></summary><p><code>maxStressClipPercent</code></p><p>Clip stress magnitude at this percentage of the global maximum before weighting.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>10.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=1.0); Le(le=100.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-globalSmoothWeight"><summary>GlobalSmoothWeight <span class="tag">Advanced</span></summary><p><code>globalSmoothWeight</code></p><p>Blend weight for a global printable reference direction in Auto mode.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.35</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.0); Le(le=1.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-iterationCount"><summary>IterationCount <span class="tag">Main controls</span></summary><p><code>iterationCount</code></p><p>Number of progressive optimization iterations.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>20</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;int&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=1); Le(le=200)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-iterationStepAngleDeg"><summary>IterationStepAngleDeg <span class="tag">Advanced</span></summary><p><code>iterationStepAngleDeg</code></p><p>Maximum rotation angle per iteration.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>5.0</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.1); Le(le=45.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-smoothingWeight"><summary>SmoothingWeight <span class="tag">Advanced</span></summary><p><code>smoothingWeight</code></p><p>Neighbor smoothing weight applied to the direction field each iteration.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.15</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.0); Le(le=1.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><details id="param-minActiveStressWeight"><summary>MinActiveStressWeight <span class="tag">Advanced</span></summary><p><code>minActiveStressWeight</code></p><p>Ignore very small normalized stress weights below this value.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.05</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.0); Le(le=1.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-80f0b808fe004d9d.html">parameter declaration and runtime use</a>.</p></details><section><h2>How it is implemented</h2><p>This is a separate algorithm from the newer 3-Axis Neural Scalar Field; do not assume their sampling and loss defaults coincide.</p><p>Entry point: <a href="source-80f0b808fe004d9d.html#L562">MultiAxisPrinting-dev/src/algorithms/slicer/3AxisReinforceSlicer.py:562</a></p><details><summary>Read the exact run method</summary><pre><code>    def run(self, params: Parameters, **kwargs):
+        source_mesh = kwargs[&#x27;mesh&#x27;].pv_mesh
+        field_name = kwargs[&#x27;field_name&#x27;]
+        mesh = source_mesh.copy(deep=True)
+
+        self._validate_tetrahedral_mesh(mesh)
+
+        stress_vectors = self._prepare_point_stress_field(mesh, field_name)
+        stress_direction, stress_weight, clip_value = self._compute_stress_direction_and_weight(
+            stress_vectors,
+            params.maxStressClipPercent,
+        )
+        stress_weight = np.where(stress_weight &gt;= params.minActiveStressWeight, stress_weight, 0.0)
+        active_ratio = float(np.mean(stress_weight &gt; 0.0))
+        saturation_ratio = float(np.mean(np.isclose(stress_weight, 1.0)))
+
+        n_points = mesh.n_points
+        edges = self._build_edge_list(mesh)
+        nozzle_angle_rad = float(np.deg2rad(params.nozzleApexAngleDeg))
+        step_angle_rad = float(np.deg2rad(params.iterationStepAngleDeg))
+
+        scalar_field = np.zeros(n_points, dtype=float)
+        cell_gradient = np.zeros((mesh.n_cells, 3), dtype=float)
+        nan_direction = np.full((1, 3), np.nan, dtype=float)
+
+        is_specified_mode = params.directionMode == &quot;Specified&quot;
+
+        if is_specified_mode:
+            original_specified_direction, used_specified_direction, specified_direction_clamped = (
+                self._validate_and_clamp_specified_direction(params, nozzle_angle_rad)
+            )
+            global_print_direction_original = used_specified_direction.copy()
+            global_print_direction = used_specified_direction.copy()
+            print(
+                &quot;[3AxisReinforceSlicer] start: &quot;
+                f&quot;mode=Specified, active_ratio={active_ratio:.4f}, saturation_ratio={saturation_ratio:.4f}, &quot;
+                f&quot;global_axis={np.array2string(global_print_direction, precision=4)}&quot;
+            )
+        else:
+            global_print_direction = self._estimate_stress_guided_global_direction(
+                stress_direction,
+                stress_weight,
+                fallback_direction=np.asarray([0.0, 0.0, 1.0], dtype=float),
+            )
+            global_print_direction_original = global_print_direction.copy()
+            print(
+                &quot;[3AxisReinforceSlicer] start: &quot;
+                f&quot;mode=Auto, active_ratio={active_ratio:.4f}, saturation_ratio={saturation_ratio:.4f}, &quot;
+                f&quot;global_axis0={np.array2string(global_print_direction, precision=4)}&quot;
+            )
+
+        current_direction = np.tile(global_print_direction[None, :], (n_points, 1))
+        for iteration_idx in range(params.iterationCount):
+            if not is_specified_mode:
+                global_print_direction = self._update_global_print_direction_joint(
+                    current_direction,
+                    stress_direction,
+                    stress_weight,
+                    params.globalSmoothWeight,
+                    global_print_direction,
+                )
+
+            print(
+                &quot;[3AxisReinforceSlicer] iter=&quot;
+                f&quot;{iteration_idx}: global_axis={np.array2string(global_print_direction, precision=4)}&quot;
+            )
+            local_target_direction = self._compute_target_direction(
+                current_direction,
+                stress_direction,
+                stress_weight,
+                global_print_direction,
+                nozzle_angle_rad,
+            )
+            global_target_direction = self._compute_global_target_direction(global_print_direction, n_points)
+            target_direction = self._blend_auto_targets(
+                local_target_direction,
+                global_target_direction,
+                params.globalSmoothWeight,
+            )
+            updated_direction = self._rotate_towards(
+                current_direction,
+                target_direction,
+                step_angle_rad * stress_weight,
+            )
+            updated_direction = self._smooth_point_vectors(
+                updated_direction,
+                edges,
+                params.smoothingWeight,
+            )
+            updated_direction = self._clamp_to_cone_axis(
+                updated_direction,
+                global_print_direction,
+                nozzle_angle_rad,
+                fallback_vectors=current_direction,
+            )
+
+            scalar_field, cell_gradient, reconstructed_direction = self._reconstruct_scalar_from_direction(
+                mesh,
+                updated_direction,
+            )
+            current_direction = self._finalize_point_direction_field(
+                reconstructed_direction,
+                global_print_direction,
+                nozzle_angle_rad,
+                fallback_vectors=updated_direction,
+            )
+
+        if not is_specified_mode:
+            global_print_direction = self._update_global_print_direction_joint(
+                current_direction,
+                stress_direction,
+                stress_weight,
+                params.globalSmoothWeight,
+                global_print_direction,
+            )
+            original_specified_direction = nan_direction[0]
+            used_specified_direction = nan_direction[0]
+            specified_direction_clamped = False
+
+        reconstruction_direction = current_direction
+        scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
+            mesh,
+            reconstruction_direction,
+        )
+        final_direction = self._finalize_point_direction_field(
+            final_direction,
+            global_print_direction,
+            nozzle_angle_rad,
+            fallback_vectors=reconstruction_direction,
+        )
+
+        final_direction = self._finalize_point_direction_field(
+            final_direction,
+            global_print_direction,
+            nozzle_angle_rad,
+            fallback_vectors=reconstruction_direction,
+        )
+        scalar_field, cell_gradient, final_direction = self._reconstruct_scalar_from_direction(
+            mesh,
+            final_direction,
+        )
+        final_direction = self._finalize_point_direction_field(
+            final_direction,
+            global_print_direction,
+            nozzle_angle_rad,
+        )
+
+        if not np.all(np.isfinite(final_direction)):
+            raise ValueError(&quot;Final reconstructed direction field contains non-finite values.&quot;)
+        if not np.all(np.isfinite(cell_gradient)):
+            raise ValueError(&quot;Exported cell gradient field contains non-finite values.&quot;)
+
+        cell_reference = np.mean(final_direction[mesh.cells.reshape(-1, 5)[:, 1:]], axis=1)
+        flip_cell = np.sum(cell_gradient * cell_reference, axis=1) &lt; 0.0
+        cell_gradient[flip_cell] *= -1.0
+        cell_gradient = self._finalize_cell_gradient_field(
+            cell_gradient,
+            global_print_direction,
+            nozzle_angle_rad,
+        )
+
+        final_target_direction = self._blend_auto_targets(
+            self._compute_target_direction(
+                final_direction,
+                stress_direction,
+                stress_weight,
+                global_print_direction,
+                nozzle_angle_rad,
+            ),
+            self._compute_global_target_direction(global_print_direction, n_points),
+            params.globalSmoothWeight,
+        )
+
+        stress_alignment = np.sum(final_direction * stress_direction, axis=1)
+        stress_alignment = np.clip(np.abs(stress_alignment), 0.0, 1.0)
+        orthogonality_error_deg = np.degrees(np.arcsin(stress_alignment))
+        nozzle_tilt_deg = np.degrees(
+            np.arccos(
+                np.clip(
+                    np.sum(final_direction * global_print_direction[None, :], axis=1),
+                    -1.0,
+                    1.0,
+                )
+            )
+        )
+
+        mesh.point_data[&#x27;slicer_value&#x27;] = scalar_field
+        mesh.point_data[&#x27;stress_direction&#x27;] = stress_direction
+        mesh.point_data[&#x27;stress_weight&#x27;] = stress_weight
+        mesh.point_data[&#x27;target_direction&#x27;] = final_target_direction
+        mesh.point_data[&#x27;gradient_point&#x27;] = final_direction
+        mesh.point_data[&#x27;orthogonality_error_deg&#x27;] = orthogonality_error_deg
+        mesh.point_data[&#x27;nozzle_tilt_deg&#x27;] = nozzle_tilt_deg
+        mesh.cell_data[&#x27;gradient&#x27;] = cell_gradient
+        mesh.set_active_scalars(&#x27;slicer_value&#x27;)
+        mesh.field_data[&#x27;direction_mode&#x27;] = np.asarray([params.directionMode])
+        mesh.field_data[&#x27;specified_nozzle_direction_original&#x27;] = original_specified_direction[None, :]
+        mesh.field_data[&#x27;specified_nozzle_direction_used&#x27;] = used_specified_direction[None, :]
+        mesh.field_data[&#x27;specified_direction_clamped&#x27;] = np.array([int(specified_direction_clamped)], dtype=np.int64)
+        mesh.field_data[&#x27;global_print_direction_original&#x27;] = global_print_direction_original[None, :]
+        mesh.field_data[&#x27;global_print_direction_used&#x27;] = global_print_direction[None, :]
+        mesh.field_data[&#x27;max_stress_clip_value&#x27;] = np.array([clip_value], dtype=float)
+        mesh.field_data[&#x27;stress_weight_active_ratio&#x27;] = np.array([active_ratio], dtype=float)
+        mesh.field_data[&#x27;stress_weight_saturation_ratio&#x27;] = np.array([saturation_ratio], dtype=float)
+        mesh.field_data[&#x27;global_smooth_weight&#x27;] = np.array([params.globalSmoothWeight], dtype=float)
+        mesh.field_data[&#x27;nozzle_apex_angle_deg&#x27;] = np.array([params.nozzleApexAngleDeg], dtype=float)
+        mesh.field_data[&#x27;iteration_count&#x27;] = np.array([params.iterationCount], dtype=np.int64)
+        mesh.field_data[&#x27;iteration_step_angle_deg&#x27;] = np.array([params.iterationStepAngleDeg], dtype=float)
+
+        self._cleanup_temp_fields(mesh)
+        output_mesh = self._rotate_output_to_positive_z(mesh, global_print_direction)
+        print(
+            &quot;[3AxisReinforceSlicer] end: &quot;
+            f&quot;global_axis={np.array2string(global_print_direction, precision=4)}, &quot;
+            f&quot;rotation_angle_deg={float(output_mesh.field_data[&#x27;rotation_to_positive_z_angle_deg&#x27;][0]):.4f}&quot;
+        )
+        return output_mesh
+</code></pre></details></section><details><summary>Directly imported project modules</summary><p>Static source links; lazy imports, subprocesses and configuration-driven calls may add other modules. This list is not a measured execution trace.</p><ul><li><a href="source-9f2e550b3abcc4c3.html">MultiAxisPrinting-dev/src/algorithms/algorithmBase.py</a></li><li><a href="source-676f29486279ecac.html">MultiAxisPrinting-dev/src/algorithms/tools/tetraOperator.py</a></li><li><a href="source-2b21728748466126.html">MultiAxisPrinting-dev/src/utils/lazyImports.py</a></li><li><a href="source-4d3385d8dda7a9f7.html">MultiAxisPrinting-dev/src/utils/meshType.py</a></li></ul></details><section><h2>Built-in help and output guidance</h2><p>Auto mode jointly updates a global print axis from both the stress field and the current local direction field, then optimizes a local reinforce direction field inside the nozzle cone around that axis. Specified mode keeps the user direction as a fixed global cone axis while optimizing the local reinforce direction field around it. After reconstruction, the output mesh and related vector fields are rotated so the final global axis lands on +Z. The final reinforce scalar field is written to point_data[&#x27;slicer_value&#x27;].</p></section><section><h2>Assess the result</h2><p>Inspect the returned mesh-tree output and log, and preserve its saved job/artifact links. A completed action is a software outcome, not a physical printing certificate. For acceptance checks and failure interpretation, follow the relevant guide:</p><ul><li><a href="fields.html">Scalar fields, layers and derivatives</a></li><li><a href="support-layers.html">Support field, tree and paired layers</a></li></ul></section></div></main><footer class="footer">Source-inspected documentation · 17 November 2026 · <a href="verification.html">Coverage and limitations</a> · Works locally without network requests. Printed pages include currently expanded details.</footer></div></body></html>

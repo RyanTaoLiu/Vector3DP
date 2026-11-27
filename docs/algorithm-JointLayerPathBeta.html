@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Joint layers and paths beta</title>
+<h1>Joint layers + paths (beta)</h1>
+<p>Open <b>Slicing → Field generation → Model → Neural → Joint layers + paths (beta)</b>.
+Select a tetrahedral FEA model and its principal-stress vector. The beta jointly
+learns a layer scalar and a path scalar, using the <a href="https://github.com/neelotpal-d/MAP">MAP backend</a>.</p>
+<p>Choose Build planar or Load saved initialization. The initial direction is
+not a final orientation constraint. Defaults use 128 × 10 layer and 128 × 15
+path networks, five path warm-up epochs, a stress ramp through epoch 20, joint
+updates from epoch 21, and a geodesic ramp from epoch 30 through 120. Raw cross
+and dot path losses remain exposed. Advanced contains architecture, sampling,
+learning rates and the remaining weights.</p>
+<p>The beta returns a field mesh, layer preview and <b>CCF path preview</b>.
+CCF curves are extracted by intersecting each layer f=c with contours g=d of
+the learned path field. They are separate from the standard contour/infill
+toolpath planners. The contour count is not a physical bead-spacing setting. Preview
+levels are scalar samples, not physical layer spacing; the paths lack perimeter,
+bead-height and extrusion planning. Collision and support objectives are omitted.
+These inspection previews cannot be machine-exported. Both final checkpoints,
+logs, held-out metrics and gradient diagnostics remain in the saved job.</p>
+<p>Use Jobs → Open saved result → Open joint layer/path beta result to reload
+joint_job.json without retraining. Saved projects retain links to the job; use
+portable project export when moving the result to another computer.</p>

@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-08",
+  "files": {
+    "locks/linux-64.cpu.txt": "dc27b0209abe6edff5b72201852cde631d3cfd8365f37102d202276683e9a8ef",
+    "locks/linux-64.cuda.txt": "addae3a7d0eaa92d748906eb0080830b94e47b5cb2afc7a48c61581670a8d994",
+    "locks/linux-64.native.txt": "a2d1fc99ad2d44b455544c5644ee05f8e2c6798d8be21cae8c5002c5de1c452b",
+    "locks/osx-64.cpu.txt": "c575e13a2d59b2377036c009ad696b886e93d1dc0383874d9c91f60e6c70513c",
+    "locks/osx-64.native.txt": "37499160c2d21519811edbda11161faa4d0bf06cec7bbd714e2b151f5ce7b52d",
+    "locks/osx-arm64.cpu.txt": "94bd122afbfd8a3234d8a4853cb74acca556ed8820edb9ce8c74213bb23d62e9",
+    "locks/osx-arm64.native.txt": "177876db9cd3317bddc6f5a6c9d9bd0b96150ab470c182d16a133bfc4e2e6db9",
+    "locks/win-64.cpu.txt": "865cd9844c7b56236db3c637cf0d9deb09b967af53cc2e38fd451e5dac1476e4",
+    "locks/win-64.cuda.txt": "a09e581b74ac9ea30c2636cdd048c269b294a716f0e629e430b44379ceb2daa5",
+    "locks/win-64.native.txt": "bd222c8d2f612c2d5b572a16ba9d7e639678ddf94e43426fee70f71072224316",
+    "profiles.json": "ac658fb7310bd16d2825c5d1f9fb7d9f632212078c06c5780851a2078670da6c"
+  },
+  "validation": "Target resolution on Windows; native Linux/macOS execution pending. Apple Silicon docking source build pending.",
+  "source_environment_sha256": "312197f190996dd4f57614ecf4de5af01c89194ab38223a85e8bfcd4aa1217be"
+}

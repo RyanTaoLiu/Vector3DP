@@ -1,0 +1,5 @@
+The application and numerical workers share the environment in environment.yml.
+Use ../setup_windows_cuda.cmd and ../launch_windows.cmd from the product folder.
+Workers use the current Python or the product-local runtime, regardless of the
+Conda environment name. An explicitly selected worker can be supplied through
+MULTIAXIS_WORKER_PYTHON; no personal environment path is stored here.

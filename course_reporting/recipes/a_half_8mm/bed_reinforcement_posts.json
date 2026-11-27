@@ -1,0 +1,13 @@
+{
+  "frame": "support-internal-y-up-mm",
+  "posts": [
+    {
+      "center_xz": [
+        -28.65,
+        44.38
+      ],
+      "top_y": 35.4,
+      "radius": 0.85
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+
+QLabel#label_serverState{
+    font-size: 14pt;
+}
+
+QPushbutton[pushButton_Start_State="true"]{
+    background-color: #a9b7c6;
+}
+
+QPushbutton[pushButton_Start_State="false"]{
+    background-color: #00FF00;
+}
+
+ParameterTree, ParameterTree::item {
+    height: 26px;
+}
+
+ParameterTree QToolButton {
+    max-width: 14px;
+    max-height: 14px;
+    padding: 0px;
+    margin: 0px;
+}

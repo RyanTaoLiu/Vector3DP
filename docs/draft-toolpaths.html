@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draft toolpaths | MultiAxis interface wiki</title>
+<style>body{font:17px/1.6 system-ui,sans-serif;max-width:880px;margin:3rem auto;padding:0 1.2rem;color:#243044}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%}th,td{padding:.7rem;text-align:left;border:1px solid #ccd3df}code{background:#eef1f6;padding:.1rem .3rem}.note{border-left:4px solid #2563eb;padding:1rem;background:#eff6ff}</style></head>
+<body><nav><a href="index.html">Wiki</a> · <a href="paths-heights.html">Paths and heights</a></nav>
+<h1>Draft: paths only</h1>
+<p>In model or paired model/support toolpath generation, set <strong>Generation mode → Draft: paths only</strong>. The normal default remains <strong>Paths and heights</strong>. Draft works with Projected and experimental Surface-field planning.</p>
+<table><thead><tr><th>Stage</th><th>Draft behavior</th></tr></thead><tbody>
+<tr><td>Contours, infill, waypoints and normals</td><td>Generated using the selected planning recipe. Role tags, widths and travel breaks are retained.</td></tr>
+<tr><td>Geometry needed to construct paths</td><td>Retained: finite geometry, usable normals, projection/fold gates, selected remesh checks, and clearance checks required by enabled support-hole reconstruction.</td></tr>
+<tr><td>Height references, heights and contact-height correction</td><td>Not evaluated. No height values are fabricated.</td></tr>
+<tr><td>Support backing, seam repair and automatic height refinement</td><td>Not evaluated, even if their settings are retained from a previous complete run.</td></tr>
+<tr><td>Final tool clearance and machine kinematics</td><td>Not evaluated. A draft is not a manufacturing validation.</td></tr>
+<tr><td>View, save project, portable project bundle and point export</td><td>Available. Inspection-only flags are retained on the collection and individual patches.</td></tr>
+<tr><td>G-code and printer 3MF</td><td>Blocked.</td></tr></tbody></table>
+<h2>Completing the job</h2>
+<p>Switch to <strong>Paths and heights</strong> and run again. The interface creates a fresh job, regenerates paths, computes heights and applies the configured checks. This first version does not have a separate resume/finalize button and does not silently reuse a draft. Enabled backing repairs can change path seams in a complete run.</p>
+<p>Saved parameter values are retained while height/backing controls are disabled in Draft mode. Switching back restores the relevant controls. Older projects default to Paths and heights.</p>
+<h2>Files and command-line use</h2>
+<p>The config flag is <code>"draft_paths_only": true</code>. Raw six-column <code>x y z nx ny nz</code> paths, width/tag/break sidecars, <code>batch_paths.meta.json</code> and <code>draft_paths.meta.json</code> are saved under the toolpaths folder. The CLI result provides <code>outputs.draft_paths</code>, not a completed heights folder.</p>
+<p>The draft marker records <code>machine_export_supported: false</code> and explicit <code>not_evaluated</code> manufacturing checks. Use fresh toolpath and height output folders. Existing completed jobs are preserved; ambiguous draft/height folders are rejected.</p>
+<h2>Limits and performance</h2>
+<p>Draft skips the height stage and its reference preparation. It does not reduce the number of layers or change the tested sampling settings. The earlier simplified-mesh planning experiment remains separate; this mode keeps the existing planner geometry and recipe. Total savings depend on how much time the job spends on heights versus path preparation.</p>
+<p class="note">A draft is an inspection result. Missing height checks are not successful height checks. Saved draft paths remain blocked from machine export after project reopening.</p>
+<footer>Implementation and targeted software verification: 25 November 2026. No physical printing qualification is implied.</footer>
+</body></html>

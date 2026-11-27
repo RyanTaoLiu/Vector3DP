@@ -1,0 +1,38 @@
+{
+  "schema": "map.prebuilt-native.v1",
+  "platform": "win-64",
+  "files": [
+    {
+      "path": "v3_ordered/support_union_bvh.dll",
+      "sha256": "5448dfa9bde403299c85a5dadef52bc850423f14178fafd7d2e45f76782773da",
+      "source": "support_union_bvh_ordered.cpp",
+      "source_sha256": "474717e2bb4cea6aa08bad6757d3ec9c0b52ee1b6bc2d7a72d135bbd18f568a0"
+    },
+    {
+      "path": "point_cache_v1/exact_point_cache.dll",
+      "sha256": "e32d3f2818ef2960e0f88ee44c38d83b2a403f4966284b1663e2026a41237d48",
+      "source": "exact_point_cache.cpp",
+      "source_sha256": "fe1d2711bd0723977d5b05fe2c95c06826a5505487968172a8cc38c1d0dbb3f9"
+    }
+  ],
+  "build": {
+    "compiler": "MSVC x64",
+    "optimization": "/O2 /fp:precise (default)",
+    "crt": "/MT",
+    "openmp": "/openmp",
+    "cpu": "x64 baseline; no /arch override",
+    "cuda_required": false
+  },
+  "probe": {
+    "status": "passed",
+    "bvh_points": 6000,
+    "boundary_points": 596,
+    "serial_parallel_identical": true,
+    "support_domain_identical": true,
+    "boundary_values_match": true,
+    "cache_unique_evaluations": 1001,
+    "cache_reverse_reuse": "passed",
+    "sub_ulp_rounding": "none"
+  },
+  "runtime_dependency": "vcomp140.dll from the pinned Conda vc14_runtime package; Microsoft compiler is not needed on the target"
+}

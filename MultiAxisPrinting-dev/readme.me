@@ -1,0 +1,57 @@
+
+## Environment
+
+The interface and numerical workers use one combined Windows/NVIDIA CUDA
+environment. From the parent product folder, run:
+
+```cmd
+setup_windows_cuda.cmd
+launch_windows.cmd
+```
+
+See [combined setup instructions](../WINDOWS_CUDA_SETUP.md). The canonical
+dependency definition is [environment.yml](environment.yml); it has no personal
+installation prefix or required Conda environment name. Existing environments
+are preserved. Linux/macOS are outside this Windows setup profile.
+
+## Project checkpoints
+
+File > Save Project stores the scene/settings and links existing job folders.
+Open project restores it; Export/Import Portable Project transfers the referenced
+files in a separate ZIP. See [checkpoint instructions](docs/project-checkpoints.md).
+
+The Algorithm menu follows Pre-processing, Slicing and Post-processing.
+See the [menu guide](docs/algorithm-menu.md) for current action locations.
+See [tested workflow defaults](docs/tested-workflow-defaults.md) for the
+non-interface model-field recipe, support/layer settings and single-wall paths.
+After restart, press **Default** to replace a dialog's previously saved settings.
+
+## Projected Toolpaths
+
+The Algorithm > Slicing > Toolpath generation menu includes Projected Toolpaths and
+Run Projected Config. See [integration instructions](docs/projected-toolpath-integration.md)
+for environment selection, layer coordinates, saved jobs and support/model inputs.
+
+## Bambu A1 Export
+
+Use Algorithm > Post-processing > Export > Bambu A1 3MF on a generated toolpath
+collection to create bare snippets and an A1 G-code 3MF in one operation.
+See [A1 export instructions](docs/bambu-a1-export.md) for inputs, settings,
+reference material/startup profiles, retained files, and validation limits.
+
+## Stress-aligned five-axis layers
+
+Algorithm > Slicing > Field generation > Model > 5-Axis Stress Aligned Scalar Field connects the sibling
+MultiAxisFieldGenerator package to FEA principal-stress vectors and returns a
+scalar volume plus optional curved layers. Load 5-Axis Field Job reloads a
+trained job at another layer height. See
+[workflow and validation limits](docs/stress-aligned-five-axis.md).
+
+## Build
+
+```
+python -m pip install pyinstaller
+pyinstaller --noconfirm MultiAxisPrinting.spec
+```
+
+The packaged app is written to `dist/MultiAxisPrinting`.
