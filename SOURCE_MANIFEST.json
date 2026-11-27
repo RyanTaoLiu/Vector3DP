@@ -591,8 +591,8 @@
   },
   {
     "path": "INSTALLERS.md",
-    "bytes": 2400,
-    "sha256": "060d9b2c01638f2bb9fc97ecb3f990534e19edde92177e423c88e49cb6f3f3b2"
+    "bytes": 11909,
+    "sha256": "7a06b285d4f179d07bc6d7d8acd967b18728cda2958ea85e2eedc593c44bd125"
   },
   {
     "path": "LICENSE_STATUS.md",
@@ -2731,8 +2731,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 7485,
-    "sha256": "8ffb41e3c91a8c4c172ff89a824e89ef6a4d1ba5c2ed886566de80b8d0379bb5"
+    "bytes": 8956,
+    "sha256": "b54a5e336e6c29a1fdcfa484c57f4997cb7c5e36af5dd7531b81c1524f4f2006"
   },
   {
     "path": "README_PRESETS.md",

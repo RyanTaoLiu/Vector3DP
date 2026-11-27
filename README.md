@@ -36,6 +36,28 @@ for prerequisites and offline backend installation. These are development releas
 tests and the remaining fresh-install/native-Mac limits. For blocked downloads,
 read **DOWNLOAD_SECURITY.md** inside the extracted application package.
 
+### Downloads, installed files and later launches
+
+Setup includes the interface, starter models and local documentation, then obtains
+the locked MAP backends from MAP Releases, Miniforge from conda-forge, and pinned
+dependencies from conda-forge/PyPI and the official PyTorch wheel indexes.
+
+| Platform | Default installed application root | Launch again |
+|---|---|---|
+| Windows bootstrap | `%LOCALAPPDATA%\MultiAxisPrinting\versions\<release-id>\` | **MultiAxisPrinting** Desktop/Start-menu shortcut; its Properties show the exact source root. |
+| macOS bootstrap | `~/.local/share/multiaxisprinting/versions/<release-id>/` | `~/Applications/MultiAxisPrinting.app`; `current-app.txt` in the installation base identifies the active source root. |
+| Linux/source ZIP | The folder where you extracted `application.zip` | From that folder, `python launch.py --installed-runtime`. |
+
+Windows can use the destination selected in setup. Mac setup can use a custom
+`MULTIAXIS_INSTALL_DIR`. Python lives in the application root's `.runtime/`;
+`.runtime/selection.json` records the active interpreter. Starter models are in
+`MultiAxisPrinting-dev/data/mesh/`. Use **File → Run reports…** for generated
+results/logs; project saves and final exports use the destination you choose.
+
+See [download sources, folder locations and launch instructions](INSTALLERS.md)
+for each component, Finder/File Explorer navigation, caches, setup/launch logs
+and manual/offline installation.
+
 ### Manual/source installation (fallback)
 
 Use this route if the packaged installer cannot be used or you need a developer
