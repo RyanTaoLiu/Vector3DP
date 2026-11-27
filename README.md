@@ -1,19 +1,20 @@
 # MultiAxisPrinting — combined cross-platform interface
 
 <!-- BEGIN INTERFACE INSTALLERS -->
-## Interface installers (development prerelease)
+## Interface installers — MAP backend downloads
 
-[Download Windows, macOS and Linux/source packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27) · [Installation notes](INSTALLERS.md)
+[Download Windows, macOS and Linux/source packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map) · [Installation notes](INSTALLERS.md)
 
-The installers include test models, the offline wiki/course guide and the tested
-backend snapshot. **MAP backend algorithms and integration:**
-[neelotpal-d/MAP](https://github.com/neelotpal-d/MAP).
-The GUI, existing FEA implementation and third-party components retain their
-original authorship and notices. Source links are visible in the installers.
+First-time setup installs the exact tested backend directly from the public
+[MAP release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27),
+verifies its ZIP and every source file, and caches it locally. Later launches
+and check-only use the local source without a network download.
 
-Use the uploaded **application.zip** for the exact reviewed source snapshot;
-GitHub's automatic source archives at the release tag may differ. Fresh-machine
-installation is still a manual check; see the release verification notes.
+**Backend algorithms and integration:** [neelotpal-d/MAP](https://github.com/neelotpal-d/MAP).
+The GUI, existing FEA and third-party components retain their authorship/notices.
+The frontend source is **application.zip**; its **MAP_BACKEND_LOCK.json** pins the
+separate backend source. Automatic tag-source archives may differ. This remains
+a development prerelease for manual final installation checks.
 <!-- END INTERFACE INSTALLERS -->
 
 GUI, existing FEA functionality and bundled MAP backends. The application source
