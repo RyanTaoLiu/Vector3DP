@@ -1,0 +1,166 @@
+#!/bin/bash
+set -euo pipefail
+release='@RELEASE_ID@'
+source_sha='@SOURCE_SHA256@'
+miniforge_version='@MINIFORGE_VERSION@'
+url='@LINUX_URL@'
+expected='@LINUX_SHA@'
+payload_line=@PAYLOAD_LINE@
+self="${BASH_SOURCE[0]}"
+base="${MULTIAXIS_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/multiaxisprinting}"
+device=auto
+headless=false
+shortcuts=true
+fresh=false
+plan=false
+verify=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --destination) [[ $# -ge 2 ]] || { echo 'Missing --destination folder.' >&2; exit 2; }; base="$2"; shift 2 ;;
+    --device) [[ $# -ge 2 ]] || { echo 'Missing --device value.' >&2; exit 2; }; device="$2"; shift 2 ;;
+    --headless) headless=true; shift ;;
+    --no-shortcuts) shortcuts=false; shift ;;
+    --fresh) fresh=true; shift ;;
+    --plan) plan=true; shift ;;
+    --verify-payload) verify=true; shift ;;
+    --help|-h)
+      printf 'Usage: bash %s [--device auto|cpu|cuda] [--destination FOLDER]\n' "$self"
+      printf '  --headless       Install/check without prompts or GUI launch.\n  --no-shortcuts   Omit application-menu entries.\n  --fresh          Retain previous runtimes and create a new one.\n  --plan           Show pinned downloads and paths without writes.\n  --verify-payload Check the embedded source archive without writes.\n'
+      exit 0 ;;
+    *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+  esac
+done
+case "$device" in auto|cpu|cuda) ;; *) echo 'Device must be auto, cpu or cuda.' >&2; exit 2 ;; esac
+if $plan; then
+  printf 'Release: %s\nApplication base: %s\nDevice: %s\nMiniforge: %s\nURL: %s\nMiniforge SHA256: %s\nSource SHA256: %s\n' "$release" "$base" "$device" "$miniforge_version" "$url" "$expected" "$source_sha"
+  exit 0
+fi
+fail() { printf '\nSetup did not finish: %s\n' "$*" >&2; exit 1; }
+if $verify; then
+  actual="$(tail -n +"$payload_line" -- "$self" | sha256sum | cut -d' ' -f1)"
+  [[ "$actual" == "$source_sha" ]] || fail 'Embedded application checksum mismatch.'
+  printf 'Embedded application SHA256 passed: %s\n' "$actual"
+  exit 0
+fi
+[[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || fail 'This installer requires Linux x86-64.'
+libc="$(getconf GNU_LIBC_VERSION 2>/dev/null || true)"
+[[ "$libc" =~ ^glibc[[:space:]]([0-9]+)\.([0-9]+) ]] || fail 'The Linux profile requires glibc 2.35 or later.'
+(( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 35) )) || fail 'glibc 2.35+ is required, for example Ubuntu 22.04+.'
+command -v flock >/dev/null || fail 'The flock command (util-linux) is required for safe installation locking.'
+case "$base" in /*) ;; *) fail 'Use an absolute installation destination.' ;; esac
+[[ "$base" != / && ! -L "$base" ]] || fail 'Choose an ordinary application destination folder.'
+mkdir -p "$base"
+base="$(cd -- "$base" && pwd -P)"
+[[ ! -L "$base/.linux-setup.lock" ]] || fail 'The installation lock must not be a symlink.'
+exec 9>>"$base/.linux-setup.lock"
+flock -n 9 || { echo 'Another setup is running in this folder.' >&2; exit 3; }
+attempt="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+log="$base/setup-$attempt.log"
+exec > >(tee -a "$log") 2>&1
+printf 'MultiAxisPrinting Linux setup: %s\nApplication base: %s\nLog: %s\n' "$release" "$base" "$log"
+printf 'Installs a dedicated Miniforge and the pinned application dependencies.\nSystem Python, shell configuration and GPU drivers are preserved.\n'
+if ! $headless; then
+  read -r -p 'Press Return to install, or Ctrl+C to cancel. ' answer || fail 'Installation cancelled.'
+fi
+for folder in downloads managers versions; do
+  [[ ! -L "$base/$folder" ]] || fail "The $folder directory must not be a symlink."
+  mkdir -p "$base/$folder"
+done
+payload="$base/downloads/application-$source_sha.zip"
+if [[ -e "$payload" || -L "$payload" ]]; then
+  [[ -f "$payload" && ! -L "$payload" ]] || fail 'The cached source must be an ordinary file.'
+else
+  partial="$payload.part.$attempt"
+  (set -o noclobber; tail -n +"$payload_line" -- "$self" > "$partial")
+  actual="$(sha256sum "$partial" | cut -d' ' -f1)"
+  [[ "$actual" == "$source_sha" ]] || fail 'Embedded application checksum mismatch; nothing was executed.'
+  mv -n -- "$partial" "$payload"
+fi
+[[ "$(sha256sum "$payload" | cut -d' ' -f1)" == "$source_sha" ]] || fail 'Cached source checksum mismatch; use a new destination.'
+manager=''
+[[ ! -L "$base/manager-path.txt" ]] || fail 'The manager record must not be a symlink.'
+if [[ -f "$base/manager-path.txt" ]]; then
+  saved="$(cat "$base/manager-path.txt")"
+  saved_name="${saved#"$base/managers/"}"
+  case "$saved" in "$base"/managers/miniforge-*)
+    if [[ "$saved_name" != */* && ! -L "$saved" && -x "$saved/bin/python" ]] && "$saved/bin/python" -I -m conda --version; then manager="$saved"; fi ;;
+  esac
+fi
+if [[ -z "$manager" ]]; then
+  installer="$base/downloads/Miniforge3-linux-64-$miniforge_version.sh"
+  [[ ! -L "$installer" ]] || fail 'The cached Miniforge must not be a symlink.'
+  if [[ ! -f "$installer" ]]; then
+    partial="$installer.part.$attempt"
+    echo 'Downloading the official Miniforge bootstrap.'
+    if command -v curl >/dev/null; then
+      curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' --tlsv1.2 "$url" -o "$partial"
+    elif command -v wget >/dev/null; then
+      wget --https-only -O "$partial" "$url"
+    else
+      fail 'curl or wget is required to download Miniforge.'
+    fi
+    [[ "$(sha256sum "$partial" | cut -d' ' -f1)" == "$expected" ]] || fail 'Miniforge checksum mismatch; the download was not executed.'
+    mv -n -- "$partial" "$installer"
+  fi
+  [[ "$(sha256sum "$installer" | cut -d' ' -f1)" == "$expected" ]] || fail 'Cached Miniforge checksum mismatch; use a new destination.'
+  manager="$base/managers/miniforge-$miniforge_version-$attempt"
+  [[ ! -e "$manager" ]] || fail 'The new manager destination already exists.'
+  env -u PYTHONPATH -u PYTHONHOME /bin/bash "$installer" -b -p "$manager"
+  "$manager/bin/python" -I -m conda --version || fail 'Miniforge did not create a working Python/Conda installation.'
+  printf '%s\n' "$manager" > "$base/manager-path.txt.part.$attempt"
+  mv -- "$base/manager-path.txt.part.$attempt" "$base/manager-path.txt"
+fi
+app="$base/versions/$release"
+[[ ! -L "$base/current-app.txt" ]] || fail 'The application record must not be a symlink.'
+if [[ -f "$base/current-app.txt" ]]; then
+  saved="$(cat "$base/current-app.txt")"
+  saved_name="${saved#"$base/versions/"}"
+  case "$saved" in "$base"/versions/*)
+    if [[ "$saved_name" != */* && ! -L "$saved" && -f "$saved/.bootstrap-source.sha256" && "$(cat "$saved/.bootstrap-source.sha256")" == "$source_sha" ]]; then app="$saved"; fi ;;
+  esac
+fi
+if [[ ! -f "$app/.bootstrap-source.sha256" ]]; then
+  if [[ -e "$app" || -L "$app" ]]; then app="$app-$attempt"; fi
+  mkdir -- "$app"
+  "$manager/bin/python" -I -B - "$payload" "$app" <<'PY'
+import hashlib,json,stat,sys,zipfile
+from pathlib import Path,PurePosixPath
+archive,root=Path(sys.argv[1]),Path(sys.argv[2]).resolve()
+with zipfile.ZipFile(archive) as z:
+    infos=z.infolist();names=[i.filename for i in infos]
+    if len(names)!=len(set(names)):raise ValueError('Duplicate source archive files.')
+    rows=json.loads(z.read('SOURCE_MANIFEST.json'))
+    if len(rows)!=len({r['path'] for r in rows}) or set(names)!={r['path'] for r in rows}|{'SOURCE_MANIFEST.json'}:raise ValueError('Incomplete source inventory.')
+    for info in infos:
+        p=PurePosixPath(info.filename)
+        if p.is_absolute() or '..' in p.parts or '\\' in info.filename or ':' in info.filename or stat.S_ISLNK(info.external_attr>>16):raise ValueError('Unsafe source archive member.')
+        if not (root/info.filename).resolve().is_relative_to(root):raise ValueError('Source archive member escaped its destination.')
+    for row in rows:
+        data=z.read(row['path'])
+        if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:raise ValueError('Source inventory mismatch: '+row['path'])
+    for info in infos:
+        target=root/info.filename;target.parent.mkdir(parents=True,exist_ok=True)
+        with target.open('xb') as stream:stream.write(z.read(info))
+        target.chmod(0o755 if (info.external_attr>>16)&0o111 else 0o644)
+PY
+  printf '%s\n' "$source_sha" > "$app/.bootstrap-source.sha256"
+fi
+[[ ! -L "$app" && "$(cat "$app/.bootstrap-source.sha256")" == "$source_sha" ]] || fail 'Existing application source does not match this release.'
+unset PYTHONPATH PYTHONHOME MULTIAXIS_PYTHON MULTIAXIS_WORKER_PYTHON QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH
+args=(--app-root "$app" --device "$device")
+$headless && args+=(--headless)
+$fresh && args+=(--fresh)
+if $shortcuts; then
+  entries="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+  case "$entries" in /*) ;; *) fail 'XDG_DATA_HOME must be an absolute directory.' ;; esac
+  args+=(--shortcuts-root "$entries")
+fi
+"$manager/bin/python" -I -B "$app/installation/bootstrap/install_runtime.py" "${args[@]}" || fail "Check $log for the failed stage. Previous runtimes were retained."
+printf '%s\n' "$app" > "$base/current-app.txt.part.$attempt"
+mv -- "$base/current-app.txt.part.$attempt" "$base/current-app.txt"
+printf '\nSetup passed.\nApplication files: %s\nLaunch from Terminal: bash %q\n' "$app" "$app/Launch MultiAxisPrinting.sh"
+$shortcuts && printf 'MultiAxisPrinting and its Instructions are available in your application menu.\n'
+flock -u 9
+exec 9>&-
+exit 0
+__MULTIAXIS_PAYLOAD_BELOW__

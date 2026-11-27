@@ -20,6 +20,11 @@
     "sha256": "4525cbe4602a54d2314b36d84d648c050feec9a8ae3e57b267b1cface1467e09"
   },
   {
+    "path": "BOOTSTRAP_INSTALLERS.md",
+    "bytes": 11583,
+    "sha256": "b5c01757aed4b00b1f68ee40aabe6b2637c876b0581b7024a0f46feb317351f0"
+  },
+  {
     "path": "COURSE_SLICING.md",
     "bytes": 9184,
     "sha256": "26eb88b491e93fb956ad1d56a81c4d3c9f2280a857e7ae12dd52286bd28b5981"
@@ -591,8 +596,8 @@
   },
   {
     "path": "INSTALLERS.md",
-    "bytes": 17882,
-    "sha256": "68cacc3d03db2b511f4dfbc56f4d49ae53ed6402b00f512fc60b9777183c63c2"
+    "bytes": 20411,
+    "sha256": "6c3a539f2b64b113d792c7532359dd556a9d6375a8d42d876fd50aa64d594f78"
   },
   {
     "path": "LICENSE_STATUS.md",
@@ -2731,8 +2736,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 10218,
-    "sha256": "f5fb4874c446fcf49e7b2c790b9739dbed964076369618ed1ed3242cda1d89f3"
+    "bytes": 10584,
+    "sha256": "c50ca95a249a8214a7eab22aaf602b9a7c63ae0b1b66c845352b96879f151e80"
   },
   {
     "path": "README_PRESETS.md",
@@ -6250,6 +6255,36 @@
     "sha256": "05e23a874777aaddf35853c22e7f28b197e33653dfdd4fff08c85faaf0e53038"
   },
   {
+    "path": "installation/bootstrap/Setup.cs",
+    "bytes": 25316,
+    "sha256": "fb3262ecf53f0ce26f2c96d0a26ea66f83423f719ef721b0f3ec437a1ab70085"
+  },
+  {
+    "path": "installation/bootstrap/build_installers.py",
+    "bytes": 17697,
+    "sha256": "be864d8dd81086f852bdea0ca0b5c77194e35afa031a1055f96e55a58b7240c2"
+  },
+  {
+    "path": "installation/bootstrap/downloads.json",
+    "bytes": 1056,
+    "sha256": "991bc32c2d764d94d1dfe588aadafb00785854b464871ef6215d8706fbb6bae0"
+  },
+  {
+    "path": "installation/bootstrap/install_linux.sh.in",
+    "bytes": 9347,
+    "sha256": "bc2dd349b63b6acc8bd01fd1f8c9d08ef871660e73b671edc6bbf2400cddad2e"
+  },
+  {
+    "path": "installation/bootstrap/install_macos.command.in",
+    "bytes": 5709,
+    "sha256": "28771802fbef92acab234466430f9a52696280e20d5cad2ec8a87f1a7d38849f"
+  },
+  {
+    "path": "installation/bootstrap/install_runtime.py",
+    "bytes": 13105,
+    "sha256": "fb91c04ee24b273cc0e65a3fb7214c16ac9faa7ccdb580030dcdff8f8a00c380"
+  },
+  {
     "path": "installation/inputs/common.in",
     "bytes": 289,
     "sha256": "d37748f5f11c08735e6923a780ada1090d6f227416a08f2a8461f10a67a10d3f"
@@ -6345,6 +6380,11 @@
     "sha256": "f7f48550c84214dcc381e31c99211f564a68f4672541e0d74dff05dc702a411d"
   },
   {
+    "path": "installation/prebuilt_native.py",
+    "bytes": 10862,
+    "sha256": "0ff770bb1e19c78119a76e580d6fcee874eafc04fbd45caa9a53e53fb0387b93"
+  },
+  {
     "path": "installation/profiles.json",
     "bytes": 1028,
     "sha256": "ac658fb7310bd16d2825c5d1f9fb7d9f632212078c06c5780851a2078670da6c"
@@ -6358,6 +6398,16 @@
     "path": "installation/run_target_acceptance.py",
     "bytes": 655,
     "sha256": "8263b1c2766ef011ab3bc74fb5a9ab97042b5dc77fc86e30d8a1a660c1f49412"
+  },
+  {
+    "path": "installation/tests/test_bootstrap.py",
+    "bytes": 9106,
+    "sha256": "1a9ee9dbdd1ddfa89d843ff3fe22aa1df5c9ec2dafc6ca77edac3be3d462c68a"
+  },
+  {
+    "path": "installation/tests/test_linux_bootstrap.py",
+    "bytes": 15155,
+    "sha256": "95982d106c0f70b527aefa7635a64867675f175ea22c0f3d2038cc1e5fef4d22"
   },
   {
     "path": "installation/tests/test_native_runtime.py",
@@ -6408,6 +6458,11 @@
     "path": "machine_profiles/generic_cartesian_fff.json",
     "bytes": 1632,
     "sha256": "3d11efb27dc156920eb76806129816669b6f53aa41d42163b8af5c9c7ffcef41"
+  },
+  {
+    "path": "map_backend.py",
+    "bytes": 13702,
+    "sha256": "34f8022be39aca813f9d550b6c14c4e592da2103c56628d5f5066de36a0a3831"
   },
   {
     "path": "native_runtime.py",
