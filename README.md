@@ -1,7 +1,7 @@
 # MultiAxisPrinting — combined cross-platform interface
 
 <!-- BEGIN INTERFACE INSTALLERS -->
-**Installer packages:** [Windows, macOS and Linux/source downloads](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2).
+**Installer packages:** [Windows and macOS](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2) · [Linux](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-linux-preview-2026-11-27).
 See [Install and launch](#install-and-launch) below.
 <!-- END INTERFACE INSTALLERS -->
 
