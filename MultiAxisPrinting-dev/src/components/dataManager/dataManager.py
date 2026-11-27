@@ -38,6 +38,12 @@ class DataManager(QObject):
         self.last_missing_links = []
 
     def _ready(self):
+        from utils.sessionStorage import active_tasks
+        if active_tasks():
+            QMessageBox.warning(self.parent(), 'Stage running',
+                'Finish or cancel all running stages before saving, replacing or closing the project. '
+                'Temporary data will be cleared only after the workers have stopped.')
+            return False
         manager = getattr(self.parent(), 'algorithm_manager', None)
         widget = getattr(manager, 'current_widget', None)
         thread = getattr(widget, 'thread', None)
@@ -74,7 +80,7 @@ class DataManager(QObject):
         if not self.model.rowCount():
             return True
         answer = QMessageBox.question(self.parent(), 'Save current project?',
-            'Save a checkpoint before closing or replacing the current project?',
+            'Save the project and its linked results? The latest run of each operation is kept. Older unsaved runs are cleared when the application closes.',
             QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Cancel)
         return self.saveProject() if answer == QMessageBox.Save else answer == QMessageBox.Discard
 
@@ -196,7 +202,7 @@ class DataManager(QObject):
         from components.dataManager.projectIO import save_project
         from PyQt5.QtCore import QUrl
         from PyQt5.QtGui import QDesktopServices
-        # Use the live, baked scene and save a participant-specific working copy.
+        # Use the live, baked scene and save a separate local working copy.
         # Opening an instructor starter must not overwrite its project on export.
         def scene(item):
             return dict(name=item.mesh_name,mesh_type=int(item.mesh_type),data=item.pv_mesh,
@@ -210,11 +216,13 @@ class DataManager(QObject):
             if output is None:
                 output=QFileDialog.getExistingDirectory(self.parent(),'Choose course results folder',str(self.project_file.parent if self.project_file else PROJECT_DIR))
                 if not output:return False
+            # Do not carry an old saved participant ID into the local course workflow.
+            options={key:value for key,value in options.items() if key!='participant_id'}
             result=export_result(project,output,**options)
             self.model.course_submission=dict(options)
-            working=Path(output)/(options['participant_id']+'__'+options['case_id']+'.mapproject')
+            working=Path(output)/(Path(result['folder']).name+'.mapproject')
             self.project_file=save_project(self.model,working,self._view_state())
-            self._status('Course report ready: '+result['archive'])
+            self._status('Local comparison ready: '+result['report'])
             if open_report:QDesktopServices.openUrl(QUrl.fromLocalFile(result['report']))
             return result
         except Exception as error:

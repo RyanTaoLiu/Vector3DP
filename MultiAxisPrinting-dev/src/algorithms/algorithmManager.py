@@ -11,7 +11,6 @@ from PyQt5.QtWidgets import QAction, QMenu, QWidget
 from algorithms.algorithmBase import AlgorithmBase
 from algorithms.algorithmWidget import AlgorithmWidget
 from algorithms.algorithmMenu import workflow_menu, algorithm_description
-from utils.meshLabels import register_catalog
 
 from utils.globalVars import ALGORITHMS_DIR
 
@@ -74,7 +73,6 @@ class AlgorithmManager(QObject):
         super().__init__(parent)
         self.model = model
         self.algorithms_by_category = find_algorithm_dir_categorized(ALGORITHMS_DIR, AlgorithmBase)
-        register_catalog(self.algorithms_by_category)
         self.algorithms_by_workflow = workflow_menu(self.algorithms_by_category)
         self.current_widget: QWidget | None = None
 

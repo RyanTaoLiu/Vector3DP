@@ -38,7 +38,7 @@ def refinement_intervals(root,heights,*,guard_intervals=3):
     offset=int(compatible.get('model_main_index_offset',0));intervals=set();witnesses=[]
     for layer in meta['layers']:
         v=layer.get('support_validation',{})
-        from external_projected_pipeline.runtime.height_warning_policy import height_outlier_counts
+        from utils.projectedRuntime import height_outlier_counts
         if not height_outlier_counts(v)[2]:continue
         diagnostic=heights/v['diagnostic_file']
         with np.load(diagnostic) as d:

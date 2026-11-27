@@ -40,6 +40,9 @@ class GeneralGCodeExport(AlgorithmBase):
     cooperativeCancellation = True
 
     class Parameters(MachineProfile):
+        check_support_backing: bool = Field(default=False,title='Check unsupported support runs (warning only)',
+            description='Optional support-start diagnostics. Findings warn and continue; disabled checks are not evaluated.',
+            json_schema_extra={'advanced': True})
         output_file: Path = Field(default=EXPORTS/'toolpaths.gcode', title='Save G-code as',
             json_schema_extra={'fileMode': 'AnyFile', 'acceptMode': 'AcceptSave', 'nameFilter': 'G-code (*.gcode)'})
 
@@ -90,7 +93,7 @@ class GeneralGCodeExport(AlgorithmBase):
         output = Path(params.output_file).resolve()
         if output.suffix.lower() != '.gcode':
             output = output.with_suffix('.gcode')
-        report = export_gcode(source.copy(deep=True), output, profile, check_cancelled, self.progress_changed.emit)
+        report = export_gcode(source.copy(deep=True), output, profile, check_cancelled, self.progress_changed.emit, check_support_backing=params.check_support_backing)
         store_export_path(source, 'general_gcode', output)
         store_export_path(source, 'general_gcode_report', output.with_suffix('.gcode.json'))
         print(f'General G-code saved: {output}\nProfile / extrusion report: {output}.json\nDeposited filament: {report["deposited_filament_mm"]:.3f} mm. No physical machine validation performed.')
@@ -112,7 +115,7 @@ class GeneralGCodeExport(AlgorithmBase):
                 'Profile values also survive project saving and are copied into the export JSON report. Stored widths override the fallback; heights never fall back. '
                 'Extrusion averages endpoint cross-section areas and uses 3D segment length. Flow is applied once; volumetric E is disabled and firmware flow set to 100 percent. '
                 'XYZ is absolute Z-up in millimeters; E may be relative or absolute. Each disconnected strand starts with a non-extruding move. '
-                'Travel rises above the entire job plus the clearance, so this is conservative and may be slow. Bounds include this lift; start/end code is user-managed. '
+                'Travel defaults to the height printed so far plus clearance. The standard toolpath-generation stage saves patch order; this exporter preserves the selected collection sequence. An optional saved fixed-axis tool box enables checked low-clearance short transfers. Entire-job lifts remain selectable. Bounds include lifts; start/end code is user-managed. '
                 'Experimental, layer-normal, unresolved-height and over-limit support jobs remain blocked. Five-axis G-code requires an additional machine-specific postprocessor. '
                 'No swept-tool, physical-machine or pre/post-code validation is performed. Existing G-code is not overwritten. The Bambu A1 action remains separate.')
 
@@ -140,6 +143,8 @@ class ToolpathPointExport(AlgorithmBase):
                          for _, item in walk_datasets(snapshot))
         folder = Path(params.output_folder).resolve()/('points_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid4().hex[:8])
         manifest = export_points(snapshot, folder, normal, params.include_manifest, check_cancelled)
+        from utils.sessionStorage import preserve_export
+        preserve_export(folder)
         store_export_path(source, 'toolpath_point_export', folder)
         self.progress_changed.emit(100)
         print(f'Toolpath point files saved: {folder}\n{len(manifest["paths"])} separate paths; columns: {", ".join(manifest["columns"])}. Geometry exchange, not a machine program.')

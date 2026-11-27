@@ -17,9 +17,11 @@ from PyQt5.QtCore import QThread
 
 from utils.meshType import meshType
 from utils.processTree import ProcessTree
+from utils.sessionStorage import tracked_activity
 
 
-def run_cli(bundle, python, *arguments, entrypoint="pipeline_cli.py", label=None):
+@tracked_activity
+def run_cli(bundle, python, *arguments, entrypoint="pipeline_cli.py", label=None, on_output=None):
     label = label or ("Projected pipeline" if entrypoint == "pipeline_cli.py" else "Bambu A1 packaging")
     cli = Path(bundle).resolve() / entrypoint
     if not cli.is_file():
@@ -70,6 +72,8 @@ def run_cli(bundle, python, *arguments, entrypoint="pipeline_cli.py", label=None
                     break
                 print(line, end="", flush=True)
                 tail.append(line)
+                if on_output is not None:
+                    on_output(line)
                 try:
                     value = json.loads(line)
                     if isinstance(value, dict) and "outputs" in value:
@@ -268,16 +272,22 @@ def export_layers(layers, destination, build_axis="z", *, require_projection=Tru
 def load_toolpaths(heights, build_axis="z"):
     """Load extrusion edges only; explicit break destinations remain travel."""
     heights = Path(heights)
-    candidates = [heights/name for name in ("batch_3axis.meta.json", "batch_5axis.meta.json") if (heights/name).is_file()]
+    candidates = [heights/name for name in ("batch_3axis.meta.json", "batch_5axis.meta.json", 'draft_paths.meta.json') if (heights/name).is_file()]
     if len(candidates) != 1:
-        raise ValueError("Expected one unambiguous height metadata file (3axis or 5axis).")
+        raise ValueError("Expected one unambiguous processed-height or draft-path metadata file.")
     metadata = json.loads(candidates[0].read_text(encoding="utf-8"))
+    draft=candidates[0].name=='draft_paths.meta.json'
+    if draft:
+        if metadata.get('draft_paths_only') is not True or metadata.get('machine_export_supported') is not False or metadata.get('draft_schema')!='multiaxis.draft-paths.v1':
+            raise ValueError('Invalid draft metadata: inspection-only provenance is required.')
+        metadata['layers']=[dict(row,output_path_file=row['path_file']) for row in metadata['layers']]
     from utils.toolpathRoles import point_roles
     first_main = min((int(row['layer_main']) for row in metadata['layers']), default=0)
     blocks = pv.MultiBlock()
     identities=set()
     child_fields=[]
-    for layer in sorted(metadata["layers"], key=lambda row: (row["layer_main"], row["layer_sub"])):
+    from utils.projectedRuntime import ordered_layers
+    for layer in ordered_layers(metadata):
         if QThread.currentThread().isInterruptionRequested():
             raise InterruptedError("Projected toolpath job cancelled while loading results.")
         path=heights/layer['output_path_file']
@@ -286,10 +296,13 @@ def load_toolpaths(heights, build_axis="z"):
         rows = np.loadtxt(path, ndmin=2)
         if rows.size == 0:
             continue
-        if rows.shape[1] != 7 or not np.isfinite(rows).all():
+        if rows.shape[1] != (6 if draft else 7) or not np.isfinite(rows[:,:6]).all():
             raise ValueError(f"Invalid x y z nx ny nz height rows: {layer['output_path_file']}")
-        if np.any(rows[:, 6] < 0) or np.any(np.linalg.norm(rows[:, 3:6], axis=1) < 1e-12):
-            raise ValueError(f"Invalid negative heights or zero normals: {layer['output_path_file']}")
+        if np.any(np.linalg.norm(rows[:, 3:6], axis=1) < 1e-12):
+            raise ValueError(f"Invalid zero normals: {layer['output_path_file']}")
+        if not draft:
+            from utils.projectedRuntime import usable_heights,nominal_height
+            rows[:,6]=usable_heights(rows[:,6],nominal_height(metadata),label=layer['output_path_file'])
         count = len(rows)
         breaks = np.zeros(count, dtype=bool)
         if layer.get("path_break_file"):
@@ -324,7 +337,7 @@ def load_toolpaths(heights, build_axis="z"):
             fields[key] = [value]
             cells[key] = np.full(len(destinations), value, dtype=np.int64)
         points["Normals"] = transform_vectors(rows[:, 3:6], build_axis, inverse=True)
-        points["height"] = rows[:, 6]
+        if not draft:points["height"] = rows[:, 6]
         points["travel_destination"] = breaks.astype(np.uint8)
         if layer.get("width_profile_file"):
             widths = np.loadtxt(heights / layer["width_profile_file"], ndmin=1).reshape(-1)
@@ -334,57 +347,79 @@ def load_toolpaths(heights, build_axis="z"):
         fields["mesh_type"] = np.array([int(meshType.TOOL_PATH)])
         from utils.bambuExport import store_export_path
         store_export_path(mesh, "source_path", heights / layer["output_path_file"])
+        if layer.get('scalar') is not None: fields['layer_scalar'] = [float(layer['scalar'])]
+        if 'toolpath_order' in layer: fields['toolpath_order'] = [int(layer['toolpath_order'])]
         for key in ('part','layer_role','is_platform_layer','is_contact_layer','is_model_base_layer','is_planar_base_layer'):
             if key in layer:fields[key]=[layer[key]]
-        mesh.set_active_scalars("height")
+        if not draft:mesh.set_active_scalars("height")
+        elif 'width' in points:mesh.set_active_scalars('width')
         blocks.append(mesh,name=identity)
         child_fields.append(fields)
         if len(blocks)%500==0:print(f'[Projected Toolpaths] Loaded {len(blocks)} path patches',flush=True)
     if not len(blocks):
         raise ValueError(f"Pipeline produced no toolpath points. See reports in {heights.parent}.")
     from utils.bambuExport import store_export_path
-    store_export_path(blocks, "pipeline_heights", heights)
+    store_export_path(blocks, 'pipeline_paths' if draft else "pipeline_heights", heights)
     unresolved=int(metadata.get('support_validation',{}).get('unresolved_points',0))
     blocks.field_data['unresolved_height_points']=[unresolved]
     blocks.field_data['support_normal_over_limit_points']=[int(metadata.get('support_validation',{}).get('support_normal_over_limit_points',0))]
     validation=metadata.get('support_validation',{})
     blocks.field_data['support_normal_over_limit_clamped_points']=[int(validation.get('support_normal_over_limit_clamped_points',0))]
     blocks.field_data['height_outlier_policy']=[validation.get('height_outlier_policy','require_refinement')]
-    from external_projected_pipeline.runtime.height_warning_policy import height_outlier_counts
+    from utils.projectedRuntime import height_outlier_counts
     accepted=height_outlier_counts(validation)[1]
     if accepted:
         print(f'WARNING: {accepted} measured support height outliers use capped extrusion; physical gaps remain. '
-              f'Backing checks remain active. Diagnostics: {heights}/*.height_validation.npz',flush=True)
+              f'Diagnostics: {heights}/*.height_validation.npz',flush=True)
     blocks.field_data['invalid_height_points']=[int(validation.get('invalid_height_points',0))]
     blocks.field_data['unverified_support_points']=[int(validation.get('unverified_support_points',0))]
+    for key,default in (('threshold_fallback_points',0),('ambiguous_fallback_accepted_points',0),
+        ('ambiguous_fallback_height_mm',0.),('ambiguous_height_policy','error'),
+        ('ambiguous_height_acceptance',''),('nominal_layer_height',0.)):
+        blocks.field_data[key]=[validation.get(key,default)]
+    blocks.field_data['max_bead_height_mm']=[validation.get('max_bead_height_mm',validation.get('max_bead_height',0.))]
+    if validation.get('ambiguous_fallback_accepted_points',0):
+        print(f"WARNING: {validation['ambiguous_fallback_accepted_points']} unverified supporting heights use "
+              f"{validation.get('ambiguous_fallback_height_mm')} mm fallback extrusion. Backing remains unverified. "
+              f"Report: {heights/'batch_3axis.meta.json'}",flush=True)
     from utils.supportWorkflow import backing_findings
-    blocks.field_data['support_unbacked_runs']=[len(backing_findings(heights))]
+    blocks.field_data['support_unbacked_runs']=[0 if draft else len(backing_findings(heights))]
     backing_file=heights.parent/'toolpaths'/'support_backing.json'
     backing_checked=False
-    if backing_file.is_file():
+    if not draft and backing_file.is_file():
         backing=json.loads(backing_file.read_text(encoding='utf-8'))
-        backing_checked=backing.get('after',backing).get('status')=='passed'
-    height_checked=bool(validation.get('enabled')) and all(key in validation for key in
+        backing_checked=backing.get('after',backing).get('status') in ('passed','failed','warning')
+        if backing_checked and blocks.field_data['support_unbacked_runs'][0]:
+            print(f"WARNING: {blocks.field_data['support_unbacked_runs'][0]} unsupported support runs; continuing.",flush=True)
+    height_checked=not draft and bool(validation.get('enabled')) and all(key in validation for key in
         ('unresolved_points','invalid_height_points','unverified_support_points','support_normal_over_limit_points'))
     blocks.field_data['height_validation_checked']=[int(height_checked)]
     blocks.field_data['support_backing_checked']=[int(backing_checked)]
     blocks.field_data['toolpath_validation_checked']=[int(height_checked and backing_checked)]
     if unresolved:
-        print(f'WARNING: {unresolved} unresolved supporting-height points. Paths are retained for inspection; '
-              f'machine export is blocked. Diagnostics: {heights}/*.height_validation.npz',flush=True)
+        print(f'WARNING: {unresolved} unresolved supporting-height findings. Continuing with saved/nominal '
+              f'fallback heights. Diagnostics: {heights}/*.height_validation.npz',flush=True)
     blocks.field_data["host_build_axis"] = [build_axis]
-    if metadata.get("experimental"):
+    if draft:
+        blocks.field_data['draft_paths_only']=[1]
+        blocks.field_data['height_status']=['not_evaluated']
+        blocks.field_data['manufacturing_checks_status']=['not_evaluated']
+        print('Draft paths loaded: heights and manufacturing checks not evaluated; machine export blocked.',flush=True)
+    if draft or metadata.get("experimental"):
         blocks.field_data["experimental_toolpaths"] = [1]
         blocks.field_data["machine_export_supported"] = [0]
-        blocks.field_data["tool_motion"] = ["layer_normal"]
+        blocks.field_data["tool_motion"] = [metadata.get('tool_motion','fixed_axis') if draft else "layer_normal"]
         blocks.field_data["planning_approach"] = [metadata.get("planning_approach", "unknown")]
     # A single selected patch must retain the same export guards as its collection.
     root_fields=blocks.field_data
     guards={key:root_fields.VTKObject.GetAbstractArray(key) for key in ('unresolved_height_points', 'support_normal_over_limit_points', 'support_unbacked_runs',
                     'support_normal_over_limit_clamped_points','height_outlier_policy',
                     'invalid_height_points','unverified_support_points','toolpath_validation_checked',
+                    'threshold_fallback_points','ambiguous_fallback_accepted_points','ambiguous_fallback_height_mm',
+                    'ambiguous_height_policy','ambiguous_height_acceptance','nominal_layer_height','max_bead_height_mm',
                     'height_validation_checked','support_backing_checked',
                     'host_build_axis', 'experimental_toolpaths', 'machine_export_supported',
+                    'draft_paths_only','height_status','manufacturing_checks_status',
                     'tool_motion', 'planning_approach') if key in root_fields}
     for fields in child_fields:
         for key,value in guards.items():

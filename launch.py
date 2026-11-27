@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from runtime_support import launch_python, probe_cuda, choose_device, selected_environment
 from native_runtime import environment_for, restart_if_needed
+from map_backend import require_backend
 
 
 def main():
@@ -21,6 +22,7 @@ def main():
     parser.add_argument('--installed-runtime',action='store_true',help=argparse.SUPPRESS)
     args,extra=parser.parse_known_args()
     try:
+        require_backend(root)
         target=launch_python(root,installed=args.installed_runtime)
     except (OSError,ValueError,RuntimeError) as error:
         print(str(error),file=sys.stderr)

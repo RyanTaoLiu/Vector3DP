@@ -128,7 +128,7 @@ class TestedWorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual((layers.slicing_mode,layers.vtk_threads_per_worker),('online',1))
         self.assertTrue(layers.include_support_gradients)
         self.assertEqual(layers.maximum_support_layer_height,.5)
-        self.assertFalse(layers.skip_unrooted_contacts)
+        self.assertTrue(layers.skip_unrooted_contacts)
         support=OptimizeConservativeSupportField.Parameters()
         self.assertEqual((support.spacing,support.anchor_spacing,support.lateral_allowance),(2.,2.,6.))
         self.assertEqual((support.clearance,support.rounds,support.iterations),(.4,4,200))

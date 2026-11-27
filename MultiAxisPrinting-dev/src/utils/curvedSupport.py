@@ -15,7 +15,8 @@ from utils.meshType import meshType
 from utils.projectedPipeline import run_cli, transform_vectors
 
 BUNDLE = Path(BASE_DIR).resolve().parent / "CurvedSupportGenerator"
-JOBS = Path(BASE_DIR).resolve() / "data" / "curved_support_jobs"
+from utils.sessionStorage import job_folder
+JOBS = job_folder('curved_support_jobs')
 
 
 def load_tree_preview(folder, axis):
@@ -172,6 +173,9 @@ def export_tetra(mesh, scalar_name, axis, job):
         raise ValueError("The selected field must contain one finite scalar per vertex.")
     if not np.isfinite(mesh.points).all() or np.ptp(scalar) <= 0:
         raise ValueError("Mesh coordinates must be finite and the scalar field must vary.")
+    from utils.neuralSampling import fixed_axis_sampling_mesh
+    mesh=fixed_axis_sampling_mesh(mesh,scalar_name,axis,job)
+    scalar=np.asarray(mesh.point_data[scalar_name])
     volume = mesh.copy(deep=True)
     # Keep only the selected scalar; existing vectors/tensors use host coordinates.
     volume.clear_data()
@@ -203,6 +207,8 @@ def load_results(output, axis):
     if not (output / 'summary.json').is_file() and not (output/'compatible_export.json').is_file():
         raise RuntimeError(f"Choose a completed support job or compatible paired-layer export: {output}")
     results = {}
+    from utils.layerHeight import height_from_export, stamp_layer_height
+    nominal_height = height_from_export(output)
     for name, filename in (("Envelope field (diagnostic)", "envelope_field.vtu"),
                            ("Support solid", "support_solid.vtp"), ("Saved skeleton", "support_centerlines.vtp")):
         if (output / filename).is_file():
@@ -251,6 +257,8 @@ def load_results(output, axis):
             if (index+1)%500==0:print(f'Loaded {part}: {index+1}/{len(records)} patches',flush=True)
         if layers.n_blocks:
             layers.field_data["mesh_type"] = [int(meshType.SLICED_LAYERS)]
+            if nominal_height is not None:
+                stamp_layer_height(layers, nominal_height, 'Paired model-layer nominal target')
             results[f"{part.capitalize()} layers"] = layers
     for mesh in results.values():
         mesh.field_data['curved_support_display_axis']=[axis]

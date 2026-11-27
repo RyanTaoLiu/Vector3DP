@@ -1,11 +1,9 @@
 from PyQt5.QtCore import QAbstractItemModel, QModelIndex, Qt, QVariant, pyqtSignal, QMimeData
 from PyQt5.QtGui import QBrush, QColor
-from collections import Counter
 import pyvista as pv
 import qtawesome as qta
 from components.meshView.meshItem import MeshItem
 from utils.meshType import coerce_mesh_type, meshType, mesh_type_name
-from utils.meshLabels import mesh_label, label_revision
 
 class MeshTreeModel(QAbstractItemModel):
     mesh_visibility_changed = pyqtSignal(str, bool)
@@ -19,10 +17,6 @@ class MeshTreeModel(QAbstractItemModel):
         self.algorithm_settings = {}
         self.history = []
         self.course_submission = {}
-        self._mesh_label_cache = None
-        self._mesh_label_revision = -1
-        for signal in (self.rowsInserted, self.rowsRemoved, self.modelReset, self.dataChanged):
-            signal.connect(self._invalidate_mesh_labels)
         ###
         self.MESH_TYPE_ICONS = {
             'POLY': qta.icon('fa5s.cube', color='dodgerblue'),
@@ -34,30 +28,6 @@ class MeshTreeModel(QAbstractItemModel):
 
         ####
     
-    def _invalidate_mesh_labels(self, *args):
-        self._mesh_label_cache = None
-
-    def _tree_label(self, item):
-        if self._mesh_label_cache is None or self._mesh_label_revision != label_revision():
-            def descendants(parent):
-                for child in parent.children:
-                    yield child
-                    yield from descendants(child)
-            items = sorted(descendants(self.root_item), key=lambda child: child.mesh_name)
-            labels = [(child, child.mesh_name if child.mesh_type == meshType.FOLDER else mesh_label(child.mesh_name))
-                      for child in items]
-            counts = Counter(label for _, label in labels)
-            seen = Counter()
-            cache = {}
-            for child, label in labels:
-                seen[label] += 1
-                if counts[label] > 1 and label != child.mesh_name:
-                    label += f" [{seen[label]}]"
-                cache[child.mesh_name] = label
-            self._mesh_label_cache = cache
-            self._mesh_label_revision = label_revision()
-        return self._mesh_label_cache.get(item.mesh_name, item.mesh_name)
-
     def rowCount(self, parent=QModelIndex()):
         if not parent.isValid():
             return self.root_item.child_count()
@@ -82,11 +52,6 @@ class MeshTreeModel(QAbstractItemModel):
             return QVariant()
         item = index.internalPointer()
         col = index.column()
-        if role == Qt.ToolTipRole and col == 0:
-            label = self._tree_label(item)
-            return f"{label}\n\nProcessing name: {item.mesh_name}" if label != item.mesh_name else item.mesh_name
-        if role == Qt.AccessibleTextRole and col == 0:
-            return self._tree_label(item)
         if role in (Qt.ToolTipRole, Qt.AccessibleTextRole, Qt.AccessibleDescriptionRole):
             if col == 0:
                 return item.mesh_name
@@ -97,7 +62,7 @@ class MeshTreeModel(QAbstractItemModel):
             return f"View: {mode}. Click a view icon or right-click and choose View."
         if role == Qt.DisplayRole:
             if col == 0:
-                return self._tree_label(item)
+                return item.mesh_name
             elif col == 3:
                 if item.active_scalars_name:
                     return item.active_scalars_name

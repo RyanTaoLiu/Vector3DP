@@ -39,25 +39,30 @@ class Model:
 
 
 class GeneralExportTests(TestCase):
-    def test_failed_backing_blocks_machine_export_even_with_valid_heights(self):
+    def test_failed_backing_warns_and_does_not_block_machine_export(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
         source=paths();source[0].field_data['support_unbacked_runs']=[1]
         with TemporaryDirectory() as tmp:
             output=Path(tmp)/'unbacked.gcode'
-            with self.assertRaisesRegex(ValueError,'Unbacked support'):
-                export_gcode(source,output,MachineProfile())
-            self.assertFalse(output.exists())
-            # Older saved projects can lack the in-memory guard; linked
-            # diagnostics must still protect both machine export routes.
+            with redirect_stdout(StringIO()) as messages:
+                report=export_gcode(source,output,MachineProfile(),check_support_backing=True)
+            self.assertTrue(output.is_file())
+            self.assertIn('unsupported support runs',messages.getvalue())
+            self.assertTrue(any('unsupported support runs' in warning for warning in report['warnings']))
             del source[0].field_data['support_unbacked_runs']
             root=Path(tmp);heights=root/'heights';heights.mkdir();raw=root/'toolpaths';raw.mkdir()
             (heights/'batch_3axis.meta.json').write_text(json.dumps(dict(layers=[],support_validation={})))
             (raw/'support_backing.json').write_text(json.dumps(dict(after=dict(findings=[dict(kind='no_sampled_backing')]))))
-            from utils.bambuExport import store_export_path,export_a1_job
+            from utils.bambuExport import store_export_path
             store_export_path(source,'pipeline_heights',heights)
-            with self.assertRaisesRegex(ValueError,'Linked backing'):
-                export_gcode(source,output,MachineProfile())
-            with self.assertRaisesRegex(ValueError,'Unbacked support'):
-                export_a1_job(SimpleNamespace(),heights,root,root,'python')
+            report=export_gcode(source,root/'linked.gcode',MachineProfile(),check_support_backing=True)
+            self.assertTrue(report['warnings'])
+            with patch('utils.supportWorkflow.backing_findings',side_effect=AssertionError('Disabled check ran')):
+                report=export_gcode(source,root/'unchecked.gcode',MachineProfile(),check_support_backing=False)
+            self.assertFalse(report['support_backing_check_enabled'])
+            self.assertEqual(report['warnings'],[])
+
     def test_cooling_uses_original_main_layers_and_requires_provenance(self):
         source=paths()
         for main in (10,11):

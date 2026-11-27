@@ -337,6 +337,13 @@ class Slicer(AlgorithmBase):
     def run(self, params: Parameters, **kwargs):
         mesh = kwargs['mesh'].pv_mesh
         scalar_name = kwargs['field_name']
+        from pathlib import Path
+        from uuid import uuid4
+        from utils.globalVars import BASE_DIR
+        from utils.neuralSampling import fixed_axis_sampling_mesh
+        from utils.sessionStorage import job_folder
+        axis=str(mesh.field_data['host_build_axis'][0]) if 'host_build_axis' in mesh.field_data else 'z'
+        mesh=fixed_axis_sampling_mesh(mesh,scalar_name,axis,job_folder('slicing_jobs')/uuid4().hex)
         self.mesh = mesh.copy(deep=True)
         self.mesh.point_data['slicer_value'] = np.asarray(
             self.mesh.point_data[scalar_name],
@@ -401,6 +408,9 @@ class Slicer(AlgorithmBase):
                 from utils.fieldProvenance import copy_field_provenance
                 for blocks in result.values():
                     copy_field_provenance(mesh, blocks)
+            from utils.layerHeight import stamp_layer_height
+            for blocks in result.values():
+                stamp_layer_height(blocks, params.sliceThickness, 'Requested approximate scalar-field layer spacing')
             self.result = result
             return result
 
@@ -410,6 +420,8 @@ class Slicer(AlgorithmBase):
         if scalar_name == 'slicer_value':
             from utils.fieldProvenance import copy_field_provenance
             copy_field_provenance(mesh, layersBlock)
+        from utils.layerHeight import stamp_layer_height
+        stamp_layer_height(layersBlock, params.sliceThickness, 'Requested approximate scalar-field layer spacing')
 
         self.result = layersBlock
         return layersBlock

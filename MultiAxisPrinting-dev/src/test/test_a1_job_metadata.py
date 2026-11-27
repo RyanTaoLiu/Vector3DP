@@ -43,6 +43,27 @@ G1 E-0.8
 
 
 class A1JobMetadataTests(unittest.TestCase):
+    def test_reference_square_is_removed_from_gcode_only_package(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'3D/Objects').mkdir(parents=True);(root/'Metadata').mkdir()
+            (root/'3D/3dmodel.model').write_text('<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" requiredextensions="p"><resources><object id="2"/></resources><build><item objectid="2"/></build></model>')
+            (root/'3D/Objects/object_1.model').write_text('reference square')
+            (root/'Metadata/model_settings.config').write_text('<config><object id="2"/><plate><model_instance/></plate></config>')
+            package.make_gcode_only(root)
+            model=ET.parse(root/'3D/3dmodel.model');ns={'m':'http://schemas.microsoft.com/3dmanufacturing/core/2015/02'}
+            self.assertFalse(model.findall('.//m:object',ns));self.assertFalse(model.findall('.//m:item',ns))
+            self.assertFalse((root/'3D/Objects/object_1.model').exists())
+            settings=ET.parse(root/'Metadata/model_settings.config')
+            self.assertFalse(settings.findall('object'));self.assertFalse(settings.findall('.//model_instance'))
+            self.assertEqual(settings.find('.//metadata[@key="pattern_bbox_file"]').get('value'),'Metadata/plate_1.json')
+
+    def test_height_header_uses_actual_print_moves_and_ignores_high_travels(self):
+        body=BODY.replace('G1 X100 Y120 Z1 E0.5','G0 Z170\nG1 X100 Y120 Z129.85 E0.5\nG0 Z175')
+        info=dict(bbox=[68,70,188,186])
+        _,header=package.corrected_job_header(HEADER+'; max_z_height: 0.40\n'+body,info)
+        self.assertIn('; max_z_height: 129.85000',header)
+        self.assertEqual(info['max_z_height'],129.85)
+
     def test_new_job_defines_probe_layers_filament_and_unknown_time(self):
         info = dict(bbox=[68, 70, 188, 186], bed_leveling_margin=5)
         end, header = package.corrected_job_header(HEADER + BODY, info)

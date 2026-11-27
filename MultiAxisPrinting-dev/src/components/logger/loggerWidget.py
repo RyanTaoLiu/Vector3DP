@@ -1,9 +1,8 @@
 import logging
 from collections import deque
-from itertools import groupby
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QPlainTextEdit, QCheckBox
-from PyQt5.QtGui import QColor, QTextCharFormat
-from PyQt5.QtCore import QTimer, pyqtSlot
+from PyQt5.QtWidgets import QWidget, QVBoxLayout, QTextBrowser, QCheckBox, QHBoxLayout, QPushButton
+from PyQt5.QtGui import QColor, QTextCharFormat, QDesktopServices
+from PyQt5.QtCore import QTimer, pyqtSlot, QUrl
 from components.logger.logHandler import QtLogHandler
 from components.logger.logSummary import LogSummary
 
@@ -38,9 +37,14 @@ class LoggerWidget(QWidget):
         self.show_details = QCheckBox('Show technical details')
         self.show_details.setToolTip('Show the full solver output, including individual losses, mining events and diagnostic reports.')
         self.show_details.toggled.connect(self._refresh_view)
-        layout.addWidget(self.show_details)
-        self.log_output = QPlainTextEdit()
+        toolbar = QHBoxLayout();toolbar.addWidget(self.show_details)
+        reports = QPushButton('Run reports…');reports.clicked.connect(self.open_run_reports)
+        toolbar.addWidget(reports);toolbar.addStretch();layout.addLayout(toolbar)
+        self.log_output = QTextBrowser()
         self.log_output.setReadOnly(True)
+        self.log_output.setOpenLinks(False)
+        self.log_output.setOpenExternalLinks(False)
+        self.log_output.anchorClicked.connect(self._open_report_link)
         layout.addWidget(self.log_output)
         self.setLayout(layout)
 
@@ -91,16 +95,32 @@ class LoggerWidget(QWidget):
             self.log_output.setUpdatesEnabled(False)
             cursor.beginEditBlock()
             try:
-                for level, lines in groupby(batch, key=lambda row: row[0]):
+                from utils.reportLinks import report_links
+                for level, message in batch:
                     char_format = QTextCharFormat()
                     char_format.setForeground(self.LEVEL_COLORS.get(level, QColor('black')))
-                    cursor.insertText(''.join(message + '\n' for _, message in lines), char_format)
+                    start = 0
+                    for first,last,path in report_links(message):
+                        cursor.insertText(message[start:first],char_format)
+                        link = QTextCharFormat(char_format);link.setAnchor(True)
+                        link.setAnchorHref(QUrl.fromLocalFile(str(path)).toString())
+                        link.setFontUnderline(True)
+                        cursor.insertText(message[first:last],link);start = last
+                    cursor.insertText(message[start:]+'\n',char_format)
             finally:
                 cursor.endEditBlock()
                 self.log_output.setUpdatesEnabled(True)
             bar.setValue(bar.maximum() if follow_tail else previous)
         if self._replay_lines is not None or self._pending_lines:
             self._flush_timer.start()
+
+    def _open_report_link(self,url):
+        from pathlib import Path
+        if url.isLocalFile() and Path(url.toLocalFile()).is_file():QDesktopServices.openUrl(url)
+
+    def open_run_reports(self):
+        from components.logger.runHistoryDialog import RunHistoryDialog
+        dialog = RunHistoryDialog(self);dialog.exec_();dialog.deleteLater()
 
     def attach_to_logger(self, logger_name: str, level=logging.INFO):
         """Attaches the widget's handler to a logger."""

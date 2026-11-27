@@ -13,7 +13,8 @@ from utils.globalVars import BASE_DIR
 from utils.projectedPipeline import run_cli
 
 BUNDLE = Path(BASE_DIR).resolve().parent / "MultiAxisFieldGenerator"
-JOBS = Path(BASE_DIR).resolve() / "data" / "five_axis_field_jobs"
+from utils.sessionStorage import job_folder
+JOBS = job_folder('five_axis_field_jobs')
 WORKER = Path(BASE_DIR).resolve() / "scripts"
 
 
@@ -283,10 +284,11 @@ def validate_sdf_job(folder,python,device='auto',samples=16384,resolution=64):
 def train_job(folder, python, device="auto", layer_height=0., max_layers=1000, train=True):
     arguments = ["--train"] if train else []
     from utils.fieldLogContext import field_log_context
-    with field_log_context(folder, 5, train):
+    from utils.collisionSummary import collision_summary_context, capture_collision_output
+    with field_log_context(folder, 5, train), collision_summary_context(folder, 5, train):
         run_cli(WORKER, python, "--bundle", BUNDLE, "--job", Path(folder) / "job.json", *arguments,
                 "--device", device, "--layer-height", layer_height, "--max-layers", max_layers,
-                entrypoint="multiaxis_field_job.py", label="5-Axis Stress Field")
+                entrypoint="multiaxis_field_job.py", label="5-Axis Stress Field", on_output=capture_collision_output)
     output = pv.read(Path(folder) / "field.vtu")
     if "slicer_value" not in output.point_data or not np.isfinite(output.point_data["slicer_value"]).all():
         raise RuntimeError("Generator did not return a finite slicing scalar field.")
@@ -296,4 +298,6 @@ def train_job(folder, python, device="auto", layer_height=0., max_layers=1000, t
     output.field_data['generator_axes']=[5]
     layers = Path(folder) / "layers.vtm"
     from utils.fieldProvenance import copy_field_provenance
-    return {"field": output, "layers": copy_field_provenance(output, pv.read(layers))} if layer_height > 0 and layers.exists() else output
+    from utils.layerHeight import stamp_layer_height
+    return {"field": output, "layers": stamp_layer_height(copy_field_provenance(output, pv.read(layers)),
+        layer_height, 'Requested neural-field layer spacing')} if layer_height > 0 and layers.exists() else output

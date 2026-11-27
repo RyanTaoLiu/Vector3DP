@@ -5,8 +5,10 @@ reviewed. Parameter-model inheritance carries the parent's presentation choices.
 """
 
 ADVANCED_PARAMETER_FIELDS = {
+    'WorkerCalibration': set(),
     'InterpolationField': {'guide_tolerance_mm'},
     'PlanarSlicer': {'max_layers'},
+    'DirectGuideSlicer': {'max_layers','remeshIterations','output_folder'},
     'InterpolationSlicer': {'sliceOffset', 'remeshMethod', 'remeshIterations', 'remeshFeatureAngle',
                             'supportClipMesh', 'supportSkeleton', 'supportRadius', 'max_layers'},
     'ToolpathPointExport': set(),
@@ -67,7 +69,7 @@ ADVANCED_PARAMETER_FIELDS = {
         'orientation_ramp_fraction', 'orientation_reference_samples',
         'orientation_reference_update_every', 'support_weight', 'save_every_epochs',
         'snapshot_every_epochs', 'validate_every_epochs', 'stress_samples', 'stress_batch',
-        'interior_batch', 'max_layers', 'base_band_mm', 'base_alignment_weight', 'base_anchor_weight',
+        'interior_batch', 'max_layers', 'base_alignment_weight', 'base_anchor_weight',
         'support_on_base',
         'initializer_save_path', 'initializer_learning_rate', 'initializer_gradient_weight',
         'network_width', 'network_layers', 'frequency_mode', 'frequency_coefficient',
@@ -84,7 +86,7 @@ ADVANCED_PARAMETER_FIELDS = {
         'python_executable', 'batch_size', 'learning_rate', 'max_input_points',
         'learning_rate_decay_every_epochs', 'learning_rate_decay_factor',
         'stress_weight', 'support_weight', 'curvature_weight', 'curvature_radius_mm',
-        'base_band_mm', 'base_alignment_weight', 'max_height_ratio', 'scalar_consistency_mode',
+        'base_alignment_weight', 'max_height_ratio', 'scalar_consistency_mode',
         'local_edge_scalar_weight', 'surface_scalar_delay_epochs', 'training_seed',
         'network_layers', 'automatic_frequency', 'network_frequency', 'tool_yaw_policy',
         'tool_yaw_learning_rate', 'tool_yaw_update_progress', 'tool_yaw_update_steps',
@@ -167,6 +169,17 @@ def field_parameter_labels(model_cls, name):
         return {}
     axis = 3 if owner == 'ThreeAxisNeuralField' else 5
     common = {
+        'action': 'Action',
+        'device': 'Compute device',
+        'epochs': 'Training epochs',
+        'native_threads': 'CPU threads',
+        'stress_region': 'Stress region',
+        'stress_threshold': 'Stress magnitude threshold',
+        'stress_sampling': 'Stress sampling',
+        'initializer_orientation': 'New initializer orientation',
+        'initializer_checkpoint': 'Saved initializer (.pt)',
+        'sdf_checkpoint': 'Saved collision SDF (.pt)',
+        'surface_angle_deg': 'Surface preservation angle (degrees)',
         'stress_loss': 'Stress alignment',
         'stress_weight': 'Stress alignment weight',
         'support_loss': 'Support-friendly surfaces',
@@ -177,7 +190,7 @@ def field_parameter_labels(model_cls, name):
         'base_alignment_loss': 'Base alignment',
         'base_alignment_weight': 'Base alignment weight',
         'collision_weight': 'Collision weight',
-        'support_angle_deg': 'Support angle (degrees)',
+        'support_angle_deg': ('Support overhang allowance (degrees)' if axis == 3 else 'Support normal angle (degrees)'),
         'base_anchor_loss': 'Base scalar anchoring',
         'base_anchor_weight': 'Base scalar anchoring weight',
         'base_band_mm': 'Base band (mm)',
@@ -228,6 +241,7 @@ def field_parameter_labels(model_cls, name):
         'orientation_constraint_weight': 'Support-growth orientation weight (late)',
     })
     notes = {
+        'native_threads': ('Positive training CPU thread limit.' if axis == 3 else 'Zero preserves the automatic CPU limits; positive values set an explicit limit.'),
         'curvature_loss': 'Both generators use a physical principal-curvature penalty; sampling and schedules differ.',
         'base_alignment_loss': 'Encourages layers in the selected base band to align with the platform.',
         'support_angle_deg': ('Stored as an angle beyond 90 degrees: 45 here corresponds to a 135-degree normal-angle threshold. No value conversion is performed.'

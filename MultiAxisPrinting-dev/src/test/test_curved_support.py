@@ -567,7 +567,9 @@ class CurvedSupportTests(unittest.TestCase):
             output_folder=self.folder, routing_strategy='progressive', max_steps=1, reroute_stalled=False), mesh=SimpleNamespace(pv_mesh=volume), field_name='height')
         self.assertGreater(int(tree.field_data['unrooted_contacts'][0]), 0)
         self.assertTrue(np.any(tree.point_data['is_stalled']))
-        params = GenerateCurvedSupportLayers.Parameters(output_folder=self.folder)
+        # This case tests explicit strict routing. New dialogs default to
+        # skipping unrooted contacts, which is covered by the next test.
+        params = GenerateCurvedSupportLayers.Parameters(output_folder=self.folder,skip_unrooted_contacts=False)
         params.tree_preview = SimpleNamespace(pv_mesh=tree)
         with self.assertRaisesRegex(ValueError, 'unrooted contacts'):
             GenerateCurvedSupportLayers().run(params)
@@ -612,7 +614,7 @@ class CurvedSupportTests(unittest.TestCase):
         self.assertEqual((folder/'support_centerlines.vtp').read_bytes(),original)
         broken=graph.copy();broken.point_data['is_root']=np.zeros(graph.n_points,dtype=np.uint8)
         with self.assertRaisesRegex(ValueError,'No rooted contacts'):omit_unrooted(broken,report)
-        self.assertFalse(GenerateCurvedSupportLayers.Parameters().skip_unrooted_contacts)
+        self.assertTrue(GenerateCurvedSupportLayers.Parameters().skip_unrooted_contacts)
 
     def test_creation_rejects_invalid_bands_and_no_overhang(self):
         with self.assertRaisesRegex(ValueError, 'must exceed'):

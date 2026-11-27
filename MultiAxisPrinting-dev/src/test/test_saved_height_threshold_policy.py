@@ -8,8 +8,10 @@ import tempfile
 import unittest
 import numpy as np
 
-ROOT=Path(__file__).resolve().parents[4]
-sys.path[:0]=[str(ROOT/'model_screening'),str(ROOT/'MultiAxisPrinting-dev (1)/external_projected_pipeline/runtime')]
+from workspace_fixture import legacy_workspace
+ROOT=legacy_workspace('apply_height_threshold_policy.py')
+PACKAGE=Path(__file__).resolve().parents[3]
+sys.path[:0]=[str(ROOT/'model_screening'),str(PACKAGE/'external_projected_pipeline/runtime')]
 from apply_height_threshold_policy import apply
 from machine_gcode_export import assert_resolved_support_heights
 

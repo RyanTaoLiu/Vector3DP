@@ -14,13 +14,14 @@
     linked_run_waypoint_reduction_fraction:{label:'Linked run waypoint reduction',unit:'%',scale:100,stage:'toolpaths',description:'Before/after waypoint counts recorded by the linked planning run. These are run diagnostics, separate from the recomputed saved-geometry counts.'},
     recorded_support_normal_over_limit_points:{label:'Over-limit support-normal height points',unit:'',stage:'toolpaths',description:'Recorded job-level height failures. Repeated patch counters are counted once. Missing checks are not zero.'},
     recorded_unbacked_support_runs:{label:'Unbacked support runs',unit:'',stage:'toolpaths',description:'Recorded support backing failures after seam repairs. A floating run needs a supported start or physical reinforcement.'},
-    recorded_unresolved_height_points:{label:'Unresolved height points',unit:'',stage:'toolpaths',description:'Recorded unresolved extrusion heights. Resolve these before machine export.'},
-    recorded_unverified_support_points:{label:'Unverified support points',unit:'',stage:'toolpaths',description:'Recorded support points without verified thickness. These block machine export.'},
-    recorded_invalid_height_points:{label:'Invalid height points',unit:'',stage:'toolpaths',description:'Recorded invalid extrusion heights. These block machine export.'}
+    recorded_unresolved_height_points:{label:'Unresolved height points',unit:'',stage:'toolpaths',description:'Recorded unresolved height findings. Export warns and uses nominal fallback where needed.'},
+    recorded_unverified_support_points:{label:'Unverified support points',unit:'',stage:'toolpaths',description:'Recorded support points without verified thickness. Export warns and continues.'},
+    recorded_invalid_height_points:{label:'Invalid height points',unit:'',stage:'toolpaths',description:'Recorded invalid height findings. Unusable numeric heights use nominal fallback with warnings.'}
   };
   function validateResult(r){
     if(!r||r.format!=='siggraph-course-result'||r.version!==1||r.evaluation_version!==VERSION)throw Error('Unsupported report or evaluation version. Export a current course result.');
-    for(const k of ['submission_id','participant_id','case_id','model','created_utc'])if(typeof r[k]!=='string'||!r[k]||r[k].length>200)throw Error('Invalid report identity.');
+    for(const k of ['submission_id','case_id','model','created_utc'])if(typeof r[k]!=='string'||!r[k]||r[k].length>200)throw Error('Invalid report identity.');
+    for(const k of ['participant_id','result_label'])if(r[k]!==undefined&&(typeof r[k]!=='string'||!r[k]||r[k].length>200))throw Error('Invalid report label.');
     if(!r.metrics||typeof r.metrics!=='object'||!r.stages||typeof r.stages!=='object')throw Error('Report metrics or stage origins are missing.');
     for(const v of Object.values(r.metrics))if(typeof v==='number'&&!Number.isFinite(v))throw Error('Report contains a nonfinite metric.');
     for(const k of ['field','layers','toolpaths'])if(!r.stages[k]||!Object.hasOwn(origins,r.stages[k].origin))throw Error('Report has an invalid stage origin.');
@@ -30,20 +31,21 @@
   }
   function unpack(data){
     if(data?.format==='siggraph-course-collection'){
-      if(data.version!==1||data.evaluation_version!==VERSION||!Array.isArray(data.results)||data.results.length>500)throw Error('Unsupported or oversized class collection.');
+      if(data.version!==1||data.evaluation_version!==VERSION||!Array.isArray(data.results)||data.results.length>500)throw Error('Unsupported or oversized comparison collection.');
       return data.results.map(validateResult);
     }
     return [validateResult(data)];
   }
   function latestResults(items){
     const latest=new Map();
-    for(const r of [...items].sort((a,b)=>a.created_utc.localeCompare(b.created_utc)))latest.set(r.participant_id+'\0'+r.case_id,r);
+    for(const r of [...items].sort((a,b)=>a.created_utc.localeCompare(b.created_utc)))latest.set(r.participant_id?'legacy\0'+r.participant_id+'\0'+r.case_id:'local\0'+r.submission_id,r);
     return [...latest.values()];
   }
-  function summary(items){return {submissions:items.length,participants:new Set(items.map(r=>r.participant_id)).size,
+  function summary(items){return {submissions:items.length,participants:new Set(items.map(r=>r.participant_id).filter(Boolean)).size,
     participant_field_cases:items.filter(r=>['participant','refined'].includes(r.stages.field.origin)).length,
     supplied_field_cases:items.filter(r=>r.stages.field.origin==='provided').length};}
-  root.CourseLab={validateResult,unpack,latestResults,summary};
+  const resultLabel=r=>r.result_label||r.participant_id||r.case_id+' · run '+r.submission_id.slice(0,8);
+  root.CourseLab={validateResult,unpack,latestResults,summary,resultLabel};
   if(typeof document==='undefined'){if(typeof module!=='undefined')module.exports=root.CourseLab;return;}
   const data=root.COURSE_DATA||{references:{cases:{},baselines:{}},examples:[],initial_results:[]};
   const refs=data.references.cases||{};let results=latestResults((data.initial_results||[]).map(validateResult));
@@ -84,19 +86,19 @@
     for(const r of selected){const origin=r.stages[spec.stage]?.origin;
       if(spec.stage==='field'&&r.reference_comparison_available===false&&Object.values(refs).some(x=>x.model===model))continue;
       if(origin==='provided'&&(r.stages[spec.stage].reference_ids||[]).some(id=>refs[id]&&Number.isFinite(refs[id].metrics[metric])))continue;
-      if(Number.isFinite(r.metrics[metric]))rows.push({label:r.participant_id,value:r.metrics[metric],detail:caseLabel(r.case_id)+' · '+(origins[origin]||'not recorded'),reference:origin==='provided',unknown:origin==='unknown'});
+      if(Number.isFinite(r.metrics[metric]))rows.push({label:resultLabel(r),value:r.metrics[metric],detail:caseLabel(r.case_id)+' · '+(origins[origin]||'not recorded'),reference:origin==='provided',unknown:origin==='unknown'});
     }
     const chart=$('chart');chart.replaceChildren();
     if(!rows.length)chart.append(el('div','empty-chart','No evaluated '+spec.label.toLowerCase()+' for this model yet. Load a result to begin.'));
     const maximum=Math.max(1e-9,...rows.map(r=>r.value*(spec.scale||1)));
     for(const row of rows){const value=row.value*(spec.scale||1);const line=el('div','bar-row'+(row.highlight?' highlight':''));const label=el('div','bar-label',row.label);label.append(el('small',null,row.detail));const track=el('div','bar-track');const fill=el('div','bar-fill'+(!row.reference?' participant':'')+(row.unknown?' unknown':''));fill.style.width=Math.max(value?0.3:0,100*value/maximum)+'%';track.append(fill);const text=Number.isInteger(value)&&!spec.unit?value.toLocaleString():value.toFixed(value>=100?1:2);const number=el('div','bar-value',text+spec.unit);line.append(label,track,number);line.setAttribute('aria-label',row.label+': '+text+spec.unit);chart.append(line);}
-    $('chart-note').textContent='Supplied-field submissions highlight their matching reference instead of duplicating its field curve. Layer and toolpath contributions are compared using their own stage origins. Lower values are not an overall quality score.';
+    $('chart-note').textContent='Supplied-field results highlight their matching reference instead of duplicating its field curve. Layer and toolpath contributions are compared using their own stage origins. Lower values are not an overall quality score.';
     $('case-notes').textContent=model==='T'?'The supplied 3-axis +Z case retains 14 sampled collision origins. The 5-axis T cases have no requested collision check. Similar alignment can still produce very different arm orientations.':model==='A'?'The 8 mm and 4.5 mm references use different head footprints as well as different underside clearances. This comparison changes two tool-profile properties.':model==='Fertility'?'Support-angle and collision objectives can trade off. A low support-angle violation does not establish collision clearance.':model==='Interpolation demo'?'This is a synthetic curved-guide workflow test, not the Yuhu8 model. Mesh resolution, waypoint density and infill density are separate controls.':'Yuhu8-specific references are not bundled in this prototype. Use the actual model and guide surfaces before drawing model-specific conclusions.';
   }
   function drawCards(){
     const container=$('result-cards');container.replaceChildren();const items=results.filter(r=>r.model===model);
-    if(!items.length){container.append(el('div','empty-results','No participant result loaded for '+modelName(model)+'. The comparison above contains supplied references only.'));return;}
-    for(const r of items){const card=el('article','result-card');const top=el('div','result-card-top');top.append(el('h4',null,r.participant_id));const save=el('button','text-button','Save metrics ↓');save.onclick=()=>download(r,r.participant_id+'__'+r.case_id+'.course.json');top.append(save);card.append(top,el('p','case-id',caseLabel(r.case_id)+' · '+r.created_utc.slice(0,10)));
+    if(!items.length){container.append(el('div','empty-results','No local result loaded for '+modelName(model)+'. The comparison above contains supplied references only.'));return;}
+    for(const r of items){const card=el('article','result-card');const top=el('div','result-card-top');top.append(el('h4',null,resultLabel(r)));const save=el('button','text-button','Save metrics ↓');save.onclick=()=>download(r,r.case_id+'__'+r.submission_id.slice(0,8)+'.course.json');top.append(save);card.append(top,el('p','case-id',caseLabel(r.case_id)+' · '+r.created_utc.slice(0,10)));
       const stages=el('div','stage-row');for(const stage of ['field','layers','toolpaths'])stages.append(el('span','stage-badge '+r.stages[stage].origin,stage+': '+origins[r.stages[stage].origin]));card.append(stages);
       for(const key of ['mean_alignment_error_deg','p95_alignment_error_deg','support_violating_area_fraction','arm_plane_mismatch_deg']){
         if(Number.isFinite(r.metrics[key])){const spec=metrics[key];card.append(el('p','micro',spec.label+': '+(r.metrics[key]*(spec.scale||1)).toFixed(2)+spec.unit));}
@@ -120,7 +122,7 @@
     for(const [id,r] of Object.entries(refs))if(r.model===model){const n=r.metrics.nominal_collision_check;rows.push({label:caseLabel(id)+' · reference',check:n?{...n,basis:r.nominal_check_basis}:null});}
     for(const r of results.filter(r=>r.model===model)){
       if(r.stages.field.origin==='provided'&&(r.stages.field.reference_ids||[]).includes(r.case_id))continue;
-      rows.push({label:r.participant_id+' · '+caseLabel(r.case_id),check:r.collision?.status!=='not_evaluated'?r.collision:null});
+      rows.push({label:resultLabel(r)+' · '+caseLabel(r.case_id),check:r.collision?.status!=='not_evaluated'?r.collision:null});
     }
     for(const row of rows){const tr=el('tr');const a=el('td',null,row.label);const b=el('td');const check=row.check;let text='Not evaluated',cls='unknown';
       if(check&&Number.isFinite(check.colliding_roots)){text=check.colliding_roots.toLocaleString()+' / '+check.roots_checked.toLocaleString();cls=check.colliding_roots?'bad':'good';}
@@ -130,10 +132,10 @@
   async function loadFiles(files){
     error('');const incoming=[];const failures=[];
     for(const file of files){try{if(file.size>5_000_000)throw Error('Use the small report JSON, not a geometry archive.');incoming.push(...unpack(JSON.parse(await file.text())));}catch(e){failures.push(file.name+': '+e.message);}}
-    if(incoming.length){results=latestResults([...results,...incoming]);if(results.length>500){error('Load at most 500 results at once.');results=results.slice(-500);}model=incoming[0].model;render();$('status').textContent='Loaded '+incoming.length+' result(s). Latest submission per participant and case is shown.';}
+    if(incoming.length){results=latestResults([...results,...incoming]);if(results.length>500){error('Load at most 500 results at once.');results=results.slice(-500);}model=incoming[0].model;render();$('status').textContent='Loaded '+incoming.length+' result(s). Local attempts are kept separately for comparison.';}
     if(failures.length)error(failures.join(' '));
   }
-  function sample(which){const example=(data.examples||[]).find(r=>which==='interpolation'?['Interpolation demo','Yuhu8'].includes(r.model):r.model==='T');if(!example){error('No matching demonstration report is bundled. Load a result JSON to compare.');return;}results=latestResults([...results,validateResult(example)]);setModel(example.model);$('status').textContent='Loaded a supplied demonstration result. This is not a participant submission.';error('');$('compare').scrollIntoView({behavior:'smooth'});}
+  function sample(which){const example=(data.examples||[]).find(r=>which==='interpolation'?['Interpolation demo','Yuhu8'].includes(r.model):r.model==='T');if(!example){error('No matching demonstration report is bundled. Load a result JSON to compare.');return;}results=latestResults([...results,validateResult(example)]);setModel(example.model);$('status').textContent='Loaded a supplied demonstration result. Compare it locally with your own results.';error('');$('compare').scrollIntoView({behavior:'smooth'});}
   $('result-files').addEventListener('change',e=>{loadFiles(e.target.files);e.target.value='';});
   const drop=$('drop-zone');drop.onclick=()=>$('result-files').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('result-files').click();}};
   for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragging');});
@@ -143,7 +145,7 @@
   $('try-example').hidden=!(data.examples||[]).some(r=>r.model==='T');
   $('load-interpolation').hidden=!(data.examples||[]).some(r=>['Interpolation demo','Yuhu8'].includes(r.model));
   $('clear-results').onclick=()=>{results=[];error('');$('status').textContent='Loaded results cleared. Supplied references remain.';if(model==='Interpolation demo')model='T';render();};
-  $('download-collection').onclick=()=>download({format:'siggraph-course-collection',version:1,evaluation_version:VERSION,results,summary:summary(results)},'class.course.json');
+  $('download-collection').onclick=()=>download({format:'siggraph-course-collection',version:1,evaluation_version:VERSION,results,summary:summary(results)},'comparison.course.json');
   for(const button of document.querySelectorAll('[data-model]'))button.onclick=()=>{setModel(button.dataset.model);$('compare').scrollIntoView({behavior:'smooth'});};
   if(data.initial_results?.length){$('toolkit-download').hidden=true;document.querySelector('.hero').hidden=true;$('exercises').hidden=true;$('submit').hidden=true;$('status').textContent='Local report loaded. Add more result JSON files to compare.';}
   render();

@@ -425,17 +425,16 @@ class SupportHeightValidationTests(unittest.TestCase):
         rows,r=self.validate([(6,0,.5,dict(part='support',is_contact_layer=True),0.,1.)],model_solid=str(path))
         self.assertAlmostEqual(rows[0,6],.2);self.assertEqual(r['unresolved_points'],0)
 
-    def test_unresolved_batch_blocks_machine_export_before_starting_process(self):
+    def test_unresolved_batch_warns_and_starts_export(self):
         source=self.root/'heights';source.mkdir()
-        (source/'batch_3axis.meta.json').write_text(json.dumps(dict(support_validation=dict(unresolved_points=2))))
+        (source/'batch_3axis.meta.json').write_text(json.dumps(dict(layers=[dict(layer_main=0,layer_sub=0)],support_validation=dict(unresolved_points=2))))
         with patch.object(api,'_execute',side_effect=AssertionError('export launched')):
-            with self.assertRaisesRegex(ValueError,'2 unresolved'):
+            with self.assertRaisesRegex(AssertionError,'export launched'):
                 api.export_bare(source,self.root/'bare')
 
     def test_direct_export_guard_checks_selected_range(self):
         metadata=dict(layers=[dict(layer_main=4,support_validation=dict(unresolved_points=2)),dict(layer_main=5)])
-        with self.assertRaisesRegex(ValueError,'2 unresolved'):
-            assert_resolved_support_heights(metadata,start_main=4,end_main=5)
+        assert_resolved_support_heights(metadata,start_main=4,end_main=5)
         assert_resolved_support_heights(metadata,start_main=5,end_main=5)
 
     def test_cached_bounds_avoid_mesh_reads_and_apply_lift(self):

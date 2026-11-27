@@ -10,10 +10,12 @@ import shutil
 import time
 from uuid import uuid4
 import zipfile
+import xml.etree.ElementTree as ET
 import numpy as np
 from PyQt5.QtCore import QThread
 
 from utils.projectedPipeline import run_cli
+from utils.toolpathRetention import protect_sources
 
 _BARE_NAME = re.compile(r'\d+_\d+(?:_0)?')
 _BARE_MOTION = re.compile(r'^G[01]\s')
@@ -138,8 +140,17 @@ def _file_sha256(path):
     return h.hexdigest()
 
 
+@protect_sources('source_dir')
 def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value: None):
     source_dir, bundle, a1 = map(Path, (source_dir, bundle, a1))
+    from utils.projectedRuntime import check_draft_paths
+    check_draft_paths(source_dir)
+    printer=getattr(params,'printer_model','Bambu Lab A1')
+    if printer=='Bambu Lab A1 mini':
+        spec=json.loads((a1/'profiles/A1mini.json').read_text(encoding='utf-8'))
+        build_size=float(spec['build_size_mm']);center=spec['plate_center_mm'];machine_name=spec['machine_name']
+    elif printer=='Bambu Lab A1':build_size=256.;center=[128.,128.,0.];machine_name='bambuA1'
+    else:raise ValueError(f'Unsupported Bambu printer model: {printer}')
     if (source_dir / 'batch_5axis.meta.json').exists():
         raise ValueError('Experimental layer-normal toolpaths are not compatible with fixed-axis A1 export.')
     if not (source_dir / 'batch_3axis.meta.json').is_file():
@@ -147,24 +158,30 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
     metadata = json.loads((source_dir / 'batch_3axis.meta.json').read_text(encoding='utf-8'))
     validation=metadata.get('support_validation',{})
     from utils.supportWorkflow import backing_findings
-    if backing_findings(source_dir):
-        raise ValueError('Unbacked support runs remain. Reinforce supports or refine layers and regenerate paths before A1 export.')
+    check_backing=bool(getattr(params,'check_support_backing',False))
+    if check_backing:
+        findings=backing_findings(source_dir)
+        if findings:print(f'WARNING: {len(findings)} unsupported support runs recorded; continuing A1 export.',flush=True)
     # MAP backend policy: retain measured-gap warnings while accepting explicit caps.
-    from external_projected_pipeline.runtime.height_warning_policy import check_height_outliers
+    from utils.projectedRuntime import check_height_outliers
     check_height_outliers(metadata)
-    if any(int(validation.get(key,0)) for key in ('unresolved_points','invalid_height_points','unverified_support_points')):
-        raise ValueError('Invalid, unresolved or unverified extrusion heights remain. Resolve the height report before A1 export.')
+    from utils.projectedRuntime import check_height_issues
+    check_height_issues(metadata)
     if any(int(layer.get('material_index', 0)) != 0 for layer in metadata.get('layers', [])):
         raise ValueError('A1 export accepts only material 0 on T0. Select a single-material toolpath job.')
     destination = archive_destination(params.output_file).resolve()
     reference = params.reference_3mf.resolve()
     with zipfile.ZipFile(reference) as archive:
         header = archive.read('Metadata/plate_1.gcode').decode('utf-8')
-        if not re.search(r'^; printer_model = Bambu Lab A1\s*$', header, re.M):
-            raise ValueError('The startup reference must be a Bambu Lab A1 G-code 3MF (not A1 mini or H2D).')
+        if not re.search(r'^; printer_model = '+re.escape(printer)+r'\s*$', header, re.M):
+            raise ValueError(f'The startup reference must be a {printer} G-code 3MF matching the selected printer.')
+        if printer=='Bambu Lab A1 mini':
+            info=ET.fromstring(archive.read('Metadata/slice_info.config'))
+            identities=[row.get('value') for row in info.findall('.//plate/metadata[@key="printer_model_id"]')]
+            if identities!=[spec['printer_model_id']]:raise ValueError('A1 mini startup reference has a missing or mismatched machine-model ID.')
     run_cli(bundle, python, 'doctor')
-    job = destination.parent / ('a1_export_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8])
-    job.mkdir(parents=True)
+    from utils.sessionStorage import working_directory, preserve_export
+    job = working_directory(destination.parent, 'a1_export_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '_' + uuid4().hex[:8])
     print(f'Bambu A1 export job: {job}', flush=True)
     (job / 'export_settings.json').write_text(params.model_dump_json(indent=2), encoding='utf-8')
     original_source=source_dir
@@ -181,13 +198,13 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
     machine_dir = job / 'machine'
     machine_dir.mkdir()
     machine = json.loads((bundle / 'machines/bambuA1.json').read_text(encoding='utf-8'))
-    machine.update(machine_name='bambuA1', alpha=params.flow_multiplier,
+    machine.update(machine_name=machine_name,base_center=center, alpha=params.flow_multiplier,
                    pre_gcode_file='empty.gcode', post_gcode_file='empty.gcode',
                    print_feedrate=params.wall_speed * 60, first_layer_count=1,
                    first_layer_print_feedrate=params.first_layer_speed * 60,
                    travel_feedrate=params.travel_speed * 60)
     (machine_dir / 'empty.gcode').write_text('', encoding='utf-8')
-    (machine_dir / 'bambuA1.json').write_text(json.dumps(machine, indent=2), encoding='utf-8')
+    (machine_dir / (machine_name+'.json')).write_text(json.dumps(machine, indent=2), encoding='utf-8')
     bare = job / 'bare'
     options = ['--center-model'] if params.center_on_plate else []
     model_width_from_spacing = bool(getattr(params, 'model_width_from_spacing', True))
@@ -195,9 +212,10 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
         options.append('--model-width-from-spacing')
         if bool(getattr(params,'correct_sloped_model_infill',True)):
             options.append('--surface-spacing-correction')
-    run_cli(bundle, python, 'export-bare', source_dir, bare, '--machine-name', 'bambuA1',
+    run_cli(bundle, python, 'export-bare', source_dir, bare, '--machine-name', machine_name,
             '--machine-dir', machine_dir, '--bead-cross-section', 'rounded_rectangle', *options)
-    audit_options=['--z-offset',str(params.model_z_offset)]
+    backing_options=['--check-support-backing'] if check_backing else []
+    audit_options=['--z-offset',str(params.model_z_offset),*backing_options]
     if params.enable_platform:audit_options.extend(['--bed','0.2'])
     if model_width_from_spacing:
         audit_options.append('--spacing-model-beads')
@@ -212,12 +230,13 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
     progress(30)
     lower, upper = bare_bounds(bare)
     margin = params.platform_margin if params.enable_platform else 0
-    if any(lower[i] - margin < 0 or upper[i] + margin > 256 for i in (0, 1)):
-        raise ValueError(f'Model/platform exceeds the A1 0..256 mm plate: {lower[:2]} .. {upper[:2]}, margin {margin}. Job: {job}')
-    if lower[2] + params.model_z_offset < 0 or upper[2] + params.model_z_offset + max(params.travel_lift, 5) > 256:
-        raise ValueError(f'Model Z plus offset/lift exceeds the A1 build height. Job: {job}')
+    if any(lower[i] - margin < 0 or upper[i] + margin > build_size for i in (0, 1)):
+        raise ValueError(f'Model/platform exceeds the {printer} 0..{build_size:g} mm plate: {lower[:2]} .. {upper[:2]}, margin {margin}. Job: {job}')
+    if lower[2] + params.model_z_offset < 0 or upper[2] + params.model_z_offset + max(params.travel_lift, 5) > build_size:
+        raise ValueError(f'Model Z plus offset/lift exceeds the {printer} build height. Job: {job}')
     config = json.loads((a1 / 'pipeline_config.json').read_text(encoding='utf-8'))
-    config.update(reference_3mf=str(reference), generated_assemble_config=str(job / 'assemble_config.json'))
+    config.update(reference_3mf=str(reference), generated_assemble_config=str(job / 'assemble_config.json'),build_size=build_size,plate_center=','.join(map(str,center[:2])))
+    if printer=='Bambu Lab A1 mini':config['shutdown_minimum_z']=upper[2]+params.model_z_offset+max(params.travel_lift,5)
     assemble = config['assemble']
     # XY travel speed must not become the requested speed of a pure Z lift.
     # Preserve the A1 profile's conservative Z approach limit on all lift paths.
@@ -254,7 +273,7 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
             assemble['role_feedrates'][tag]=speed*60
             assemble['role_accelerations'][tag]=params.print_acceleration
     config['package'].update(reference=str(reference), gcode=str(job / 'assembled.gcode'), output=str(job / 'package'),
-                             bbox=','.join(map(str, footprint)), overwrite=False)
+                             bbox=','.join(map(str, footprint)),build_size=build_size, overwrite=False)
     archive_path = job / 'archive.gcode.3mf'
     config['pack']['output'] = str(archive_path)
     config['verify_motion'] = True
@@ -275,23 +294,30 @@ def export_a1_job(params, source_dir, bundle, a1, python, progress=lambda value:
         with archive.open('Metadata/plate_1.gcode') as source, plain.open('xb') as output:
             shutil.copyfileobj(source, output)
     run_cli(a1.parent,python,plain,job/'final_motion_verification.json',
+            '--build-size',str(build_size),
             entrypoint='common/verify_a1_motion.py',label='Packaged A1 motion verification')
-    run_cli(bundle,python,'audit-final',plain,private,job/'final_deposition_check.json',**guard)
+    run_cli(bundle,python,'audit-final',plain,private,job/'final_deposition_check.json',*backing_options,**guard)
     run_cli(bundle,python,'verify',private,**guard)
     if _file_sha256(archive_path)!=audited_archive_sha:raise ValueError('Archive changed during final verification; publication stopped.')
     # Publish only a validated archive. Staging beside the destination permits
     # atomic replacement on the same filesystem on Windows, macOS and Linux.
     os.replace(archive_path, destination)
+    preserve_export(destination)
+    preserve_export(plain)
     (job / 'export_report.json').write_text(json.dumps({'source_heights': str(original_source), 'archive': str(destination),
         'private_source_snapshot':str(private),'archive_sha256':audited_archive_sha,
         'bare_deposition_check':str(job/'bare_deposition_check.json'),'final_deposition_check':str(job/'final_deposition_check.json'),
         'final_motion_verification':str(job/'final_motion_verification.json'),
         'bare_folder': str(bare), 'config': str(config_path), 'bounds_before_offset': [lower, upper],
-        'printer': 'Bambu Lab A1', 'material': 0, 'tool': 0,
+        'printer': printer,'build_size_mm':build_size,'plate_center_mm':center, 'material': 0, 'tool': 0, 'support_backing_check_enabled':check_backing,
         'bead_cross_section': 'rounded_rectangle', 'model_width_from_spacing': model_width_from_spacing,
         'model_width_rule': 'assigned spacing times measured height' if model_width_from_spacing else 'explicit rounded bead width',
         'gcode': str(plain),
         'command_verification': str(job / 'motion_verification.json')}, indent=2), encoding='utf-8')
+    for saved in (job/'export_report.json', job/'motion_verification.json',
+                  job/'final_motion_verification.json', job/'bare_deposition_check.json', job/'final_deposition_check.json'):
+        if saved.is_file():
+            preserve_export(saved)
     print(f"A1 plain G-code: {plain}\nA1 motion report: {job / 'motion_verification.json'}", flush=True)
     progress(100)
     return job

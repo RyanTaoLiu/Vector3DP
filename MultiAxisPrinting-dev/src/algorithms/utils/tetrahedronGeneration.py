@@ -41,8 +41,8 @@ class TetrahedronGenerator(AlgorithmBase):
         maximum_volume: float=Field(default=1.,ge=0,title='Max tet volume (mm³)',
             description='Maximum volume constraint, not an edge length or a uniform-size guarantee. 0 disables the volume bound. Boundary preservation can prevent full refinement.')
         quality: bool=Field(default=True,title='Improve element quality',description='Enable TetGen quality refinement (q).')
-        preserve_boundary: bool=Field(default=True,title='Preserve surface facets',
-            description='Keep the input boundary facets without splitting them (Y). Preserves the tested default; can limit achievable size and quality.')
+        preserve_boundary: bool=Field(default=False,title='Preserve surface facets',
+            description='Prevent splitting input facets (Y). Off allows quality refinement to subdivide facets while retaining the surface geometry.')
         radius_edge_ratio: float=Field(default=1.2,gt=1,title='Radius-edge ratio limit',
             description='Quality bound (q); smaller values request stricter quality and potentially more elements. Used only when quality refinement is enabled.')
         minimum_dihedral: float=Field(default=10.,ge=0,lt=90,title='Min dihedral angle (°)',
@@ -98,6 +98,10 @@ class TetrahedronGenerator(AlgorithmBase):
         tet=tetgen.TetGen(kwargs['mesh'].pv_mesh)
         tet.tetrahedralize(switches=switches)
         result=tet.grid
+        from utils.tetraQuality import quality_report,record_quality
+        report=quality_report(result);record_quality(result,report)
+        if report['severely_thin_tetrahedra']:
+            print(f"[TetGen] {report['severely_thin_tetrahedra']} elements have dihedral angles below 1 degree; inspect the surface facets and quality settings before FEA.",flush=True)
         result.field_data['tetgen_switches']=[switches]
         volumes=result.compute_cell_sizes(length=False,area=False,volume=True).cell_data['Volume']
         actual_max=float(max(volumes,default=0.))
@@ -115,7 +119,7 @@ class TetrahedronGenerator(AlgorithmBase):
     @classmethod
     def help(cls):
         return ('Named controls assemble the TetGen switches internally: p uses the surface boundary, q sets quality, a limits tetrahedron volume, and Y preserves boundary facets. '
-            'Tested defaults remain exactly pq1.2/10a1Y: maximum volume 1 mm³, radius-edge ratio 1.2, dihedral target 10 degrees, and preserved facets. '
+            'Defaults use pq1.2/10a1: maximum volume 1 mm³, radius-edge ratio 1.2, dihedral target 10 degrees, and boundary subdivision allowed. '
             'A volume bound is not uniform edge length; preserving facets can limit refinement. Inspect the returned tetrahedra. '
             'Advanced contains quality thresholds and a Custom switches mode for older/expert settings. In that mode all named controls are ignored. '
             'Resolved switches are printed and saved on the result. Documentation: https://tetgen.pyvista.org/api.html')

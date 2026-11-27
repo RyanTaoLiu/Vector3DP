@@ -1,11 +1,9 @@
 """Projected pipeline menu actions; numerical work stays in its own interpreter."""
-from datetime import datetime
 import json
 from pathlib import Path
 import importlib.util
 import sys
 from typing import Literal
-from uuid import uuid4
 
 import pyvista as pv
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -14,11 +12,16 @@ from algorithms.algorithmBase import AlgorithmBase
 from utils.globalVars import BASE_DIR
 from utils.meshType import meshType
 from utils.projectedPipeline import export_layers, load_toolpaths, run_cli, transform_vectors
+from utils.toolpathRetention import create_job, managed_run, KEEP_TWO
+from utils.sessionStorage import job_folder
+from utils.layerHeight import AUTO_HEIGHT, detected_height, resolve_nominal_height
 
 
 _BUNDLE = Path(BASE_DIR).resolve().parent / "external_projected_pipeline"
-_JOBS = Path(BASE_DIR).resolve() / "data" / "projected_jobs"
+_JOBS = job_folder('projected_jobs')
 AUTO_APPROACH = "Automatic (from layer job)"
+AMBIGUOUS_HEIGHT_POLICIES = {'Use nominal height and warn':'nominal_warn',
+    'Use threshold and warn':'threshold_warn'}
 
 
 def interpolation_layers(layers):
@@ -43,9 +46,11 @@ def resolve_planning(params, layers):
 
 def configure_surface_workflow(config, params):
     """Use one numerical contract for model-only and paired surface planning."""
-    if params.tool_motion != "Layer-normal (experimental)":
-        return
     document = json.loads(config.read_text(encoding="utf8"))
+    document['draft_paths_only'] = getattr(params,'generation_mode','Paths and heights') == 'Draft: paths only'
+    if params.tool_motion != "Layer-normal (experimental)":
+        config.write_text(json.dumps(document, indent=2), encoding="utf8")
+        return
     document.update(
         planning_approach="surface_field" if params.planning_approach.startswith("Surface-field") else "projected",
         tool_motion="layer_normal", height_mode="5axis", model_pattern=params.pattern,
@@ -110,14 +115,18 @@ class ProjectedToolpaths(AlgorithmBase):
 
     class Parameters(_PipelineParameters):
         model_config = ConfigDict(allow_inf_nan=False, validate_default=True)
+        generation_mode: Literal['Paths and heights', 'Draft: paths only'] = Field(default='Paths and heights',
+            title='Generation mode', description='Draft generates viewable paths and normals without heights, contact-height correction, backing checks or final tool-clearance audits. Machine export is blocked. Run Paths and heights in a new job when ready to finalize. No placeholder heights are created.')
         planning_approach: Literal["Automatic (from layer job)", "Projected", "Surface-field (experimental)"] = Field(default=AUTO_APPROACH, title="Planning approach",
             description="Automatic selects Surface-field and layer-normal heights for recorded 5-axis layers; otherwise Projected and fixed-axis heights. Explicit choices and saved settings are retained. Surface-field is experimental, model-only and machine-export guarded.")
-        tool_motion: Literal["Fixed-axis", "Layer-normal (experimental)"] = Field(default="Fixed-axis", title="Tool motion / heights", description="Layer-normal uses backward normal rays into earlier layers. Inspect normals, height misses and travel; machine export is blocked for this experimental workflow.")
+        tool_motion: Literal["Fixed-axis", "Layer-normal (experimental)"] = Field(default="Fixed-axis", title="Tool motion / heights", description="Layer-normal uses nearest earlier surfaces for close points and backward local-normal rays for larger separations. Inspect normals, height limits and travel; machine export is blocked for this experimental workflow.")
         normal_orientation: Literal["Field gradient (auto)", "Mesh winding", "Reverse winding"] = Field(default="Field gradient (auto)", title="Normal direction",description="Use saved slicing-field gradients to orient the layer normals toward increasing scalar. No adjacent-layer guessing. Imported geometry without field gradients requires an explicit winding choice. Uses gradients of the sampled tetrahedral field, not fresh neural-network queries.")
 
         @classmethod
         def migrate_saved_parameters(cls, values):
             values = dict(values)
+            if values.get('ambiguous_height_policy')=='Stop for review':
+                values['ambiguous_height_policy']='Use nominal height and warn'
             if values.get('normal_orientation') == 'Layer order (auto)':
                 values['normal_orientation'] = 'Field gradient (auto)'
             return values
@@ -134,7 +143,7 @@ class ProjectedToolpaths(AlgorithmBase):
         remesh_iterations: int = Field(default=20, ge=1, title="Remesh iterations")
         remesh_maximum_deviation: float = Field(default=.02, gt=0, title="Remesh maximum sampled deviation (mm)", description="Checks vertices/centroids against original surfaces in both directions and boundary vertices/midpoints against original boundaries. Stops on excess deviation; not a continuous or neural-field error bound.")
         remesh_feature_angle: float = Field(default=30., ge=0, le=180, title="Remesh feature angle (degrees)")
-        maximum_normal_height: float = Field(default=.5,gt=0,title="Normal height limit (mm)",description="Experimental normal-ray hits above this value remain reported and unresolved; no clamping.")
+        maximum_normal_height: float = Field(default=.5,gt=0,title="Normal height limit (mm)",description="Experimental height estimates above this value remain reported and unresolved; no clamping.")
         pattern: Literal["hybrid", "sparse", "contours", "raster"] = Field(default="hybrid", title="Toolpath pattern")
         infill_direction: Literal[
             "Alternate 0° / 90°", "Alternate 45° / 135°", "Single direction 0°",
@@ -146,9 +155,15 @@ class ProjectedToolpaths(AlgorithmBase):
         spacing: float = Field(default=0.5, gt=0, title="Toolpath spacing / width (mm)",
                                description="Contour offset spacing and nominal bead width for contours and infill. Sparse infill pitch is width / density.")
         resample_spacing: float = Field(default=0.5, gt=0, title="Waypoint spacing (mm)",
-                                        description="Initial sampling along contours and infill. Projected reduction permits up to twice this distance. Surface-field reduction uses its separate maximum-spacing and error limits; curved details retain closer points.")
+                                        description="Initial sampling along contours and infill. Projected reduction uses the advanced maximum straight waypoint span and error limits. Surface-field reduction uses its separate maximum-spacing and error limits; curved details retain closer points.")
+        order_nearby_patches: bool = Field(default=True, title='Order nearby patches',
+            description='Standard planning step: complete each connected patch and order nearby patches within the same scalar/main/part group. Preserve bases, repair anchors and internal wall/infill order. All viewers and exporters follow the saved sequence.')
         reduce_waypoints: bool = Field(default=True,title="Reduce redundant waypoints",
             description="Adapt waypoint density before height calculation. Surface-field paths use the advanced chord-error, normal-interpolation and maximum-spacing limits. Preserve corners, seams, widths and print/travel transitions.")
+        waypoint_max_spacing: float = Field(default=1.5,gt=0,le=2.,title='Maximum straight waypoint span (mm)',
+            description='Projected paths: longer spans on nearly straight regions; curvature and normal changes retain more points.',json_schema_extra={'advanced':True})
+        waypoint_chord_error: float = Field(default=.005,gt=0,title='Waypoint chord error (mm)',json_schema_extra={'advanced':True})
+        waypoint_normal_angle: float = Field(default=2.,gt=0,lt=90,title='Waypoint normal tolerance (degrees)',json_schema_extra={'advanced':True})
         surface_waypoint_error: float = Field(default=.005, gt=0, allow_inf_nan=False,
             title="Surface waypoint chord error (mm)",
             json_schema_extra={'advanced': True},
@@ -176,10 +191,19 @@ class ProjectedToolpaths(AlgorithmBase):
                                     json_schema_extra={"fileMode": "Directory"})
         build_axis: Literal["z", "y"] = Field(default="z", title="Build axis")
         layer_workers: int = Field(default=8, ge=1, title="Layer workers")
+        native_threads_per_worker: int = Field(default=0, ge=0, le=32,
+            title="Native threads per process (0 = automatic)",
+            json_schema_extra={'advanced': True},
+            description="Projected planner/query thread budget inside each process. Calibration can set this explicitly. Keep processes × threads within the available CPU budget. Zero retains the pipeline's automatic policy.")
         previous_main_window: int = Field(default=2, ge=1, title="Lower layers for height calculation",
                                           description="Search this many preceding main layers for supporting surfaces. Includes all patches within those layers; early layers use those available, then platform fallback where needed.")
+        nominal_height_source: Literal['Automatic (from layers)', 'Manual'] = Field(default=AUTO_HEIGHT,
+            title='Nominal height source',description='Read the physical nominal target saved by the layer extractor or paired export. No scalar-step or geometric-distance inference. Choose Manual to override; missing metadata leaves the numeric value editable.')
         nominal_layer_height: float = Field(default=0.2, gt=0, title="Nominal slicing height (mm)",
             description="Physical target thickness scales general fallback and platform limits (1.5×). Verified support-normal hits have a separate limit. Do not enter a scalar-field interval.")
+        ambiguous_height_policy: Literal['Use nominal height and warn','Use threshold and warn'] = Field(
+            default='Use nominal height and warn',title='Missing supporting-layer height',
+            description='When no lower surface or nearby platform hit is found, use nominal extrusion height (default) or the general 1.5× nominal cap. Height findings warn and continue; this does not create supporting geometry. Unusable numeric heights use nominal fallback. Coordinates, normals and widths must remain valid.')
         max_verified_support_height: float = Field(default=.5, gt=0, title="Verified support normal height limit (mm)",
             description="Use actual support-to-support normal spacing up to this physical limit. Larger gaps use the selected outlier policy; clamping changes extrusion, not the physical gap. Ambiguous estimates retain the nominal-height fallback.")
         height_outlier_policy: Literal['Clamp and warn','Require layer refinement'] = Field(default='Clamp and warn',
@@ -221,6 +245,7 @@ class ProjectedToolpaths(AlgorithmBase):
             if surface and root.child("tool_motion").value()!="Layer-normal (experimental)":
                 root.child("tool_motion").setValue("Layer-normal (experimental)")
             normal=root.child("tool_motion").value()=="Layer-normal (experimental)"
+            root.child("native_threads_per_worker").setOpts(enabled=not surface and not normal)
             root.child("tool_motion").setOpts(enabled=not (surface or automatic or paired))
             root.child("surface_infill_backend").setOpts(enabled=surface)
             root.child("surface_remesh").setOpts(enabled=surface)
@@ -228,28 +253,70 @@ class ProjectedToolpaths(AlgorithmBase):
                 root.child(key).setOpts(enabled=surface and root.child("reduce_waypoints").value())
             for key in ("remesh_target_edge", "remesh_iterations", "remesh_maximum_deviation", "remesh_feature_angle"):
                 root.child(key).setOpts(enabled=surface and root.child("surface_remesh").value())
+            for key in ('waypoint_max_spacing','waypoint_chord_error','waypoint_normal_angle'):
+                root.child(key).setOpts(enabled=not surface and root.child('reduce_waypoints').value())
             root.child("maximum_normal_height").setOpts(enabled=normal)
             root.child("normal_orientation").setOpts(enabled=normal)
             root.child("density").setOpts(enabled=root.child("pattern").value()=="sparse")
-            for key in ("nominal_layer_height","max_verified_support_height","height_outlier_policy","max_height","model_solid"):
+            for key in ("nominal_layer_height","ambiguous_height_policy","max_verified_support_height","height_outlier_policy","max_height","model_solid"):
                 root.child(key).setOpts(enabled=not normal)
-            for key in ("repair_small_support_holes", "repair_support_backing", "support_repair_field_source", "refine_support_heights",
+            height_auto=root.child('nominal_height_source').value()==AUTO_HEIGHT
+            root.child('nominal_height_source').setOpts(enabled=not normal)
+            nominal=None
+            if height_auto:
+                source=widget.model.get_mesh(widget.mesh_selector.currentText()) if widget.mesh_selector is not None else None
+                folder=root.child('compatible_folder').value() if paired else None
+                try:
+                    nominal=detected_height(getattr(source,'pv_mesh',None),folder)
+                    if nominal is not None:
+                        if root.child('nominal_layer_height').value()!=nominal:
+                            root.child('nominal_layer_height').setValue(nominal)
+                        message+=f'Nominal height from layer metadata: {nominal:g} mm. '
+                    else:
+                        message+='No nominal-height metadata; enter the numeric slicing height or choose Manual. '
+                except (ValueError,OSError) as error:
+                    message+=str(error)+' Choose Manual to override. '
+            root.child('nominal_layer_height').setOpts(enabled=not normal and (not height_auto or nominal is None))
+            for key in ("repair_small_support_holes", "support_hole_repair_method", "check_support_backing", "refine_support_heights",
                         "maximum_refinement_passes", "refinement_subdivisions"):
                 if key in cls.Parameters.model_fields:root.child(key).setOpts(enabled=not normal)
-            if normal:widget.intro.setText(message+"Experimental surface paths and normal-ray heights. Inspect geometry, normals and unresolved heights; no machine export or swept-tool validation. Paired jobs retain roles and order; projected hole/backing repair and automatic gap refinement are unavailable in this mode.")
+            if 'check_support_backing' in cls.Parameters.model_fields:
+                root.child('repair_support_backing').setOpts(enabled=not normal and root.child('check_support_backing').value())
+            if 'support_hole_repair_method' in cls.Parameters.model_fields:
+                repair=root.child('repair_small_support_holes').value()
+                root.child('support_hole_repair_method').setOpts(enabled=repair and not normal)
+                root.child('support_repair_field_source').setOpts(enabled=repair and not normal and
+                    root.child('support_hole_repair_method').value()=='Saved field (advanced)')
+            draft=root.child('generation_mode').value()=='Draft: paths only'
+            root.child('previous_main_window').setOpts(enabled=not draft)
+            if draft:
+                for key in ('maximum_normal_height','nominal_height_source','nominal_layer_height','ambiguous_height_policy','max_verified_support_height','height_outlier_policy','max_height',
+                            'previous_main_window','check_support_backing','repair_support_backing','refine_support_heights',
+                            'maximum_refinement_passes','refinement_subdivisions'):
+                    if key in cls.Parameters.model_fields:root.child(key).setOpts(enabled=False)
+                widget.intro.setText(message+'Draft paths only: heights, contact-height correction, backing and final tool clearance are not evaluated. Save/view paths and normals; machine export is blocked.')
+            elif normal:widget.intro.setText(message+"Experimental surface paths and nearest-first heights. Inspect geometry, normals and unresolved heights; no machine export or swept-tool validation. Paired jobs retain roles and order; projected hole/backing repair and automatic gap refinement are unavailable in this mode.")
             else:widget.intro.setText(message+cls.introduction())
         root.child("planning_approach").sigValueChanged.connect(refresh)
+        root.child('nominal_height_source').sigValueChanged.connect(refresh)
+        if 'compatible_folder' in cls.Parameters.model_fields:
+            root.child('compatible_folder').sigValueChanged.connect(refresh)
+        root.child('generation_mode').sigValueChanged.connect(refresh)
         root.child("tool_motion").sigValueChanged.connect(refresh)
         root.child("surface_remesh").sigValueChanged.connect(refresh)
         root.child("reduce_waypoints").sigValueChanged.connect(refresh)
         root.child("pattern").sigValueChanged.connect(refresh)
+        for key in ('repair_small_support_holes','support_hole_repair_method','check_support_backing'):
+            if key in cls.Parameters.model_fields:root.child(key).sigValueChanged.connect(refresh)
         widget.mesh_selector.currentTextChanged.connect(refresh)
         refresh()
 
+    @managed_run
     def run(self, params, **kwargs):
         source = kwargs.get("mesh")
         if source is None or not isinstance(getattr(source, "pv_mesh", None), pv.MultiBlock):
             raise ValueError("Select a sliced-layer collection before generating toolpaths.")
+        params = resolve_nominal_height(params,source.pv_mesh)
         params = resolve_planning(params, source.pv_mesh)
         if params.planning_approach=="Surface-field (experimental)" and params.tool_motion!="Layer-normal (experimental)":
             raise ValueError("Surface-field planning currently requires Layer-normal (experimental) heights.")
@@ -261,12 +328,15 @@ class ProjectedToolpaths(AlgorithmBase):
         # Snapshot input geometry so GUI edits cannot mutate a running job.
         layers = source.pv_mesh.copy(deep=True)
         run_cli(bundle, python, "doctor")
-        job = Path(params.output_folder).resolve() / (datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + uuid4().hex[:8])
-        job.mkdir(parents=True)
+        job = create_job(params)
         print(f"Projected toolpath job: {job}")
         export_layers(layers, job / "input_layers", params.build_axis, require_projection=params.planning_approach=="Projected",
                       preserve_field_gradients=params.tool_motion=="Layer-normal (experimental)")
-        solid = snapshot_model_solid(params.model_solid, job, params.build_axis) if params.tool_motion=="Fixed-axis" else None
+        solid_input=params.model_solid
+        if solid_input==Path() and 'interpolation_model_source' in layers.field_data:
+            from utils.bambuExport import read_export_path
+            solid_input=read_export_path(layers,'interpolation_model_source')
+        solid = snapshot_model_solid(solid_input, job, params.build_axis) if params.tool_motion=="Fixed-axis" and params.generation_mode!='Draft: paths only' else None
         config = job / "config.json"
         axis_mode, angle, alternate = infill_direction_settings(params.infill_direction, params.custom_angle)
         # The Z-up adapter reflects the projected plane: host +XY angle maps to -XZ.
@@ -289,23 +359,31 @@ class ProjectedToolpaths(AlgorithmBase):
                 "--set", f"hybrid_contours.infill_wall_overlap={params.model_infill_wall_overlap}",
                 "--set", f"hybrid_contours.model_half_width_inset={json.dumps(params.model_half_width_inset)}",
                 "--set", f"hybrid_contours.point_reduction.enabled={json.dumps(params.reduce_waypoints)}",
+                "--set", f"hybrid_contours.point_reduction.max_spacing_factor={params.waypoint_max_spacing/params.resample_spacing}",
+                "--set", f"hybrid_contours.point_reduction.chord_error_mm={params.waypoint_chord_error}",
+                "--set", f"hybrid_contours.point_reduction.normal_angle_degrees={params.waypoint_normal_angle}",
+                "--set", f"toolpath_ordering.enabled={json.dumps(params.order_nearby_patches)}",
                 "--set", f"heights_3axis.previous_main_window={params.previous_main_window}",
                 "--set", f"heights_3axis.nominal_layer_height={params.nominal_layer_height}",
+                "--set", f"heights_3axis.support_validation.ambiguous_height_policy={json.dumps(AMBIGUOUS_HEIGHT_POLICIES[params.ambiguous_height_policy])}",
                 "--set", f"heights_3axis.support_validation.max_verified_support_height={params.max_verified_support_height}",
                 "--set", f"heights_3axis.support_validation.height_outlier_policy={json.dumps('clamp_warn' if params.height_outlier_policy=='Clamp and warn' else 'require_refinement')}",
                 "--set", f"heights_3axis.max_height={params.max_height if params.max_height > 0 else 'null'}",
                 "--set", f"heights_3axis.support_validation.model_solid={json.dumps(str(solid) if solid else None)}",
-                "--set", f"heights_3axis.platform_value={params.platform_value}")
+                "--set", f"heights_3axis.platform_value={params.platform_value}",
+                *(["--set", f"execution.native_threads_per_worker={params.native_threads_per_worker}"]
+                  if params.native_threads_per_worker else []))
         configure_surface_workflow(config, params)
         self.progress_changed.emit(10)
         result = run_cli(bundle, python, "run", config)
         if not result:
             raise RuntimeError(f"Pipeline returned no run report. Job: {job}")
-        blocks = load_toolpaths(result["outputs"]["heights"], params.build_axis)
+        blocks = load_toolpaths(result['outputs'].get('draft_paths') or result['outputs']['heights'], params.build_axis)
         from utils.bambuExport import store_export_path
         store_export_path(blocks,'pipeline_config',config)
         store_export_path(blocks,'pipeline_report',result['report_file'])
-        print(f"Projected toolpaths ready. Config: {config}\nReport: {result['report_file']}")
+        label='Draft paths ready; heights and manufacturing checks not evaluated' if params.generation_mode=='Draft: paths only' else 'Projected toolpaths ready'
+        print(f"{label}. Config: {config}\nReport: {result['report_file']}")
         self.progress_changed.emit(100)
         return blocks
 
@@ -363,8 +441,8 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
         filled_support_wall_width: float = Field(default=.4,ge=0,title='Wall width on infilled support patches (mm; 0 = same)',description='Only patches with actual contact infill use this narrower wall. Hollow support walls and hatch beads retain Support bead width. The outer wall edge stays aligned.')
         support_infill_wall_overlap: float = Field(default=.1,ge=0,title='Support infill–wall overlap (mm)')
         support_contours: int = Field(default=1, ge=1, title="Regular support contours")
+        regular_support_infill: bool = Field(default=True, title="Fill regular support interiors", description="Add infill inside support walls to back later strands. The default is 15%; height checks and the optional support-start screen are separate controls.")
         regular_support_density: float = Field(default=.15, gt=0, le=1, title="Regular support infill density (0–1)")
-        regular_support_infill: bool = Field(default=True, title="Fill regular support interiors", description="Add infill inside support walls to back later strands. The default is 15%; complete-path backing and height checks still apply.")
         platform_contours: int = Field(default=3, ge=1, title="Platform support contours")
         contact_contours: int = Field(default=1, ge=1, title="Contact support contours",description='The preset can replace one inner contour with infill, retaining at least one wall. Set both regular and contact counts to 1 for a consistent single wall.')
         reduce_contact_contour_for_infill: bool = Field(default=False,title='Replace an inner contact wall with infill')
@@ -373,10 +451,15 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
         contact_flow: float = Field(default=1, gt=0, le=1, title="Contact infill flow multiplier")
         contact_min_fill_area: float = Field(default=5, ge=0, title="Minimum contact infill area (mm²)",
             description="Smaller contact patches retain contours only.")
-        repair_small_support_holes: bool = Field(default=False,title='Repair small floating support holes',
-            description='Track holes born small and far from the model, preserving model-near/protected holes. Requires the saved support field. Source meshes are preserved; repaired paths are checked before export.')
+        repair_small_support_holes: bool = Field(default=True,title='Repair small support holes (Projected)',
+            description='Optional repair of small, model-distant holes. Mesh interpolation uses existing boundary heights and needs no scalar field. Requires the original closed model for clearance checks. Protected holes and source meshes are preserved; the support-start screen is optional.')
+        support_hole_repair_method: Literal['Mesh interpolation','Saved field (advanced)'] = Field(default='Mesh interpolation',
+            title='Small-hole height reconstruction',description='Mesh interpolation triangulates each approved hole from its own boundary vertices. Saved field reconstructs heights from the matching optimized scalar and can resolve validated facet conflicts; it requires field/mesh agreement.')
+        check_support_backing: bool = Field(default=False,title='Check unsupported support runs (warning only)',
+            description='Optional chronological support-start screen. Findings warn and continue. Off for course exercises; disabled checks are recorded as not evaluated.',
+            json_schema_extra={'advanced': True})
         repair_support_backing: bool = Field(default=False,title='Repair support starts at existing anchors',
-            description='Optional seam reversal or splitting at an already supported point, useful with infilled supports. Adds no new material. The chronological backing check runs whether this is on or off; failed backing still blocks export.')
+            description='Optional seam reversal or splitting at an already supported point, useful with infilled supports. Adds no new material. Requires the optional unsupported-run check. Findings warn and continue.')
         support_repair_field_source: Path = Field(default=Path(),title='Saved support field for repair (optional)',
             description='Normally read from the paired-layer job. Older exports can supply the saved optimized support field folder; this is input data, not a code folder.',
             json_schema_extra={'fileMode':'Directory'})
@@ -389,6 +472,8 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             raise ValueError("Surface-field planning requires Layer-normal (experimental) heights.")
         if params.planning_approach=="Projected" and params.tool_motion!="Fixed-axis":
             raise ValueError("Paired Projected planning requires Fixed-axis heights. Choose Surface-field for paired layer-normal inspection.")
+        if params.generation_mode=='Draft: paths only':
+            return self._run_once(params, **kwargs)
         if params.tool_motion=="Layer-normal (experimental)":
             # The fixed-axis refiner reads batch_3axis diagnostics. Do not send
             # experimental ray misses into that incompatible repair workflow.
@@ -402,7 +487,7 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             over=int(blocks.field_data['support_normal_over_limit_points'][0])
             if params.height_outlier_policy=='Clamp and warn':over=0
             heights=read_export_path(blocks,'pipeline_heights')
-            unbacked=backing_findings(heights)
+            unbacked=backing_findings(heights) if params.check_support_backing else []
             if not (over or unbacked) or not params.refine_support_heights:break
             if attempt>=params.maximum_refinement_passes:
                 print(f'WARNING: {over} excessive support heights and {len(unbacked)} unbacked runs remain after bounded refinement.',flush=True)
@@ -415,6 +500,7 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             return dict(Toolpaths=blocks,**load_results(refined,axis))
         return blocks
 
+    @managed_run
     def _run_once(self, params, **kwargs):
         if params.model_infill_wall_overlap>params.spacing*.5:raise ValueError('Model overlap must not exceed half the wall width.')
         if params.filled_support_wall_width>params.support_width:raise ValueError('Filled support wall width must not exceed nominal support width.')
@@ -437,14 +523,14 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             raise ValueError('This export predates spatial support classification. Regenerate support layers from the saved tree, then select the new result.')
         from utils.supportWorkflow import paired_geometry_metadata
         report=paired_geometry_metadata(root)
+        params=resolve_nominal_height(params,source,root)
         models=json.loads((root/'model_layer_manifest.json').read_text(encoding='utf-8'))
         print(f'Combined source: {root}\nLoading BOTH parts: {len(models)} model surface(s), '
               f'{len(records)} support surface(s). The selected collection identifies this saved job.',flush=True)
-        job=Path(params.output_folder).resolve()/(datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid4().hex[:8])
-        job.mkdir(parents=True)
+        job=create_job(params)
         config=job/'config.json'
         normal=params.tool_motion=="Layer-normal (experimental)"
-        solid=snapshot_model_solid(params.model_solid,job,axis) if not normal else None
+        solid=snapshot_model_solid(params.model_solid,job,axis) if not normal and (params.generation_mode!='Draft: paths only' or params.repair_small_support_holes) else None
         python=params.python_executable
         if params.planning_approach.startswith("Surface-field"):
             from utils.runtimePython import worker_python
@@ -459,12 +545,20 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             'hybrid_contours.infill_wall_overlap':params.model_infill_wall_overlap,
             'hybrid_contours.model_half_width_inset':params.model_half_width_inset,
             'hybrid_contours.point_reduction.enabled':params.reduce_waypoints,
+            'hybrid_contours.point_reduction.max_spacing_factor':params.waypoint_max_spacing/params.resample_spacing,
+            'hybrid_contours.point_reduction.chord_error_mm':params.waypoint_chord_error,
+            'hybrid_contours.point_reduction.normal_angle_degrees':params.waypoint_normal_angle,
+            'toolpath_ordering.enabled':params.order_nearby_patches,
             'support_paths.point_reduction.enabled':params.reduce_waypoints,
+            'support_paths.point_reduction.max_spacing_factor':params.waypoint_max_spacing/params.resample_spacing,
+            'support_paths.point_reduction.chord_error_mm':params.waypoint_chord_error,
+            'support_paths.point_reduction.normal_angle_degrees':params.waypoint_normal_angle,
             'hybrid_contours.parallel_resample_spacing':params.resample_spacing,
             'hybrid_contours.planar_infill.solid_base_main_layers':params.solid_base_layers,
             'hybrid_contours.planar_infill.solid_top_main_layers':params.solid_top_layers,
             'heights_3axis.previous_main_window':params.previous_main_window,
             'heights_3axis.nominal_layer_height':params.nominal_layer_height,
+            'heights_3axis.support_validation.ambiguous_height_policy':AMBIGUOUS_HEIGHT_POLICIES[params.ambiguous_height_policy],
             'heights_3axis.support_validation.max_verified_support_height':params.max_verified_support_height,
             'heights_3axis.support_validation.height_outlier_policy':'clamp_warn' if params.height_outlier_policy=='Clamp and warn' else 'require_refinement',
             'heights_3axis.max_height':params.max_height if params.max_height > 0 else None,
@@ -474,8 +568,8 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             'support_paths.resample_spacing':params.resample_spacing,
             'support_paths.min_resample_spacing':min(.08,params.resample_spacing),
             'support_paths.regular.contour_count':params.support_contours,
-            'support_paths.regular.density':params.regular_support_density,
             'support_paths.regular.infill_enabled':params.regular_support_infill,
+            'support_paths.regular.density':params.regular_support_density,
             'support_paths.platform.contour_count':params.platform_contours,
             'support_paths.contact.contour_count':params.contact_contours,
             'support_paths.contact.reduce_contour_for_infill':params.reduce_contact_contour_for_infill,
@@ -488,11 +582,15 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
             'support_paths.platform.infill_wall_overlap':min(.05,params.support_width*.1),
             'support_paths.contact.infill_wall_overlap':params.support_infill_wall_overlap,
             'support_paths.hole_repair.enabled':params.repair_small_support_holes and not normal,
-            'support_paths.backing_repair.enabled':params.repair_support_backing and not normal,
+            'support_paths.hole_repair.method':'mesh' if params.support_hole_repair_method=='Mesh interpolation' else 'field',
+            'support_paths.backing_check.enabled':params.check_support_backing and not normal,
+            'support_paths.backing_repair.enabled':params.repair_support_backing and params.check_support_backing and not normal,
             'support_paths.hole_repair.field_source':str(params.support_repair_field_source.resolve()) if params.support_repair_field_source!=Path() else None,
         }
         if solid:
             overrides['heights_3axis.support_validation.model_solid']=str(solid)
+        if params.native_threads_per_worker:
+            overrides['execution.native_threads_per_worker']=params.native_threads_per_worker
         args=[]
         for key,value in overrides.items():args.extend(('--set',f'{key}={json.dumps(value)}'))
         run_cli(params.pipeline_folder,python,'doctor')
@@ -505,7 +603,7 @@ class ProjectedModelSupportToolpaths(ProjectedToolpaths):
         self.progress_changed.emit(10)
         result=run_cli(params.pipeline_folder,python,'run',config)
         if not result:raise RuntimeError(f'Combined pipeline returned no report: {job}')
-        blocks=load_toolpaths(result['outputs']['heights'],axis)
+        blocks=load_toolpaths(result['outputs'].get('draft_paths') or result['outputs']['heights'],axis)
         from utils.bambuExport import store_export_path
         store_export_path(blocks,'pipeline_config',config)
         store_export_path(blocks,'pipeline_report',result['report_file'])
@@ -545,11 +643,13 @@ class RunProjectedConfig(AlgorithmBase):
         config = Path(params.config_file).resolve()
         if not params.config_file or not config.is_file():
             raise ValueError("Select an existing projected pipeline JSON config.")
+        from utils.toolpathRetention import pin_path
+        pin_path(config, 'Explicitly rerun saved configuration')
         run_cli(params.pipeline_folder, params.python_executable, "doctor")
         result = run_cli(params.pipeline_folder, params.python_executable, "run", config)
         if not result:
             raise RuntimeError("Pipeline returned no run report.")
-        blocks = load_toolpaths(result["outputs"]["heights"], params.display_build_axis)
+        blocks = load_toolpaths(result['outputs'].get('draft_paths') or result['outputs']['heights'], params.display_build_axis)
         from utils.bambuExport import store_export_path
         store_export_path(blocks,'pipeline_config',config)
         store_export_path(blocks,'pipeline_report',result['report_file'])

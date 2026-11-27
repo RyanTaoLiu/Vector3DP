@@ -1,4 +1,79 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Post-process a generated tetrahedral model scalar field into a support-oriented pose."><title>Estimate support-oriented pose · MultiAxis Wiki</title><link rel="stylesheet" href="assets/style.css"><script defer src="assets/search.js"></script><script defer src="assets/app.js"></script></head><body><a class="skip" href="#main">Skip to content</a><nav class="sidebar" aria-label="Documentation"><a class="brand" href="index.html">MultiAxis<br>Interface wiki</a><div class="edition">COMBINED EDITION · 17 NOV 2026<br>Preset interface v1 · offline ready</div><a class="nav" href="index.html">Overview</a><a class="nav" href="installation.html">Install &amp; launch</a><a class="nav" href="test-models.html">Bundled test models</a><a class="nav" href="start.html">Getting started</a><a class="nav" href="workspace.html">Projects &amp; viewing</a><a class="nav" href="algorithms.html">Algorithm reference</a><a class="nav" href="parameters.html">All parameters</a><a class="nav" href="recipes.html">Preset comparison</a><a class="nav" href="workflow-fertility.html">Fertility workflow</a><a class="nav" href="workflow-fea.html">FEA workflows</a><a class="nav" href="workflow-t.html">T-bracket workflow</a><a class="nav" href="fields.html">Fields &amp; derivatives</a><a class="nav" href="losses.html">Loss mathematics</a><a class="nav" href="loss-sampling.html">Sampling for each loss</a><a class="nav" href="collision.html">Collision strategy</a><a class="nav" href="sampling.html">Sampling &amp; pools</a><a class="nav" href="pairs.html">Retained pairs</a><a class="nav" href="tool.html">Tool designer</a><a class="nav" href="support-layers.html">Supports &amp; layers</a><a class="nav" href="paths-heights.html">Paths &amp; heights</a><a class="nav" href="export.html">Extrusion &amp; 3MF</a><a class="nav" href="logs.html">Log glossary</a><a class="nav" href="troubleshooting.html">Troubleshooting</a><a class="nav" href="verification.html">Coverage &amp; verification</a><a class="nav" href="source-index.html">Source index</a></nav><div class="wrap"><header class="topbar"><button id="menu" class="menu-button" aria-label="Toggle navigation">Menu</button><div class="search"><label class="sr-only" for="search" hidden>Search documentation</label><input id="search" aria-label="Search algorithms, parameters and concepts" placeholder="Search algorithms, parameters, logs…" autocomplete="off"><div id="results" class="results" aria-live="polite"></div></div><button id="print" class="quiet">Print</button></header><main id="main"><div class="kicker">Post-processing → Field orientation</div><h1>Estimate support-oriented pose</h1><p class="lede">Post-process a generated tetrahedral model scalar field into a support-oriented pose.</p><div class="body"><div class="pipeline">Algorithm → Post-processing → Field orientation → Estimate support-oriented pose</div><section><h2>How to call it</h2><ol><li>Import or select a compatible input in the mesh tree.</li><li>Open the menu path above. Select the required mesh and field in the dialog.</li><li>Review the parameters below; inspect saved values and any active preset before applying.</li><li>Use the dialog’s Apply action to execute. Neural generators also have Prepare job only; check the Action parameter.</li></ol></section><div class="table-wrap"><table><thead><tr><th>Input contract</th><th>Value</th></tr></thead><tbody><tr><td>Accepted mesh type</td><td>meshType.TETRA</td></tr><tr><td>Field types</td><td>point_scalar</td></tr><tr><td>Second input type</td><td>No mesh input</td></tr><tr><td>Execution mode</td><td>thread</td></tr><tr><td>Stable saved-settings key</td><td>Support Generation Orientation</td></tr></tbody></table></div><section><h2>What it does</h2><p>Post-process a generated tetrahedral model scalar field into a support-oriented pose.</p><p>Infer and apply a preferred support-generation orientation.</p></section><section><h2>Parameters</h2><p>Factory values below were extracted from the actual parameter model. An applied preset or saved project can override them. Expand an entry for type, constraints and description. Numerical weights and network settings marked Advanced remain collapsed in the application.</p><button id="expand">Expand all details</button> <button id="collapse" class="quiet">Collapse all details</button></section><details id="param-zOffsetRatio"><summary>ZOffsetRatio <span class="tag">Main controls</span></summary><p><code>zOffsetRatio</code></p><p>No separate descriptive text is declared for this parameter. Consult the implementation below for its exact use; the type, factory value and declared constraints are listed here.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.15</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.0); Le(le=1.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-ce253dcb55149f72.html">parameter declaration and runtime use</a>.</p></details><section><h2>How it is implemented</h2><p>Classifies inward-facing boundary gradients, averages their normalized directions, rotates that estimate to +Z and recomputes cell gradients. The selected scalar remains attached to the mesh. This does not transform existing downstream jobs or certify collision freedom.</p><p>Entry point: <a href="source-ce253dcb55149f72.html#L238">MultiAxisPrinting-dev/src/algorithms/supportGeneration/supportGenerationOrientation.py:238</a></p><details><summary>Read the exact run method</summary><pre><code>    def run(self, params: Parameters, **kwargs):
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Post-process a generated tetrahedral model scalar field into a support-oriented pose."><title>Estimate support-oriented pose · MultiAxis Wiki</title><link rel="stylesheet" href="assets/style.css"><script defer src="assets/search.js"></script><script defer src="assets/app.js"></script></head><body><a class="skip" href="#main">Skip to content</a><nav class="sidebar" aria-label="Documentation"><a class="brand" href="index.html">MultiAxis<br>Interface wiki</a><div class="edition">COMBINED EDITION · 17 NOV 2026<br>Preset interface v1 · offline ready</div><a class="nav" href="index.html">Overview</a><a class="nav" href="installation.html">Install &amp; launch</a><a class="nav" href="test-models.html">Bundled test models</a><a class="nav" href="start.html">Getting started</a><a class="nav" href="workspace.html">Projects &amp; viewing</a><a class="nav" href="algorithms.html">Algorithm reference</a><a class="nav" href="parameters.html">All parameters</a><a class="nav" href="recipes.html">Preset comparison</a><a class="nav" href="workflow-fertility.html">Fertility workflow</a><a class="nav" href="workflow-fea.html">FEA workflows</a><a class="nav" href="workflow-t.html">T-bracket workflow</a><a class="nav" href="fields.html">Fields &amp; derivatives</a><a class="nav" href="losses.html">Loss mathematics</a><a class="nav" href="loss-sampling.html">Sampling for each loss</a><a class="nav" href="collision.html">Collision strategy</a><a class="nav" href="sampling.html">Sampling &amp; pools</a><a class="nav" href="pairs.html">Retained pairs</a><a class="nav" href="tool.html">Tool designer</a><a class="nav" href="support-layers.html">Supports &amp; layers</a><a class="nav" href="paths-heights.html">Paths &amp; heights</a><a class="nav" href="export.html">Extrusion &amp; 3MF</a><a class="nav" href="logs.html">Log glossary</a><a class="nav" href="troubleshooting.html">Troubleshooting</a><a class="nav" href="verification.html">Coverage &amp; verification</a><a class="nav" href="source-index.html">Source index</a></nav><div class="wrap"><header class="topbar"><button id="menu" class="menu-button" aria-label="Toggle navigation">Menu</button><div class="search"><label class="sr-only" for="search" hidden>Search documentation</label><input id="search" aria-label="Search algorithms, parameters and concepts" placeholder="Search algorithms, parameters, logs…" autocomplete="off"><div id="results" class="results" aria-live="polite"></div></div><button id="print" class="quiet">Print</button></header><main id="main"><div class="kicker">Post-processing → Field orientation</div><h1>Estimate support-oriented pose</h1><p class="lede">Post-process a generated tetrahedral model scalar field into a support-oriented pose.</p><div class="body"><div class="pipeline">Algorithm → Post-processing → Field orientation → Estimate support-oriented pose</div><section><h2>How to call it</h2><ol><li>Import or select a compatible input in the mesh tree.</li><li>Open the menu path above. Select the required mesh and field in the dialog.</li><li>Review the parameters below; inspect saved values and any active preset before applying.</li><li>Use the dialog’s Apply action to execute. Neural generators also have Prepare job only; check the Action parameter.</li></ol></section><div class="table-wrap"><table><thead><tr><th>Input contract</th><th>Value</th></tr></thead><tbody><tr><td>Accepted mesh type</td><td>meshType.TETRA</td></tr><tr><td>Field types</td><td>point_scalar</td></tr><tr><td>Second input type</td><td>No mesh input</td></tr><tr><td>Execution mode</td><td>thread</td></tr><tr><td>Stable saved-settings key</td><td>Support Generation Orientation</td></tr></tbody></table></div><section><h2>What it does</h2><p>Post-process a generated tetrahedral model scalar field into a support-oriented pose.</p><p>Infer and apply a preferred support-generation orientation.</p></section><section><h2>Parameters</h2><p>Factory values below were extracted from the actual parameter model. An applied preset or saved project can override them. Expand an entry for type, constraints and description. Numerical weights and network settings marked Advanced remain collapsed in the application.</p><button id="expand">Expand all details</button> <button id="collapse" class="quiet">Collapse all details</button></section><details id="param-zOffsetRatio"><summary>ZOffsetRatio <span class="tag">Main controls</span></summary><p><code>zOffsetRatio</code></p><p>No separate descriptive text is declared for this parameter. Consult the implementation below for its exact use; the type, factory value and declared constraints are listed here.</p><div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>Factory default</td><td><code>0.15</code></td></tr><tr><td>Type / choices</td><td><code>&lt;class &#x27;float&#x27;&gt;</code></td></tr><tr><td>Declared constraints</td><td>Ge(ge=0.0); Le(le=1.0)</td></tr></tbody></table></div><p>Preset comparison: <a href="recipes.html">view exact recipe overrides</a>. Source: <a href="source-ce253dcb55149f72.html">parameter declaration and runtime use</a>.</p></details><section id="height-weighted-refinement"><h2>Optional height-weighted angle refinement</h2><p><strong>Off by default.</strong> Enable <em>Refine pose with height-weighted angles (experimental)</em> to add a small second rigid rotation after the ordinary whole-model orientation. It favors lower inward-facing surface regions using triangle area times an exponentially decreasing height weight. Weights are frozen after the first pose, so uniform platform lift does not change their ratios. Near-tangent faces are ignored within a numerical tolerance in this optional recipe.</p><p>The objective is the weighted mean squared angle between the rotated field gradient and platform +Z. Advanced sets the weight decay length (default <strong>20% of oriented part height</strong>) and maximum extra pitch/roll rotation (default <strong>10 degrees</strong>; zero keeps the first pose). The first pose is retained if the refinement cannot converge or improve its objective.</p><p>Geometry, stress tensors, directions and gradients rotate together; scalar values remain attached to their original vertices. Saved result metadata records the settings and before/after objective. The support optimizer rechecks that same recipe rather than requiring the old whole-model average to remain exactly upright. Existing support fields, trees and layers must be regenerated after a new pose. This estimate does not certify head clearance, support quality or machine kinematics.</p><details><summary>Read the refinement solver</summary><pre><code>&quot;&quot;&quot;Small rigid pose refinement; heights and area weights are frozen per pass.
+
+This estimates a pose, not head clearance. Model/support fields must be rebuilt
+and checked after placement. It does not modify a learned scalar function.
+&quot;&quot;&quot;
+import numpy as np
+
+
+def refine_height_weighted_angles(directions, centers, areas, model_height,
+                                  falloff_percent=20., maximum_angle_degrees=10.):
+    from scipy.optimize import minimize
+    directions=np.asarray(directions,dtype=float)
+    centers=np.asarray(centers,dtype=float)
+    areas=np.asarray(areas,dtype=float)
+    if (directions.ndim!=2 or directions.shape[1:]!=(3,) or centers.shape!=directions.shape
+            or areas.shape!=(len(directions),) or not np.isfinite(directions).all()
+            or not np.isfinite(centers).all() or not np.isfinite(areas).all()):
+        raise ValueError(&#x27;Height-weighted orientation needs finite face directions, centers and areas.&#x27;)
+    if (not np.isfinite([model_height,falloff_percent,maximum_angle_degrees]).all()
+            or model_height&lt;=0 or not 0&lt;falloff_percent&lt;=1000 or not 0&lt;=maximum_angle_degrees&lt;=45):
+        raise ValueError(&#x27;Require positive height/falloff and a refinement angle between 0 and 45 degrees.&#x27;)
+    lengths=np.linalg.norm(directions,axis=1)
+    keep=(lengths&gt;1e-12)&amp;(areas&gt;0)
+    if not keep.any():raise ValueError(&#x27;No nonzero, positive-area directions for height-weighted refinement.&#x27;)
+    unit=directions[keep]/lengths[keep,None]
+    heights=centers[keep,2]
+    length=float(model_height)*float(falloff_percent)/100.
+    # Subtracting the minimum height cancels the same factor in numerator and
+    # denominator; uniform platform lift therefore cannot change the weights.
+    log_weights=np.log(areas[keep])-(heights-heights.min())/length
+    weights=np.exp(log_weights-log_weights.max())
+    weights/=weights.sum()
+    limit=float(np.deg2rad(maximum_angle_degrees))
+
+    def angles(candidate):
+        x,y=np.asarray(candidate,dtype=float)*limit
+        radius=float(np.hypot(x,y))
+        sine_over_radius=float(np.sinc(radius/np.pi))
+        dot=np.cos(radius)*unit[:,2]+sine_over_radius*(x*unit[:,1]-y*unit[:,0])
+        return np.arccos(np.clip(dot,-1.,1.))
+
+    def objective(candidate):
+        theta=angles(candidate)
+        return float(np.dot(weights,theta*theta))
+
+    initial=objective(np.zeros(2));chosen=np.zeros(2);status=&#x27;no_improvement&#x27;
+    success=True;iterations=0
+    if limit&gt;0 and initial&gt;1e-16:
+        result=minimize(objective,np.zeros(2),method=&#x27;SLSQP&#x27;,bounds=[(-1.,1.),(-1.,1.)],
+            constraints=[dict(type=&#x27;ineq&#x27;,fun=lambda x:1.-float(np.dot(x,x)))],
+            options=dict(maxiter=80,ftol=1e-12,eps=1e-7))
+        success=bool(result.success);iterations=int(result.nit)
+        if success and np.isfinite(result.x).all():
+            candidate=np.asarray(result.x,dtype=float)
+            magnitude=float(np.linalg.norm(candidate))
+            if magnitude&gt;1.:candidate=candidate/magnitude
+            if objective(candidate)&lt;initial-1e-14:
+                chosen=candidate;status=&#x27;refined&#x27;
+        elif not success:status=&#x27;kept_initial_optimizer_not_converged&#x27;
+    elif limit==0:status=&#x27;zero_adjustment_limit&#x27;
+    vector=np.array([chosen[0]*limit,chosen[1]*limit,0.])
+    angle=float(np.linalg.norm(vector));rotation=np.eye(3)
+    if angle&gt;1e-14:
+        x,y,z=vector/angle
+        cross=np.array([[0.,-z,y],[z,0.,-x],[-y,x,0.]])
+        rotation=np.eye(3)+np.sin(angle)*cross+(1.-np.cos(angle))*(cross@cross)
+    report=dict(enabled=True,status=status,optimizer_success=success,iterations=iterations,
+        adjustment_angle_degrees=float(np.degrees(angle)),maximum_angle_degrees=float(maximum_angle_degrees),
+        falloff_percent=float(falloff_percent),falloff_length_model_units=length,
+        weighted_angle_squared_before_degrees2=initial*(180./np.pi)**2,
+        weighted_angle_squared_after_degrees2=objective(chosen)*(180./np.pi)**2,
+        boundary_faces_used=int(keep.sum()),
+        weighting=&#x27;triangle area * exp(-height / decay length); normalized; frozen after initial pose&#x27;,
+        scope=&#x27;Rigid pose estimate only; regenerate downstream data and check collisions.&#x27;)
+    return rotation,report
+</code></pre></details></section><details id="param-height_weighted_refinement"><summary>Refine pose with height-weighted angles <span class="tag">Main controls</span></summary><p>Boolean; factory default <code>false</code>. Original placement procedure when disabled. When enabled, run the optional bounded second pose refinement described above.</p></details><details id="param-height_weight_falloff_percent"><summary>Height weight decay (% of part height) <span class="tag">Advanced</span></summary><p>Factory default <code>20</code>; greater than zero, at most 1000. Smaller decay lengths concentrate influence near the lowest selected surface regions.</p></details><details id="param-height_refinement_max_angle"><summary>Maximum second rotation (degrees) <span class="tag">Advanced</span></summary><p>Factory default <code>10</code>; from 0 through 45. Limits the added pitch/roll adjustment; it is not a collision-clearance limit.</p></details><section><h2>How it is implemented</h2><p>Classifies inward-facing boundary gradients, averages their normalized directions, rotates that estimate to +Z and recomputes cell gradients. The selected scalar remains attached to the mesh. This does not transform existing downstream jobs or certify collision freedom.</p><p>Entry point: <a href="source-ce253dcb55149f72.html#L300">MultiAxisPrinting-dev/src/algorithms/supportGeneration/supportGenerationOrientation.py:238</a></p><details><summary>Read the exact run method</summary><pre><code>    def run(self, params: Parameters, **kwargs):
         self.params = params
         mesh_item = kwargs[&quot;mesh&quot;]
         mesh = mesh_item.pv_mesh
@@ -7,7 +82,9 @@
         self._validate_tetrahedral_mesh(mesh)
         self._resolve_point_scalar(mesh, field_name)
 
-        gradient = tetraOperator.compute_cell_gradient(mesh, field_name)
+        # Placement may follow another geometry transform; cached gradients
+        # can still describe its earlier pose. Use the current tetrahedra.
+        gradient = tetraOperator.compute_cell_gradient(mesh, field_name, useCache=False, saveCache=True)
         if not np.all(np.isfinite(gradient)):
             raise ValueError(&quot;Tetrahedral gradients contain non-finite values.&quot;)
         boundary_surface = mesh.extract_surface(algorithm=None, pass_pointid=False, pass_cellid=False)
@@ -23,6 +100,8 @@
 
         boundary_normals = []
         boundary_gradients = []
+        boundary_centers = []
+        boundary_areas = []
         for face, cell_id in boundary_face_owner_map.items():
             face_idx = np.asarray(face, dtype=int)
             face_points = points[face_idx]
@@ -42,6 +121,9 @@
 
             boundary_normals.append(normal)
             boundary_gradients.append(gradient[cell_id])
+            if params.height_weighted_refinement:
+                boundary_centers.append(face_center)
+                boundary_areas.append(normal_norm * 0.5)
 
         if boundary_gradients:
             boundary_normals = self._ensure_finite_array(
@@ -53,6 +135,13 @@
                 &quot;Boundary gradients contain non-finite values.&quot;,
             )
             inward_mask = self._classify_inward_gradients(boundary_normals, boundary_gradients)
+            if params.height_weighted_refinement:
+                # A tangent face can change the sign of a 1e-16 dot product
+                # after rigid placement. Keep this optional recipe stable
+                # under its own pose recheck without changing legacy defaults.
+                lengths = np.linalg.norm(boundary_gradients, axis=1)
+                cosine = np.einsum(&#x27;ij,ij-&gt;i&#x27;, boundary_normals, boundary_gradients) / np.maximum(lengths, 1e-30)
+                inward_mask = (lengths &gt; 1e-12) &amp; (cosine &lt; -1e-10)
             inward_gradients = boundary_gradients[inward_mask]
         else:
             raise ValueError(&quot;No boundary gradients were collected from the boundary surface.&quot;)
@@ -66,6 +155,25 @@
             raise ValueError(&quot;Rotation axis contains non-finite values.&quot;)
         if not np.isfinite(rotation_angle):
             raise ValueError(&quot;Rotation angle contains non-finite values.&quot;)
+        refinement = None
+        initial_rotation_angle = rotation_angle
+        if params.height_weighted_refinement:
+            from utils.heightWeightedOrientation import refine_height_weighted_angles
+            from scipy.spatial.transform import Rotation
+            initial_rotation = np.column_stack([
+                self.rotate_vector(e, rotation_axis, rotation_angle) for e in np.eye(3)])
+            center = np.asarray(mesh.center, dtype=float)
+            first_centers = (np.asarray(boundary_centers)[inward_mask]-center) @ initial_rotation.T+center
+            first_directions = inward_gradients @ initial_rotation.T
+            first_height = float(np.ptp(points @ initial_rotation[2]))
+            adjustment, refinement = refine_height_weighted_angles(
+                first_directions, first_centers, np.asarray(boundary_areas)[inward_mask], first_height,
+                params.height_weight_falloff_percent, params.height_refinement_max_angle)
+            combined = adjustment @ initial_rotation
+            vector = Rotation.from_matrix(combined).as_rotvec()
+            radians = float(np.linalg.norm(vector))
+            rotation_angle = float(np.degrees(radians))
+            rotation_axis = vector/radians if radians &gt; 1e-14 else np.array([1., 0., 0.])
         oriented_mesh = self._rotate_and_offset_mesh(mesh, rotation_axis, rotation_angle)
         rotated_gradient = tetraOperator.compute_cell_gradient(
             oriented_mesh,
@@ -87,7 +195,32 @@
         result.field_data[&quot;orientation_rotation_axis&quot;] = np.asarray(rotation_axis, dtype=float)
         result.field_data[&quot;orientation_rotation_angle_deg&quot;] = np.asarray([rotation_angle], dtype=float)
         result.field_data[&quot;orientation_z_offset&quot;] = np.asarray([z_offset], dtype=float)
+        rotation = np.asarray(result.field_data[&#x27;orientation_rotation_matrix&#x27;]).reshape(3,3)
+        center = np.asarray(mesh.center,dtype=float)
+        transform = np.eye(4)
+        transform[:3,:3] = rotation
+        transform[:3,3] = center-rotation@center+np.asarray([0.,0.,z_offset])
+        result.field_data[&#x27;orientation_transform_matrix&#x27;] = transform.reshape(1,16)
         result.field_data[&quot;orientation_source_scalar&quot;] = np.asarray([field_name], dtype=&quot;U&quot;)
+        # Clear a previous refinement recipe when this invocation disables it.
+        for key in list(result.field_data):
+            if key.startswith(&#x27;orientation_height_weighted_&#x27;):
+                del result.field_data[key]
+        result.field_data[&#x27;orientation_height_weighted_enabled&#x27;] = [int(params.height_weighted_refinement)]
+        if refinement is not None:
+            import json
+            settings = dict(height_weighted_refinement=True,
+                height_weight_falloff_percent=params.height_weight_falloff_percent,
+                height_refinement_max_angle=params.height_refinement_max_angle)
+            result.field_data[&#x27;orientation_height_weighted_settings_json&#x27;] = [json.dumps(settings)]
+            result.field_data[&#x27;orientation_height_weighted_report_json&#x27;] = [json.dumps(refinement)]
+            result.field_data[&#x27;orientation_height_weighted_initial_angle_deg&#x27;] = [initial_rotation_angle]
+            if not kwargs.get(&#x27;_pose_check&#x27;, False):
+                print(&#x27;Height-weighted pose refinement: &#x27;+refinement[&#x27;status&#x27;]+
+                      f&quot;; extra rotation {refinement[&#x27;adjustment_angle_degrees&#x27;]:.3f} degrees; &quot;
+                      f&quot;weighted angle error {refinement[&#x27;weighted_angle_squared_before_degrees2&#x27;]:.3f} -&gt; &quot;
+                      f&quot;{refinement[&#x27;weighted_angle_squared_after_degrees2&#x27;]:.3f} degrees squared. &quot;
+                      &#x27;Regenerate supports and recheck collisions.&#x27;, flush=True)
         if not np.all(np.isfinite(result.field_data[&quot;orientation_inward_average&quot;])):
             raise ValueError(&quot;Stored inward average metadata contains non-finite values.&quot;)
         if not np.all(np.isfinite(result.field_data[&quot;orientation_rotation_axis&quot;])):
@@ -96,5 +229,4 @@
             raise ValueError(&quot;Stored rotation angle metadata contains non-finite values.&quot;)
         if not np.all(np.isfinite(result.field_data[&quot;orientation_z_offset&quot;])):
             raise ValueError(&quot;Stored z offset metadata contains non-finite values.&quot;)
-        return result
-</code></pre></details></section><details><summary>Directly imported project modules</summary><p>Static source links; lazy imports, subprocesses and configuration-driven calls may add other modules. This list is not a measured execution trace.</p><ul><li><a href="source-9f2e550b3abcc4c3.html">MultiAxisPrinting-dev/src/algorithms/algorithmBase.py</a></li><li><a href="source-2b21728748466126.html">MultiAxisPrinting-dev/src/utils/lazyImports.py</a></li><li><a href="source-4d3385d8dda7a9f7.html">MultiAxisPrinting-dev/src/utils/meshType.py</a></li></ul></details><section><h2>Built-in help and output guidance</h2><p>Post-process the generated tetrahedral model field: select that model and its slicer_value point scalar. The estimate aligns the average inward-facing field-gradient direction with platform +Z. Generate support fields, trees and layers from the resulting pose; previously generated outputs do not move with it. Changing a validated fixed-axis pose requires renewed collision checks. This estimate is not a collision-placement optimizer.</p></section><section><h2>Assess the result</h2><p>Inspect the returned mesh-tree output and log, and preserve its saved job/artifact links. A completed action is a software outcome, not a physical printing certificate. For acceptance checks and failure interpretation, follow the relevant guide:</p><ul><li><a href="support-layers.html">Support field, tree and paired layers</a></li></ul></section></div></main><footer class="footer">Source-inspected documentation · 17 November 2026 · <a href="verification.html">Coverage and limitations</a> · Works locally without network requests. Printed pages include currently expanded details.</footer></div></body></html>
+        return result</code></pre></details></section><details><summary>Directly imported project modules</summary><p>Static source links; lazy imports, subprocesses and configuration-driven calls may add other modules. This list is not a measured execution trace.</p><ul><li><a href="source-9f2e550b3abcc4c3.html">MultiAxisPrinting-dev/src/algorithms/algorithmBase.py</a></li><li><a href="source-2b21728748466126.html">MultiAxisPrinting-dev/src/utils/lazyImports.py</a></li><li><a href="source-4d3385d8dda7a9f7.html">MultiAxisPrinting-dev/src/utils/meshType.py</a></li></ul></details><section><h2>Built-in help and output guidance</h2><p>Post-process the generated tetrahedral model field: select that model and its slicer_value point scalar. The estimate aligns the average inward-facing field-gradient direction with platform +Z. Generate support fields, trees and layers from the resulting pose; previously generated outputs do not move with it. Changing a validated fixed-axis pose requires renewed collision checks. This estimate is not a collision-placement optimizer.</p></section><section><h2>Assess the result</h2><p>Inspect the returned mesh-tree output and log, and preserve its saved job/artifact links. A completed action is a software outcome, not a physical printing certificate. For acceptance checks and failure interpretation, follow the relevant guide:</p><ul><li><a href="support-layers.html">Support field, tree and paired layers</a></li></ul></section></div></main><footer class="footer">Source-inspected documentation · 17 November 2026 · <a href="verification.html">Coverage and limitations</a> · Works locally without network requests. Printed pages include currently expanded details.</footer></div></body></html>

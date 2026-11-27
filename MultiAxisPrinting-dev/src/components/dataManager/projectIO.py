@@ -21,9 +21,11 @@ FORMAT = 'multiaxis-project'
 VERSION = 1
 TOKEN = '@PROJECT@/'
 PATH_FIELDS = frozenset((
-    'source_path', 'three_axis_field_job', 'five_axis_field_job', 'fixed_axis_tool',
+    'desktop_run',
+    'joint_path_job', 'joint_path_run',
+    'source_path', 'interpolation_model_source', 'three_axis_field_job', 'three_axis_sampling_volume', 'original_full_training_source', 'five_axis_field_job', 'fixed_axis_tool',
     'support_field_source', 'support_collision_tool', 'neural_support_job', 'curved_support_skeleton_source', 'curved_support_output',
-    'curved_support_summary', 'compatible_export', 'pipeline_heights',
+    'curved_support_summary', 'compatible_export', 'pipeline_heights', 'pipeline_paths',
     'pipeline_config', 'pipeline_report', 'bambu_a1_archive', 'bambu_a1_job',
     'bambu_a1_gcode', 'bambu_a1_motion_report',
     'general_gcode', 'general_gcode_report', 'toolpath_point_export'))
@@ -137,7 +139,7 @@ def _extension(mesh):
     raise ValueError(f'Unsupported project dataset: {type(mesh).__name__}')
 
 
-def save_project(model, filename, view=None):
+def save_project(model, filename, view=None, *, retain_linked_jobs=True):
     """Write a new scene revision, then atomically publish its manifest.
 
     External fields/checkpoints/output folders remain links. A failed write
@@ -194,6 +196,14 @@ def save_project(model, filename, view=None):
             course_submission=getattr(model,'course_submission',{}),
             history=getattr(model, 'history', []), view=view or {}, links=list(links.values()),
             revision=revision.relative_to(path.parent).as_posix())
+        # Pin before publication: a successfully saved scene must not lose linked
+        # generated toolpaths to the rolling two-run storage policy.
+        from utils.toolpathRetention import pin_path
+        from utils.sessionStorage import pin_dependencies
+        for link in links.values():
+            pin_path(link['path'], 'Referenced by a saved project')
+        if retain_linked_jobs:
+            pin_dependencies(link['path'] for link in links.values())
         _atomic_json(path, manifest)
     except Exception:
         # Only the unique revision created by this call is removed.
@@ -339,7 +349,7 @@ def export_bundle(model, filename, view=None):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='map_bundle_', dir=destination.parent) as temporary:
         staging = Path(temporary)
-        project = save_project(model, staging/'project.mapproject', view)
+        project = save_project(model, staging/'project.mapproject', view, retain_linked_jobs=False)
         manifest = json.loads(project.read_text(encoding='utf8'))
         roots = _dependency_roots(manifest['links'])
         mappings = []

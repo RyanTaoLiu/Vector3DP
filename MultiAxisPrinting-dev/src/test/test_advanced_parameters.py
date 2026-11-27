@@ -179,7 +179,8 @@ class AdvancedParameterTests(unittest.TestCase):
                             self.assertEqual(actual, expected, name)
                     self.assertEqual(form.modified_advanced_names, ())
                     for field in algorithm.Parameters.model_fields:
-                        if 'thread' in field or 'worker' in field or field == 'epochs':
+                        extra = algorithm.Parameters.model_fields[field].json_schema_extra or {}
+                        if ('thread' in field or 'worker' in field or field == 'epochs') and extra.get('advanced') is not True:
                             self.assertNotIn(field, advanced_parameter_names(algorithm.Parameters))
                     if form.advanced_item is not None:
                         self.assertFalse(form.advanced_item.isExpanded())

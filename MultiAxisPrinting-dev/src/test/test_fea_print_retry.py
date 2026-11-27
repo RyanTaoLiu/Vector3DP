@@ -9,7 +9,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-ROOT=Path(__file__).resolve().parents[4]
+from workspace_fixture import legacy_workspace
+ROOT=legacy_workspace('fea_print_job.py')
+PACKAGE=Path(__file__).resolve().parents[3]
 spec=importlib.util.spec_from_file_location('fea_print_retry_test_driver',ROOT/'model_screening/fea_print_job.py')
 driver=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)

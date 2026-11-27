@@ -25,22 +25,26 @@
     {
       "case": "A_3axis_8mm",
       "file": "A_3axis_8mm.mapproject.zip",
-      "sha256": "907d0f9738771089b8293792f539b96927e9df54c39b0e4df79386e0dbe6184d",
-      "bytes": 24747750,
+      "sha256": "2baaa6ae8e84efe22ef67f1aac0e9e7fe2d153e46ea99bfd16be5d6b58921442",
+      "bytes": 27124162,
       "nominal_collision_status": "sampled_clear",
       "field_match": true,
       "missing_links": 0,
-      "tool_included": true
+      "tool_included": true,
+      "portable_sampling_checkpoint": true,
+      "numerical_fold_auto_repair": true
     },
     {
       "case": "A_3axis_4p5mm",
       "file": "A_3axis_4p5mm.mapproject.zip",
-      "sha256": "496710e6520a619fdf325f8ee51798df908f97c5fe7b800a2d580ef2bceb59b0",
-      "bytes": 24740434,
+      "sha256": "4c874230e12c94c59fbff62821fa9e0b4899e9419c59c7cb7173b4a23015b8d9",
+      "bytes": 27117065,
       "nominal_collision_status": "sampled_clear",
       "field_match": true,
       "missing_links": 0,
-      "tool_included": true
+      "tool_included": true,
+      "portable_sampling_checkpoint": true,
+      "numerical_fold_auto_repair": true
     },
     {
       "case": "A_5axis_collision",
@@ -95,11 +99,13 @@
     {
       "case": "A_half_8mm_complete_practical",
       "file": "A_half_8mm_complete_practical.mapproject.zip",
-      "sha256": "6908b825e4bcedf91f8e8dbd5f44169b3ac4390bcf42a9bcde72fcb3847dea7d",
-      "bytes": 26866122,
+      "sha256": "6f854d31c5f81e9c3e623c0d99e47844a936e887ebbf01c479f6c250551b4898",
+      "bytes": 28331544,
       "missing_links": 0,
       "inputs_and_checkpoints_portable": true,
-      "regular_support_density": 0.15
+      "regular_support_density": 0.15,
+      "portable_sampling_checkpoint": true,
+      "numerical_fold_auto_repair": true
     }
   ]
 }

@@ -7,8 +7,10 @@ from unittest.mock import patch
 import numpy as np
 import pyvista as pv
 
-ROOT=Path(__file__).resolve().parents[4]
-sys.path[:0]=[str(ROOT/'model_screening'),str(ROOT/'MultiAxisPrinting-dev (1)/CurvedSupportGenerator/runtime')]
+from workspace_fixture import legacy_workspace
+ROOT=legacy_workspace('generate_widened_support_layers.py')
+PACKAGE=Path(__file__).resolve().parents[3]
+sys.path[:0]=[str(ROOT/'model_screening'),str(PACKAGE/'CurvedSupportGenerator/runtime')]
 import generate_widened_support_layers as base
 from SupportGenerationCurved import compatible_export as exporting
 

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class SimplePrincipalStressField(AlgorithmBase):
-    DEFAULT_TETGEN_CMD = "pq1.2/10a10Y"
+    DEFAULT_TETGEN_CMD = "pq1.2/10a10"
     DEFAULT_LOAD_MAGNITUDE = 1.0
     DEFAULT_LOAD_DIRECTION = (0.0, 0.0, -1.0)
     DEFAULT_FIXED_FIELD_NAME = "fix_mask"
@@ -79,9 +79,16 @@ class SimplePrincipalStressField(AlgorithmBase):
         return mesh.extract_surface(algorithm="dataset_surface").triangulate().clean()
 
     def _ensure_tetra_mesh(self, mesh, tetgen_cmd: str):
+        from utils.tetraQuality import quality_report,record_quality
+        original_quality=None
         if isinstance(mesh, pv.UnstructuredGrid) and mesh.n_cells > 0:
             if np.all(np.asarray(mesh.celltypes) == pv.CellType.TETRA):
-                return mesh.copy(deep=True)
+                original_quality=quality_report(mesh)
+                if not original_quality['severely_thin_tetrahedra'] and not original_quality['degenerate_tetrahedra']:
+                    result=record_quality(mesh.copy(deep=True),original_quality)
+                    result.field_data['fea_input_remeshed']=[0]
+                    return result
+                print(f"[FEA] Preparing a quality volume before solving: {original_quality['severely_thin_tetrahedra']} severely thin tetrahedra in the input.",flush=True)
 
         surface_mesh = self._as_surface_mesh(mesh)
         tet = tetgen.TetGen(surface_mesh)
@@ -91,7 +98,17 @@ class SimplePrincipalStressField(AlgorithmBase):
             raise RuntimeError("TetGen did not return a valid tetrahedral mesh.")
         if not np.all(np.asarray(tetra_mesh.celltypes) == pv.CellType.TETRA):
             raise ValueError("TetGen output contains non-tetrahedral cells.")
-        return tetra_mesh.copy(deep=True)
+        report=quality_report(tetra_mesh)
+        if report['degenerate_tetrahedra']:raise ValueError('TetGen returned degenerate tetrahedra; correct the input surface before FEA.')
+        if original_quality is not None:report['replaced_input_quality']=original_quality
+        result=tetra_mesh.copy(deep=True)
+        for name,value in mesh.field_data.items():result.field_data[name]=value.copy()
+        record_quality(result,report)
+        result.field_data['tetgen_switches']=[tetgen_cmd]
+        result.field_data['fea_input_remeshed']=[1]
+        if report['severely_thin_tetrahedra']:
+            print(f"[FEA] Warning: {report['severely_thin_tetrahedra']} severely thin elements remain after quality refinement.",flush=True)
+        return result
 
     def _extract_tets(self, mesh):
         if not isinstance(mesh, pv.UnstructuredGrid):
@@ -466,6 +483,7 @@ class SimplePrincipalStressField(AlgorithmBase):
         output_mesh = tetra_mesh.copy(deep=True)
         output_mesh.point_data["displacement"] = displacement
         output_mesh.point_data["fixed_mask"] = fixed_mask.astype(np.uint8)
+        output_mesh.point_data[self.DEFAULT_FIXED_FIELD_NAME] = fixed_mask.astype(np.uint8)
         output_mesh.point_data["load_mask"] = load_mask.astype(np.uint8)
 
         output_mesh.cell_data["stress_voigt"] = stress_fields["stress_voigt"]
@@ -503,7 +521,7 @@ class SimplePrincipalStressField(AlgorithmBase):
         output_mesh.field_data["fixed_node_count"] = np.array([int(np.sum(fixed_mask))], dtype=np.int64)
         output_mesh.field_data["load_node_count"] = np.array([int(np.sum(load_mask))], dtype=np.int64)
         output_mesh.field_data["tetgen_used"] = np.array(
-            [0 if isinstance(source_mesh, pv.UnstructuredGrid) and np.all(np.asarray(source_mesh.celltypes) == pv.CellType.TETRA) else 1],
+            [int(tetra_mesh.field_data.get('fea_input_remeshed',[0])[0])],
             dtype=np.int64,
         )
         return output_mesh
@@ -520,6 +538,7 @@ class SimplePrincipalStressField(AlgorithmBase):
     def help(cls) -> str:
         return (
             "Require fix/load masks on the input mesh, solve a basic isotropic tetrahedral elasticity system, "
+            "and prepare a quality mesh before solving when the input contains severely thin tetrahedra. Good tetrahedral inputs are reused; boundary selections are mapped when the mesh changes. "
             "then export point and cell principal stress vectors. If field_data['load_direction'] exists on the "
             f"input mesh, it is reused automatically; otherwise the solve defaults to {cls.DEFAULT_LOAD_DIRECTION}. "
             "principal_stress uses the signed maximum eigenvalue. abs_max_principal_stress displays "

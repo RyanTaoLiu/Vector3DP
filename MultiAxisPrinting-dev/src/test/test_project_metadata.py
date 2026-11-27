@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import pathlib
+import os
 import re
 import sys
 import unittest
+from unittest.mock import patch
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -20,6 +22,14 @@ from utils.version import (
 
 
 class ProjectMetadataTests(unittest.TestCase):
+    def test_local_launcher_identity_appears_in_title_and_about_details(self):
+        with patch.dict(os.environ, {'MULTIAXIS_LAUNCH_LABEL':'Current local - abc1234',
+                                     'MULTIAXIS_LAUNCH_ROOT':'C:/example/current'}):
+            self.assertEqual(build_application_title(version='0.1.0'),
+                             f'{DEFAULT_APP_NAME} v0.1.0 [Current local - abc1234]')
+            self.assertIn('Active Launch Folder: C:/example/current',
+                          build_about_dialog_payload(version='0.1.0')['detailed_text'])
+
     def test_root_version_file_exists_and_uses_semver(self):
         version_path = REPO_ROOT / "VERSION"
 

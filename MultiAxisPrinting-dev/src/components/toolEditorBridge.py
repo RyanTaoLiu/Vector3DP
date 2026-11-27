@@ -38,7 +38,7 @@ def install_tool_summary(widget, layout):
     hidden = {'collision_tool_preset', 'training_tool', 'validation_tool'} if mode == 'five_axis' else {'tool_profile'}
     for item in widget.param_view.listAllItems():
         if item.param.name() in hidden:
-            item.setHidden(True)
+            widget.param_view.parameter_widget.set_parameter_hidden(item.param.name(), True)
     label = QLabel(wordWrap=True)
     widget.tool_profile_summary = label
     layout.addWidget(label)
@@ -61,7 +61,7 @@ def install_tool_summary(widget, layout):
         if mode == 'three_axis':
             for item in widget.param_view.listAllItems():
                 if item.param.name() in PARAMETER_FIELDS and not item.param.name().startswith('tool_yaw'):
-                    item.setHidden(path != Path())
+                    widget.param_view.parameter_widget.set_parameter_hidden(item.param.name(), path != Path())
     for child in widget.param_root:
         child.sigValueChanged.connect(update)
     update()

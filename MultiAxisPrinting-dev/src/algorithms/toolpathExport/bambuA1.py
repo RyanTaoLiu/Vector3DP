@@ -4,13 +4,15 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from algorithms.algorithmBase import AlgorithmBase
-from algorithms.toolpathGeneration.projectedToolpaths import _BUNDLE, _JOBS, default_pipeline_python
+from algorithms.toolpathGeneration.projectedToolpaths import _BUNDLE, default_pipeline_python
+from utils.globalVars import BASE_DIR
 from utils.meshType import meshType
 from utils.projectedPipeline import run_cli
 from utils.bambuExport import export_a1_job, archive_destination, store_export_path
 
 
 _A1 = _BUNDLE.parent / "standalone_bambu_layer_slicer" / "a1_single_nozzle"
+_JOBS = Path(BASE_DIR).resolve()/'data'/'projected_jobs'  # Final exports are persistent.
 
 
 class BambuA1Export(AlgorithmBase):
@@ -47,6 +49,9 @@ class BambuA1Export(AlgorithmBase):
                                               description="Use path spacing and measured height to set model extrusion without moving paths. Includes all model walls and hatch; the bead can extend farther outside the boundary. Support and ironing retain their explicit widths. Disable for the previous fixed-width calculation.")
         correct_sloped_model_infill: bool = Field(default=True,title='Correct spacing on sloped model infill',
             description='Use the saved surface to calculate physical spacing for qualified interior hatch strips. Requires spacing-derived model extrusion. Walls, turns, holes and unsupported strips retain their existing policy; this is not a machine-clearance certificate.')
+        check_support_backing: bool = Field(default=False,title='Check unsupported support runs (warning only)',
+            description='Optional support-start diagnostics. Findings warn and continue; disabled checks are not evaluated.',
+            json_schema_extra={'advanced': True})
         check_fixed_axis_head: bool = Field(default=False,title='Screen head clearance in layer paths',
             description='Requires your measured fixed-axis head preset. Checks swept bare layer-path moves against earlier finite bead enclosures; possible hits stop export. Assembly approach moves and rotating 5-axis tools are outside this screen.')
         collision_tool_json: Path = Field(default=Path(),title='Fitted head preset (Y-up JSON)',
@@ -66,6 +71,8 @@ class BambuA1Export(AlgorithmBase):
 
     def run(self, params, **kwargs):
         source = kwargs["mesh"].pv_mesh
+        if 'draft_paths_only' in source.field_data and source.field_data['draft_paths_only'][0]:
+            raise ValueError('Draft paths have no computed heights or manufacturing checks. Run Paths and heights before A1 export.')
         values = source.field_data.get("pipeline_heights")
         if values is None or len(values) != 1:
             raise ValueError("Select a toolpath collection produced by Projected Toolpaths or Run Projected Config, with its saved height files still present.")
@@ -76,7 +83,7 @@ class BambuA1Export(AlgorithmBase):
         store_export_path(source, "bambu_a1_job", job)
         store_export_path(source, "bambu_a1_gcode", job / 'final.gcode')
         store_export_path(source, "bambu_a1_motion_report", job / 'motion_verification.json')
-        print(f"Bambu A1 export complete: {params.output_file.resolve()}")
+        print(f"{getattr(params,'printer_model','Bambu Lab A1')} export complete: {params.output_file.resolve()}")
 
     @classmethod
     def name(cls):

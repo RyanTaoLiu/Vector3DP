@@ -37,10 +37,16 @@ class StreamToLogger:
         self.logger = logger
         self.level = level
         self.original_stream = original_stream
-        self.linebuf = ''
+        self._buffers = threading.local()
 
     # Shared by both redirected streams, but independent for each thread.
     _forwarding = threading.local()
+
+    @property
+    def linebuf(self):return getattr(self._buffers,'linebuf','')
+
+    @linebuf.setter
+    def linebuf(self,value):self._buffers.linebuf = value
 
     def _log_line(self, line):
         if line and self.logger.hasHandlers():

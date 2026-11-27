@@ -8,7 +8,9 @@ from unittest.mock import patch
 import numpy as np
 import pyvista as pv
 
-ROOT=Path(__file__).resolve().parents[4]
+from workspace_fixture import legacy_workspace
+ROOT=legacy_workspace('view_colored_layers.py')
+PACKAGE=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'model_screening'))
 from view_colored_layers import load_layers,load_layer_sequence,sequence_layers,load_manifest_metadata
 

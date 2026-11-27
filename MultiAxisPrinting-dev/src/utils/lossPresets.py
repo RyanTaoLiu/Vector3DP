@@ -155,6 +155,7 @@ def install_recipe_controls(dialog, layout):
     if axis==5:
         root.child('native_threads').setOpts(title='CPU threads (0 = auto)')
     legacy = root.child('workflow' if axis == 3 else 'objective')
+    legacy.setOpts(_presentation_hidden=True)
     for item in dialog.param_view.listAllItems():
         if item.param is legacy:
             item.setHidden(True)

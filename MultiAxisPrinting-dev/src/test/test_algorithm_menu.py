@@ -68,6 +68,7 @@ class AlgorithmMenuTests(unittest.TestCase):
         self.assertEqual(paths['GenerateCurvedSupportLayers'], ('Slicing', 'Layer extraction', 'Model + support'))
         self.assertEqual(paths['ProjectedModelSupportToolpaths'], ('Slicing', 'Toolpath planning'))
         self.assertEqual(paths['BambuA1Export'], ('Post-processing', 'Printer export', 'Bambu A1'))
+        self.assertEqual(paths['BambuA1MiniExport'], ('Post-processing', 'Printer export', 'Bambu A1 mini'))
         self.assertEqual(paths['SupportGenerationOrientation'], ('Post-processing', 'Field orientation'))
 
     def test_each_qt_action_dispatches_the_original_algorithm_class(self):

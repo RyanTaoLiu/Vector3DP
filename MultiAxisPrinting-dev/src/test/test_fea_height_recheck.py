@@ -9,10 +9,12 @@ import unittest
 
 import numpy as np
 
-ROOT=Path(__file__).resolve().parents[4]
+from workspace_fixture import legacy_workspace
+ROOT=legacy_workspace('fea_print_job.py')
+PACKAGE=Path(__file__).resolve().parents[3]
 spec=importlib.util.spec_from_file_location('fea_height_recheck_driver',ROOT/'model_screening/fea_print_job.py')
 driver=importlib.util.module_from_spec(spec);spec.loader.exec_module(driver)
-sys.path.insert(0,str(ROOT/'MultiAxisPrinting-dev (1)/external_projected_pipeline/runtime'))
+sys.path.insert(0,str(PACKAGE/'external_projected_pipeline/runtime'))
 from connected_patch_planner import _write_obj
 
 

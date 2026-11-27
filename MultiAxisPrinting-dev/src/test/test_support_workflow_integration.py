@@ -33,7 +33,12 @@ class SupportWorkflowIntegrationTests(unittest.TestCase):
         pipeline=execute.call_args.args[0]
         self.assertEqual(pipeline['input']['shared_layer_values'],str(schedule.resolve()))
         self.assertEqual(pipeline['settings']['reinforcement_posts'],[post])
+        self.assertEqual(pipeline['settings']['trim_boundary_tolerance_mm'],.025)
         self.assertNotIn('reinforcement_posts_file',pipeline['settings'])
+        self.assertTrue(pipeline['settings']['skip_unrooted_contacts'])
+        with patch('algorithms.curvedSupport.curvedSupport.validate_inputs'),patch('algorithms.curvedSupport.curvedSupport.execute_job',return_value={}) as strict:
+            GenerateCurvedSupportLayers().run(params.model_copy(update=dict(skip_unrooted_contacts=False)))
+        self.assertFalse(strict.call_args.args[0]['settings']['skip_unrooted_contacts'])
         self.assertEqual(set(_tool_setting_links(params.model_dump(mode='json'))),{schedule,posts})
         self.write(posts,dict(frame='host-z-up',posts=[post]))
         with self.assertRaisesRegex(ValueError,'frame=support-internal'):GenerateCurvedSupportLayers().run(params)

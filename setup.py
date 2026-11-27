@@ -11,7 +11,11 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
+# Bootstrap invokes this file with -I, which omits its directory from sys.path.
+# Add only this known application root before importing our sibling modules.
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from native_runtime import environment_for
+from map_backend import backend_plan, ensure_backend
 from runtime_support import platform_tag, python_in_prefix, default_prefix, probe_cuda, choose_device, selected_environment
 
 ROOT = Path(__file__).resolve().parent
@@ -92,7 +96,7 @@ def install_plan(tag, prefix, manager):
         native=[*manager,'create','--yes','--prefix',str(prefix),'--file',str(INSTALLATION/profile['native'])],
         cpu=pip_command('cpu'),cuda=pip_command('cuda') if profile.get('cuda') else None,
         pip_check=[str(python),'-m','pip','check'],
-        build_native=[str(python),'-I','-B',str(ROOT/'CurvedSupportGenerator/build_native.py')],
+        build_native=[str(python),'-I','-B',str(ROOT/'installation/prebuilt_native.py'),'build','--app-root',str(ROOT)],
         doctor=[str(python),'-I','-B',str(ROOT/'check_environment.py'),'--gui-smoke'])
 
 
@@ -166,16 +170,27 @@ def main(argv=None):
     parser.add_argument('--dry-run',action='store_true')
     parser.add_argument('--check-only',action='store_true')
     parser.add_argument('--skip-native',action='store_true')
+    parser.add_argument('--native-mode',choices=('auto','prebuilt','build'),default='auto',
+                        help='Auto uses verified platform binaries when bundled, otherwise a staged source build. --skip-native opts out.')
     parser.add_argument('--headless',action='store_true')
+    parser.add_argument('--backend-archive',type=Path,help='Use the exact locked MAP backend ZIP locally instead of downloading it.')
     args = parser.parse_args(argv)
     try:
         tag = args.target or platform_tag()
+        if args.skip_native and args.native_mode!='auto':raise ValueError('Choose --skip-native or --native-mode, not both.')
+        if args.check_only and args.backend_archive:raise ValueError('--backend-archive installs source; use it without --check-only, or run map_backend.py --archive first.')
         prefix = (args.prefix or default_prefix(ROOT,tag)).expanduser().resolve()
         profile = profile_for(tag)
         if args.device == 'cuda' and not profile.get('cuda'):
             raise RuntimeError('The macOS profile uses CPU. CUDA requires an NVIDIA Windows/Linux profile.')
         manager = [args.manager or 'conda'] if args.dry_run or args.check_only else manager_command(args.manager)
         plan = install_plan(tag,prefix,manager)
+        prebuilt=(args.native_mode=='prebuilt' or (args.native_mode=='auto' and
+                  (ROOT/'installation/prebuilt'/tag/'manifest.json').is_file()))
+        plan['native_mode']='skipped' if args.skip_native else 'prebuilt' if prebuilt else 'build'
+        backend = backend_plan(ROOT)
+        if backend is not None:
+            plan['map_backend']={key:backend[key] for key in ('repository','tag','url','sha256','bytes')}
         validate_locks(profile)
         if args.dry_run:
             print(json.dumps(plan,indent=2))
@@ -186,6 +201,8 @@ def main(argv=None):
             raise RuntimeError(f'Runtime destination exists at {prefix}. Use --check-only or a fresh --prefix.')
         if args.check_only and not python.is_file():
             raise RuntimeError(f'No installed Python at {python}.')
+        if backend is not None:
+            ensure_backend(ROOT,allow_download=not args.check_only,archive=args.backend_archive)
         environment = dict(os.environ)
         for key in list(environment):
             if key.startswith('PIP_') or key in ('PYTHONPATH','PYTHONHOME','QT_PLUGIN_PATH','QT_QPA_PLATFORM_PLUGIN_PATH'):
@@ -232,8 +249,11 @@ def main(argv=None):
         if os.name == 'nt':
             environment['PATH'] = os.pathsep.join(map(str,(prefix,prefix/'Library/bin',prefix/'Scripts')))+os.pathsep+environment.get('PATH','')
         execute(plan['pip_check'])
-        if not args.skip_native and not args.check_only:
-            execute(plan['build_native'])
+        if not args.skip_native:
+            if prebuilt:
+                execute([str(python),'-I','-B',str(ROOT/'installation/prebuilt_native.py'),'install','--app-root',str(ROOT)])
+            else:
+                execute(plan['build_native'])
         flags = ['--require-cuda'] if selected == 'cuda' else []
         if not args.skip_native:
             flags.append('--require-native')

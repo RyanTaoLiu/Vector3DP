@@ -6,6 +6,7 @@ All files are under `MultiAxisPrinting-dev/data/mesh/`. The supplied poses use *
 |---|---|---|
 | `cube_40mm_surface_2mm.obj` | 40 mm cube; 2,402 vertices / 4,800 triangles | Recommended quick tetrahedralization/field/layer smoke input |
 | `cube_40mm.obj`, `cube_40mm.stl` | Same cube; eight vertices / 12 triangles | Import/viewer check; deliberately coarse boundary |
+| `emnbossed_Shape_z_up.vtp` | Original embossed surface, rigidly placed Z-up; no remeshing or scaling | Direct own-surface interpolation and planar comparison; no TetGen |
 | `fertility_z_up.obj` | 11,490 vertices / 22,992 triangles; surface only | Tetrahedralize, then geometry-only support-friendly five-axis tests |
 | `T_bracket_z_up_surface.obj` | 8,788 vertices / 17,584 triangles; surface only | Tetrahedralization or a fresh FEA solve |
 | `T_bracket_z_up_stress.vtu` | 17,939 vertices / 85,119 tetrahedra; precomputed principal stresses | Direct three-axis/five-axis strength tests |

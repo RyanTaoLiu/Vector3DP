@@ -30,7 +30,9 @@ def read_project_version(version_file_path: str = VERSION_FILE_PATH, fallback: s
 
 def build_application_title(app_name: str = DEFAULT_APP_NAME, version: str | None = None) -> str:
     resolved_version = version or read_project_version()
-    return f"{app_name} v{resolved_version}"
+    title = f"{app_name} v{resolved_version}"
+    label = os.environ.get('MULTIAXIS_LAUNCH_LABEL', '').strip()
+    return f"{title} [{label}]" if label else title
 
 
 def build_about_text(app_name: str = DEFAULT_APP_NAME, version: str | None = None) -> str:
@@ -44,7 +46,7 @@ def collect_runtime_metadata(app_name: str = DEFAULT_APP_NAME, version: str | No
     normalized_version_file_path = os.path.abspath(VERSION_FILE_PATH)
     normalized_base_dir = os.path.abspath(BASE_DIR)
     normalized_settings_path = os.path.abspath(QSETTINGS_FILE_PATH)
-    return [
+    details = [
         ("Project", app_name),
         ("Version", resolved_version),
         ("Version Source", normalized_version_file_path),
@@ -57,6 +59,9 @@ def collect_runtime_metadata(app_name: str = DEFAULT_APP_NAME, version: str | No
         ("Project Root", normalized_base_dir),
         ("Settings File", normalized_settings_path),
     ]
+    if os.environ.get('MULTIAXIS_LAUNCH_ROOT'):
+        details.append(('Active Launch Folder', os.environ['MULTIAXIS_LAUNCH_ROOT']))
+    return details
 
 
 def build_about_details_text(app_name: str = DEFAULT_APP_NAME, version: str | None = None) -> str:

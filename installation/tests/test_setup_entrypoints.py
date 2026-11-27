@@ -15,6 +15,16 @@ spec=importlib.util.spec_from_file_location('entrypoint_setup',ROOT/'setup.py')
 setup=importlib.util.module_from_spec(spec);spec.loader.exec_module(setup)
 
 class SetupEntrypointTests(unittest.TestCase):
+    def test_isolated_bootstrap_entrypoint_from_another_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for tag in ('win-64','linux-64','osx-arm64','osx-64'):
+                with self.subTest(tag=tag):
+                    result=subprocess.run([sys.executable,'-I','-B',str(ROOT/'setup.py'),
+                        '--dry-run','--target',tag,'--device','cpu'],cwd=folder,
+                        capture_output=True,text=True,timeout=30)
+                    self.assertEqual(result.returncode,0,result.stderr)
+                    self.assertEqual(json.loads(result.stdout)['platform'],tag)
+
     def test_all_profile_dry_runs_never_execute_installer(self):
         from contextlib import redirect_stdout
         import io

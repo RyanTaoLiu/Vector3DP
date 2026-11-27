@@ -244,7 +244,12 @@ def main():
             actions.append("check")
         for action in actions:
             command = [sys.executable, "-u", "-m", "MultiAxisFieldGenerator", str(job), "--action", action]
-            subprocess.run(command, cwd=bundle.parent, check=True)
+            try:
+                subprocess.run(command, cwd=bundle.parent, check=True)
+            finally:
+                if action=='train':
+                    from optimization_reports import report_job
+                    report_job(job.parent,5)
     sample_job(bundle, job, args.device, args.layer_height, args.max_layers)
 
 

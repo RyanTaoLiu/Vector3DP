@@ -23,6 +23,7 @@
   "path_start_slowdown_fraction": 0.0,
   "path_start_feedrate_scale": 1.0,
   "travel_speed": 150.0,
+  "max_z_speed": 5.0,
   "print_acceleration": 0.0,
   "travel_acceleration": 0.0,
   "retract_acceleration": 0.0,
@@ -51,5 +52,10 @@
   "bed_center_y": 0.0,
   "bed_radius": 100.0,
   "pre_code": "; Configure homing, heating, leveling and priming for your printer here.",
-  "post_code": "; Configure shutdown and parking for your printer here."
+  "post_code": "; Configure shutdown and parking for your printer here.",
+  "travel_strategy": "Printed height",
+  "short_transfer_distance": 3.0,
+  "short_transfer_clearance": 0.5,
+  "short_transfer_tool": "",
+  "max_z_travel_speed": 0.0
 }

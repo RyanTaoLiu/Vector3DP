@@ -9,6 +9,7 @@ from pyqtgraph.parametertree import ParameterTree, Parameter
 from pydantic import BaseModel
 from utils.meshType import meshType, MESH_INPUT
 from utils.pyqtGraph.parameterPresentation import advanced_parameter_names, field_parameter_labels
+from utils.pyqtGraph.fileParameter import ParameterFileItem
 
 def safe_issubclass(tp, cls) -> bool:
     if isinstance(cls, Annotated):
@@ -218,6 +219,9 @@ class PydanticParameterWidget:
         self.advanced_item = None
         self._advanced_defaults = {}
         self._expanded_before_filter = None
+        self._filter_query = ''
+        self.presentation_groups = []
+        self._group_expanded_before_filter = {}
         self.tree, self.root = self._build_tree(model_cls)
         # Algorithm dialogs retain the tree and flat root returned by the builder.
         # Keep the controller alive so its modification-summary callbacks survive.
@@ -265,6 +269,9 @@ class PydanticParameterWidget:
             children.append(param_dict)
 
         root = Parameter.create(name="params", type="group", children=children)
+        # Keep the public 'file' parameter/schema while owning its picker UI.
+        for param in root:
+            if param.type() == 'file':param.itemClass = ParameterFileItem
         tree = ParameterTree()
         advanced_names = advanced_parameter_names(model_cls)
         if advanced_names:
@@ -301,9 +308,18 @@ class PydanticParameterWidget:
         tip = "Modified from tested defaults\n" + "\n".join(labels) if labels else "Uses the tested defaults."
         self.advanced_item.setToolTip(0, tip)
 
+    def set_parameter_hidden(self, name, hidden):
+        """Persistent presentation policy; search must not reveal managed fields."""
+        parameter = self.root.child(name)
+        if parameter.opts.get('_presentation_hidden', False) == bool(hidden):
+            return
+        parameter.setOpts(_presentation_hidden=bool(hidden))
+        self.filter_parameters(self._filter_query)
+
     def filter_parameters(self, query):
         """Find advanced fields as well as the controls visible on opening."""
         query = query.casefold().strip()
+        self._filter_query = query
         advanced_match = False
         for item in self.tree.listAllItems():
             if not hasattr(item, 'param'):
@@ -311,7 +327,7 @@ class PydanticParameterWidget:
             param = item.param
             if param.parent() is self.root:
                 text = f"{param.name()} {param.title()} {param.opts.get('tip', '')}"
-                matches = not query or query in text.casefold()
+                matches = not param.opts.get('_presentation_hidden', False) and (not query or query in text.casefold())
                 item.setHidden(not matches)
                 if param.name() in self._advanced_defaults:
                     advanced_match |= matches
@@ -326,6 +342,16 @@ class PydanticParameterWidget:
                 if self._expanded_before_filter is not None:
                     self.advanced_item.setExpanded(self._expanded_before_filter)
                     self._expanded_before_filter = None
+
+        for group in self.presentation_groups:
+            visible = any(not group.child(i).isHidden() for i in range(group.childCount()))
+            group.setHidden(not visible)
+            if query:
+                self._group_expanded_before_filter.setdefault(group, group.isExpanded())
+                if visible:
+                    group.setExpanded(True)
+            elif group in self._group_expanded_before_filter:
+                group.setExpanded(self._group_expanded_before_filter.pop(group))
 
     def _install_post_hooks(self, root):
         for param in root.children():

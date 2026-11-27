@@ -38,12 +38,13 @@ class CourseWorkflowFixesTests(unittest.TestCase):
         params = ProjectedModelSupportToolpaths.Parameters()
         self.assertEqual(params.height_outlier_policy,'Clamp and warn')
         self.assertFalse(params.repair_support_backing)
-        self.assertFalse(params.repair_small_support_holes)
+        self.assertTrue(params.repair_small_support_holes)
+        self.assertEqual(params.support_hole_repair_method,'Mesh interpolation')
         self.assertFalse(params.refine_support_heights)
         self.assertEqual((params.pattern,params.density),('hybrid',.25))
         self.assertTrue(CreateCurvedSupportTree.Parameters().reroute_stalled)
-        self.assertFalse(GenerateCurvedSupportLayers.Parameters().skip_unrooted_contacts)
-        self.assertTrue(GenerateCurvedSupportLayers.Parameters(skip_unrooted_contacts=True).skip_unrooted_contacts)
+        self.assertTrue(GenerateCurvedSupportLayers.Parameters().skip_unrooted_contacts)
+        self.assertFalse(GenerateCurvedSupportLayers.Parameters(skip_unrooted_contacts=False).skip_unrooted_contacts)
         saved=ProjectedModelSupportToolpaths.Parameters(repair_support_backing=True,
             repair_small_support_holes=True,refine_support_heights=True,height_outlier_policy='Require layer refinement')
         self.assertTrue(saved.refine_support_heights)
@@ -69,18 +70,16 @@ class CourseWorkflowFixesTests(unittest.TestCase):
                 assert_resolved_support_heights(dict(support_validation=report),start_main=0,end_main=10)
             self.assertIn('physical gaps remain',output.getvalue())
 
-    def test_legacy_or_partially_clamped_reports_cannot_bypass_export(self):
+    def test_legacy_or_partially_clamped_reports_warn_and_continue(self):
         for report in (self.report(height_outlier_policy='require_refinement'),
                        self.report(support_normal_over_limit_clamped_points=1),
                        dict(support_normal_over_limit_points=2)):
-            with self.assertRaisesRegex(ValueError,'exceed'):check_height_outliers(dict(support_validation=report))
-        with self.assertRaisesRegex(ValueError,'Invalid'):check_height_outliers(dict(
-            support_validation=self.report(support_normal_over_limit_clamped_points=3)))
+            check_height_outliers(dict(support_validation=report))
+        check_height_outliers(dict(support_validation=self.report(support_normal_over_limit_clamped_points=3)))
 
-    def test_clamped_heights_do_not_bypass_unresolved_or_invalid_geometry(self):
+    def test_height_findings_are_warnings(self):
         metadata=dict(support_validation=self.report(unresolved_points=1))
-        with self.assertRaisesRegex(ValueError,'unresolved'):
-            assert_resolved_support_heights(metadata,start_main=0,end_main=10)
+        assert_resolved_support_heights(metadata,start_main=0,end_main=10)
         from utils.generalExport import check_machine_flags
         path=pv.PolyData(np.array([[0.,0.,0.],[1.,0.,0.]]))
         path.field_data['height_outlier_policy']=['clamp_warn']
@@ -88,7 +87,7 @@ class CourseWorkflowFixesTests(unittest.TestCase):
         path.field_data['support_normal_over_limit_clamped_points']=[2]
         check_machine_flags(path)
         path.field_data['invalid_height_points']=[1]
-        with self.assertRaises(ValueError):check_machine_flags(path)
+        check_machine_flags(path)
 
     def test_direct_cli_api_accepts_only_explicit_warning_policy(self):
         from external_projected_pipeline import api
@@ -99,7 +98,8 @@ class CourseWorkflowFixesTests(unittest.TestCase):
             self.assertEqual(api.export_bare(self.root,self.root/'bare'),'export called')
         meta['layers'][0]['support_validation']['height_outlier_policy']='require_refinement'
         (self.root/'batch_3axis.meta.json').write_text(json.dumps(meta))
-        with self.assertRaisesRegex(ValueError,'exceed'):api.export_bare(self.root,self.root/'bare')
+        with patch.object(api,'_execute',return_value='export called'):
+            self.assertEqual(api.export_bare(self.root,self.root/'bare'),'export called')
 
     def test_clamped_outliers_do_not_trigger_automatic_layer_refinement(self):
         from algorithms.toolpathGeneration.projectedToolpaths import ProjectedModelSupportToolpaths
@@ -126,6 +126,8 @@ class CourseWorkflowFixesTests(unittest.TestCase):
         self.assertEqual(root.child('density').value(),.25)
         root.child('pattern').setValue('hybrid')
         self.assertFalse(root.child('density').opts['enabled'])
+        self.assertFalse(root.child('repair_support_backing').opts['enabled'])
+        root.child('check_support_backing').setValue(True)
         self.assertTrue(root.child('repair_support_backing').opts['enabled'])
 
     def backing_fixture(self,upper_y=1.5,end_y=.4):
@@ -176,7 +178,8 @@ class CourseWorkflowFixesTests(unittest.TestCase):
         self.assertEqual(result['recorded_clamped_support_height_outliers'],2)
         self.assertEqual(result['toolpath_validation_status'],'recorded_checks_with_warnings')
         (raw/'support_backing.json').write_text(json.dumps(dict(after=dict(status='failed',findings=[dict(main=1)]))))
-        with self.assertRaisesRegex(ValueError,'backing'):check_machine_flags(paths)
+        with redirect_stdout(StringIO()) as messages:check_machine_flags(paths)
+        self.assertIn('unsupported support runs',messages.getvalue())
 
     def test_generic_export_uses_the_existing_map_area_for_tall_capped_walls(self):
         from test_general_exports import paths

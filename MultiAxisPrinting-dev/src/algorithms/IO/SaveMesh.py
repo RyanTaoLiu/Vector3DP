@@ -56,6 +56,9 @@ class SaveMesh(AlgorithmBase):
             print("MultiBlock should be a vtm file, save as {}".format(file_path), file=sys.stderr)
             file_path = file_path.with_suffix('.vtm')
         self.mesh.save(file_path)
+        from utils.sessionStorage import preserve_export, pin_mesh
+        preserve_export(file_path)
+        pin_mesh(self.mesh)
 
 
     @classmethod

@@ -78,6 +78,10 @@ def sample_field(bundle, folder, run, settings, device, layer_height, max_layers
         g = np.linalg.solve(p[t[:, 1:]]-p[t[:, :1]], (values[t[:, 1:]]-values[t[:, :1]])[..., None])[..., 0]
         source.cell_data['field_gradient'] = g
         source.cell_data['gradient'] = g/np.maximum(np.linalg.norm(g, axis=1)[:, None], 1e-15)
+        from three_axis_sampling import sampling_volume
+        slicing_source,sampling_report=sampling_volume(source,'slicer_value',frame['training_axis'],evaluate,maximum_points=max_points)
+    else:
+        slicing_source=source;sampling_report=dict(status='surface_source')
     source.field_data['three_axis_job'] = [str(folder)]
     source.field_data['field_generator_run'] = [str(run)]
     source.field_data['fixed_tool_axis'] = [0., 0., 1.]
@@ -87,9 +91,9 @@ def sample_field(bundle, folder, run, settings, device, layer_height, max_layers
     if layer_height > 0:
         print('[3-Axis Neural Slicer] Extracting layer surfaces.', flush=True)
         if tetra:
-            volume = source.copy(deep=True)
+            volume = slicing_source.copy(deep=True)
             volume.clear_data()
-            volume.point_data['slicer_value'] = values
+            volume.point_data['slicer_value'] = np.asarray(slicing_source.point_data['slicer_value']).copy()
         else:
             dimensions = np.ceil(np.ptp(model.points, axis=0)/spacing).astype(np.int64)+4
             if int(np.prod(dimensions)) > max_points:
@@ -127,6 +131,18 @@ def sample_field(bundle, folder, run, settings, device, layer_height, max_layers
     # geometry/fields together so downstream support/path/A1 jobs remain Z-up.
     source=pose_dataset(source,frame)
     source.field_data['generator_axes']=[3]
+    import hashlib
+    checkpoint_digest=hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    source.field_data['sampling_checkpoint_sha256']=[checkpoint_digest]
+    if tetra and sampling_report['status']=='quality_resampled':
+        from three_axis_sampling import signature
+        sampling=pose_dataset(slicing_source,frame)
+        sampling.field_data['sampling_source_signature']=[signature(source,'slicer_value')]
+        sampling.field_data['sampling_checkpoint_sha256']=[checkpoint_digest]
+        sampling.field_data['sampling_volume_signature']=[signature(sampling,'slicer_value')]
+        sampling.save(folder/'slicing_field.vtu')
+        source.field_data['three_axis_sampling_volume']=[str(folder/'slicing_field.vtu')]
+        print('[3-Axis Neural Slicer] Numerical tetrahedral inversions repaired on a separate slicing mesh; FEA samples retained.',flush=True)
     if layers is not None:
         layers=pose_layer_collection(layers,frame)
     source.save(folder/field_file)
@@ -142,7 +158,8 @@ def sample_field(bundle, folder, run, settings, device, layer_height, max_layers
         layers='layers.vtm' if layers is not None else None, fixed_tool_axis=[0, 0, 1],
         training_fixed_tool_axis=frame['training_axis'],frame_alignment=frame,
         layer_count=len(layers) if layers is not None else 0, requested_height_mm=layer_height,
-        extraction='Original tetrahedral field samples' if tetra else 'Voxel field clipped to input surface',
+        extraction=('Quality tetrahedral neural samples' if sampling_report['status']=='quality_resampled' else 'Original tetrahedral field samples') if tetra else 'Voxel field clipped to input surface',
+        sampling_mesh=sampling_report,
         records=schedule, limitation='Layer surfaces, not extrusion paths. Spacing is estimated from neural gradients; connectivity and continuous machine motion are not certified.')
     write(folder/'interface_outputs.json', report)
     print(json.dumps(dict(outputs=dict(field=str(folder/field_file), layers=report['layers'], report=str(folder/'interface_outputs.json')))), flush=True)
@@ -175,7 +192,11 @@ def main():
         prepare_initialization(bundle,folder,settings,device)
         frame=load_frame(folder,settings)
         print(f'[3-Axis Neural Slicer] Training on {device}; Python {sys.executable}.', flush=True)
-        subprocess.run(training_command(bundle,folder,settings,device),cwd=bundle.parent,check=True)
+        try:
+            subprocess.run(training_command(bundle,folder,settings,device),cwd=bundle.parent,check=True)
+        finally:
+            from optimization_reports import report_job
+            report_job(folder,3)
         if settings.get('tool_yaw_policy','Fixed')!='Fixed':
             manifest=json.loads((run/'pipeline_manifest.json').read_text())
             frame=finalize_yaw_frame(folder,settings,Path(manifest['paths']['output_checkpoint']))

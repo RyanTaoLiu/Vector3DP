@@ -4,6 +4,7 @@ import sys,unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
+import pyvista as pv
 ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT/'external_projected_pipeline/runtime'),str(ROOT/'CurvedSupportGenerator/runtime')]
 from batch_compute_manifest_support_heights import ManifestReferenceIndex
@@ -38,7 +39,8 @@ class ReferenceIndexTests(unittest.TestCase):
 class CacheLifetimeTests(unittest.TestCase):
     def test_default_budget_recorded_and_saved_override_preserved(self):
         cfg={'nominal_layer_height':.2,'support_validation':{'enabled':True}}
-        result=resolve_height_settings(cfg)['support_validation']
+        with patch('height_cache_budget.available_memory_bytes',return_value=None):
+            result=resolve_height_settings(cfg)['support_validation']
         self.assertEqual(result['reference_cache_max_entries'],512)
         self.assertEqual(result['reference_cache_max_bytes'],256*1024*1024)
         self.assertEqual(HeightValidator(result,[]).cache.max_entries,512)
@@ -79,13 +81,18 @@ class CacheLifetimeTests(unittest.TestCase):
             self.assert_consistent(c);self.assertLessEqual(c.bytes,30);self.assertLessEqual(len(c),7)
 
 class TrimMaskTests(unittest.TestCase):
-    def test_first_mask_does_not_change_refinement_budget(self):
-        surface=SimpleNamespace(n_cells=1);bad=np.ones(1,dtype=bool)
-        for initial,expected in ((None,7),(bad,6)):
-            with patch.object(tg,'sampled_face_violations',return_value=bad) as check,patch.object(tg,'subdivide_selected_faces',return_value=surface) as split,patch.object(tg,'clip_layer',return_value=surface),patch.object(tg,'subset_triangles',return_value=surface):
+    def test_initial_mask_reuses_first_probe_and_preserves_refined_output(self):
+        surface=pv.PolyData(np.array([[0.,0,0],[.03,0,0],[0,0,.03]]),faces=[3,0,1,2])
+        refined=pv.PolyData(np.array([[0.,0,0],[.003,0,0],[0,0,.003]]),faces=[3,0,1,2])
+        bad=np.ones(1,dtype=bool);counts=[]
+        for initial in (None,bad):
+            with patch.object(tg,'sampled_face_violations',return_value=bad) as check, \
+                 patch.object(tg,'subdivide_face_neighbourhood',return_value=refined) as split, \
+                 patch.object(tg,'clip_layer',return_value=refined):
                 result,removed=tg.refine_clipped_layer(surface,object(),'adaptive',initial_bad=initial)
-                self.assertIs(result,surface);self.assertEqual(removed,1)
-                self.assertEqual(split.call_count,6);self.assertEqual(check.call_count,expected)
+                self.assertEqual(result.n_cells,0);self.assertEqual(removed,1)
+                self.assertEqual(split.call_count,1);counts.append(check.call_count)
+        self.assertEqual(counts[0],counts[1]+1)
     def test_clean_initial_mask_needs_no_duplicate_check(self):
         surface=SimpleNamespace(n_cells=1)
         with patch.object(tg,'sampled_face_violations',side_effect=AssertionError('Repeated initial check')):

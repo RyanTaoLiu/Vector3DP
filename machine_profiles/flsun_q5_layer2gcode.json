@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "profile_name": "FLSUN Q5 · Layer2Gcode",
-  "profile_notes": "Saved Layer2Gcode FLSUN Q5 tuning. Nominal stock bed is diameter 200 mm, height 200 mm (Marlin Q5 reference); confirm current machine limits. Retract and prime speeds of 25 mm/s are explicit user-selected defaults; they were absent from the old JSON. Role speeds initially share the old 50 mm/s print speed until tuned. Uses saved planner cell tags and main-layer indices. Missing old tags use reported fallback settings. The old 5 mm interruption threshold is not used to split extrusion edges: explicit travel breaks and connectivity are preserved. The 5 mm travel clearance is above the whole job, rather than the legacy local hop.",
+  "profile_name": "FLSUN Q5 - Layer2Gcode",
+  "profile_notes": "Saved Layer2Gcode FLSUN Q5 tuning. Nominal stock bed is diameter 200 mm, height 200 mm (Marlin Q5 reference); confirm current machine limits. Retract and prime speeds of 25 mm/s are explicit user-selected defaults; they were absent from the old JSON. Role speeds initially share the old 50 mm/s print speed until tuned. Uses saved planner cell tags and main-layer indices. Missing old tags use reported fallback settings. The old 5 mm interruption threshold is not used to split extrusion edges: explicit travel breaks and connectivity are preserved. Travel clearance is above material already printed. Optional local transfers require a saved fixed-axis tool box; final-height legacy lifts remain selectable. Legacy first-20-percent strand half-speed is disabled by default; first-layer overrides and configured flow/Z caps remain independent.",
   "kinematics": "Delta",
   "dialect": "Marlin / RepRap Cartesian FFF",
   "filament_diameter": 1.75,
@@ -20,9 +20,10 @@
   "first_layer_count": 1,
   "first_layer_speed": 8.333333333333334,
   "first_layer_extrusion_scale": 1.3,
-  "path_start_slowdown_fraction": 0.2,
-  "path_start_feedrate_scale": 0.5,
+  "path_start_slowdown_fraction": 0.0,
+  "path_start_feedrate_scale": 1.0,
   "travel_speed": 100.0,
+  "max_z_speed": 20.0,
   "print_acceleration": 400.0,
   "travel_acceleration": 800.0,
   "retract_acceleration": 2000.0,
@@ -51,5 +52,11 @@
   "bed_center_y": 0.0,
   "bed_radius": 100.0,
   "pre_code": "G21\nG90\n; EXECUTABLE_BLOCK_START\nM73 P0 R13\nM201 X1500 Y1500 Z1500 E3000\nM203 X200 Y200 Z200 E60\nM204 P1500 R2000 T1500\nM205 X5.00 Y5.00 Z5.00 E5.00\n;TYPE:Custom\n;STARTGCODE\nM117 Initializing\n; G90 ; use absolute coordinates\nM83 ; extruder relative mode\nM107\nG28 ;Home\nM140 S55 ; set bed temp\nM190 S55 ; wait for bed temp\nM104 S220 ; set extruder temp\nM109 S220 ; wait for extruder temp\n\nG92 E0\nG1 X-98 Y0 Z0.2 F4000 ; move to arc start\nG3 X0 Y-98 I98 Z0.2 E40 F400 ; lay arc stripe 90deg\nG0 Z1 \nG92 E0.0\n; MACHINE_START_GCODE_END\n; filament start gcode\n;VT0\nG90\nG21\nM83 ; use relative distances for extrusionss\nG1 F2000\n;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n;;; Main Print Below ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n",
-  "post_code": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n;; Print Code Above ;;;;;;;;;;;;;;;;;;;\n;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n\nG1 E-.045 F1800\nM106 S0\n;TYPE:Custom\n; MACHINE_END_GCODE_START\n; filament end gcode \nM107\nM104 S0\nM140 S0\nG92 E1\nG1 E-1 F300\nG28 X0 Y0\n;M84\nM18 S180 ;disable motors after 180s\nM73 P100 R0\n; EXECUTABLE_BLOCK_END"
+  "post_code": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n;; Print Code Above ;;;;;;;;;;;;;;;;;;;\n;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;\n\nG1 E-.045 F1800\nM106 S0\n;TYPE:Custom\n; MACHINE_END_GCODE_START\n; filament end gcode \nM107\nM104 S0\nM140 S0\nG92 E1\nG1 E-1 F300\nG28 X0 Y0\n;M84\nM18 S180 ;disable motors after 180s\nM73 P100 R0\n; EXECUTABLE_BLOCK_END",
+  "travel_strategy": "Printed height",
+  "short_transfer_distance": 3.0,
+  "short_transfer_clearance": 0.5,
+  "short_transfer_tool": "",
+  "max_z_travel_speed": 0.0,
+  "long_travel_min_distance": 1.2
 }

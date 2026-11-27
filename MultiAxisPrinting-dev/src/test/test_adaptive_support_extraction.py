@@ -18,6 +18,139 @@ from SupportGenerationCurved.tree_geometry import TaperedTree, CachedLayerField,
 
 
 class AdaptiveSupportExtractionTests(unittest.TestCase):
+    def test_real_five_axis_narrow_gap_recovers_without_discarding_coarse_material(self):
+        import igl
+        from SupportGenerationCurved.tree_geometry import refine_clipped_layer
+        with np.load(Path(__file__).parent/'data/t_five_axis_clip_detail.npz') as d:
+            shape=TaperedTree(d['segments'],pv.Cube(bounds=(100,102,100,102,100,102)).triangulate(),
+                [0,1,0],0,.4,.4,terminal_normals=d['normals'],terminal_cap='rounded',prune_pairs=True)
+            source=pv.PolyData(d['points'],np.column_stack((np.full(len(d['faces']),3),d['faces'])).ravel())
+        with self.assertRaisesRegex(ValueError,'no coarse material was discarded'):
+            refine_clipped_layer(source,CachedLayerField(shape),'adaptive',_detail_retry=False)
+        result,_=refine_clipped_layer(source,CachedLayerField(shape),'adaptive')
+        self.assertFalse(sampled_face_violations(result,shape).any())
+        self.assertEqual(float(result.field_data['nonlinear_clip_detail_recovery_mm'][0]),.005)
+        triangles=np.asarray(source.points)[source.regular_faces]
+        probes=triangles.mean(axis=1);probes=probes[shape.evaluate(probes)<-.02]
+        self.assertGreater(len(probes),0)
+        distance,_,_=igl.point_mesh_squared_distance(probes,np.asarray(result.points),np.asarray(result.regular_faces,dtype=np.int64))
+        self.assertLessEqual(float(np.sqrt(distance).max()),.02)
+
+    @classmethod
+    def setUpClass(cls):
+        # Match the saved-field workflow's deterministic one-thread VTK
+        # budget, including its Windows sequential-backend workaround.
+        from SupportGenerationCurved.tree_geometry import configure_geometry_threads
+        configure_geometry_threads(1)
+
+    def test_triangle_budget_uses_exact_conforming_face_count(self):
+        from SupportGenerationCurved.tree_geometry import subdivide_selected_faces
+        mesh=pv.Plane(i_resolution=1,j_resolution=1).triangulate()
+        original=np.asarray(mesh.points).copy()
+        refined=subdivide_selected_faces(mesh,[True,False],maximum_triangles=6)
+        self.assertIsNotNone(refined)
+        self.assertEqual(refined.n_cells,6)
+        self.assertAlmostEqual(float(refined.area),float(mesh.area),places=12)
+        self.assertIsNone(subdivide_selected_faces(mesh,[True,False],maximum_triangles=5))
+        np.testing.assert_array_equal(mesh.points,original)
+
+    def test_whole_face_exclusions_do_not_drop_interior_barycentric_points(self):
+        rng=np.random.default_rng(716)
+        rows=np.array([[-1,1,0,1,3,0,.4,1.2,0],[2,0,0,2,.6,0,1.8,1.,3],
+            [0,1,2,0,3,2,.8,.3,1],[2,1,2,2,3,2,1.,.4,2]],dtype=float)
+        geometry=TaperedTree(rows,pv.Cube(bounds=(-.5,.5,4,5,-.5,.5)).triangulate(),[0,1,0],0,.3,.3,terminal_cap='flat_disc')
+        centers=rng.uniform([-3,-1,-3],[5,5,5],size=(600,3))
+        triangles=centers[:,None,:]+rng.normal(0,.5,(600,3,3))
+        excluded=~geometry.possible_intersection_triangles(triangles)
+        self.assertGreater(int(excluded.sum()),20)
+        weights=rng.dirichlet([1,1,1],size=30)
+        probes=np.einsum('bk,nki->nbi',weights,triangles[excluded]).reshape(-1,3)
+        self.assertTrue((geometry.evaluate(probes)>=-1e-6).all())
+
+    def test_whole_face_certificates_hold_at_unsampled_barycentric_points(self):
+        rng=np.random.default_rng(915)
+        rows=np.array([[-1,1,0,1,3,0,.4,1.2,0],[2,0,0,2,.6,0,1.8,1.,3],
+            [0,1,2,0,3,2,.8,.3,1],[2,1,2,2,3,2,1.,.4,2]],dtype=float)
+        model=pv.Cube(bounds=(-.5,.5,4,5,-.5,.5)).triangulate()
+        chosen=rng.integers(len(rows),size=500);t=rng.uniform(-.15,1.15,size=500)
+        centers=rows[chosen,:3]+t[:,None]*(rows[chosen,3:6]-rows[chosen,:3])+rng.normal(0,.12,(500,3))
+        triangles=centers[:,None,:]+rng.normal(0,.06,(500,3,3))
+        weights=rng.dirichlet([1,1,1],size=25)
+        for cap in ('rounded','flat_disc'):
+            geometry=TaperedTree(rows,model,[0,1,0],0,.3,.3,terminal_cap=cap)
+            certified=geometry.certified_inside_triangles(triangles,inset=.005)
+            self.assertGreater(int(certified.sum()),20)
+            probes=np.einsum('bk,nki->nbi',weights,triangles[certified]).reshape(-1,3)
+            self.assertLessEqual(float((geometry.evaluate(probes)+.005).max()),1e-6)
+
+    def test_all_inside_face_probes_do_not_certify_a_union_of_separate_branches(self):
+        self._check_separate_branch_face()
+
+    def test_repeated_clipping_workflows_keep_native_buffers_valid(self):
+        for _ in range(10):self._check_separate_branch_face()
+
+    def test_exact_compaction_merges_shared_points_and_preserves_layer_labels(self):
+        from SupportGenerationCurved.tree_geometry import subset_triangles,_BATCH_LAYER_ID
+        points=np.array([[0.,2,0],[1,2,0],[1,2,1],[0,2,0],[1,2,1],[0,2,1]])
+        mesh=pv.PolyData(points,[3,0,1,2,3,3,4,5]);mesh[_BATCH_LAYER_ID]=np.full(6,7,dtype=np.int64)
+        compact=subset_triangles(mesh,np.array([True,True]))
+        self.assertEqual(compact.n_points,4);self.assertEqual(compact.n_cells,2)
+        self.assertAlmostEqual(float(compact.area),1.,places=12)
+        np.testing.assert_array_equal(compact[_BATCH_LAYER_ID],np.full(4,7))
+        np.testing.assert_array_equal(mesh.points,points)
+
+    def _check_separate_branch_face(self):
+        import igl
+        corners=np.array([[0.,0.],[2.,0.],[0.,2.]])
+        centers=np.vstack((corners,(corners+np.roll(corners,-1,axis=0))*.5,corners.mean(axis=0),[.3,.3]))
+        rows=np.array([[x,1,z,x,3,z,.12,.12,0] for x,z in centers])
+        geometry=TaperedTree(rows,pv.Cube(bounds=(10,12,10,12,10,12)).triangulate(),[0,1,0],0,.3,.3,terminal_cap='rounded')
+        face=pv.PolyData(np.c_[corners[:,0],np.full(3,2.),corners[:,1]],[3,0,1,2])
+        self.assertTrue((geometry.evaluate(face.points)<0).all())
+        self.assertFalse(sampled_face_violations(face,geometry).any())
+        candidate,_=adaptive_candidate(face,CachedLayerField(geometry),.05)
+        result,_=refined_clip_layer(candidate,CachedLayerField(geometry),root_method='adaptive',presubdivide=False)
+        for point,inside in [([.3,2,.3],True),([1.25,2,.25],False)]:
+            squared,_,_=igl.point_mesh_squared_distance(np.array([point]),np.asarray(result.points,dtype=float),np.asarray(result.regular_faces,dtype=np.int64))
+            if inside:self.assertLess(float(squared[0]),1e-16)
+            else:self.assertGreater(float(squared[0]),.02)
+        self.assertFalse(sampled_face_violations(result,geometry).any())
+
+    def test_refinement_preserves_valid_strip_in_reduced_t_support_layer(self):
+        import igl
+        with np.load(Path(__file__).parent/'data/t_support_clipping_strip.npz') as fixture:
+            rows=fixture['segments'];normals=fixture['normals'];points=fixture['points'];faces=fixture['faces'];witness=fixture['witness']
+            self.assertGreater(float(fixture['pre_fix_distance_mm']),.06)
+        geometry=TaperedTree(rows,pv.Cube(bounds=(100,102,100,102,100,102)).triangulate(),[0,1,0],0,.4,.4,
+            terminal_normals=normals,terminal_cap='rounded',prune_pairs=True)
+        self.assertLess(float(geometry.evaluate(witness)[0]),-.3)
+        patch=pv.PolyData(points,np.column_stack((np.full(len(faces),3),faces)).ravel())
+        candidate,_=adaptive_candidate(patch,CachedLayerField(geometry),.05)
+        result,_=refined_clip_layer(candidate,CachedLayerField(geometry),root_method='adaptive',presubdivide=False)
+        squared,_,_=igl.point_mesh_squared_distance(witness,np.asarray(result.points,dtype=float),np.asarray(result.regular_faces,dtype=np.int64))
+        self.assertLess(float(np.sqrt(squared[0])),.005)
+        self.assertFalse(sampled_face_violations(result,geometry).any())
+        self.assertLessEqual(float(geometry.evaluate(result.points).max()),1e-6)
+
+    def test_nonlinear_clipping_retains_a_disconnected_branch_inside_a_face(self):
+        import igl
+        model=pv.Cube(bounds=(10,12,10,12,10,12)).triangulate()
+        centers=np.array([[0.,0.],[2.,0.],[0.,2.],[.4,.4]])
+        rows=np.array([[x,1,z,x,3,z,.15,.15,0] for x,z in centers])
+        geometry=TaperedTree(rows,model,[0,1,0],0,.3,.3,terminal_cap='rounded')
+        face=pv.PolyData(np.array([[0.,2,0],[2.,2,0],[0.,2,2]]),[3,0,1,2])
+        self.assertTrue((geometry.evaluate(face.points)<0).all())
+        self.assertGreater(float(geometry.evaluate(face.points.mean(axis=0)[None])[0]),0)
+        result,_=refined_clip_layer(face,CachedLayerField(geometry),root_method='adaptive',presubdivide=False)
+        # This fourth cylinder is wholly inside the original face. Its valid
+        # section used to disappear while clipping the nonlinear face edges.
+        point=np.array([[.4,2,.4]])
+        squared,_,_=igl.point_mesh_squared_distance(point,np.asarray(result.points,dtype=float),
+            np.asarray(result.regular_faces,dtype=np.int64))
+        self.assertLess(float(squared[0]),1e-16)
+        self.assertFalse(sampled_face_violations(result,geometry).any())
+        self.assertLessEqual(float(geometry.evaluate(result.points).max()),1e-6)
+
     def test_thin_branch_is_found_when_all_original_vertices_are_outside(self):
         model = pv.Cube(bounds=(10,12,10,12,10,12)).triangulate()
         geometry = TaperedTree(np.array([[0.,1,0,0,3,0,.2,.2,0]]), model, [0,1,0], 0,.3,.3, terminal_cap='rounded')

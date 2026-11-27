@@ -1,0 +1,15 @@
+{
+  "bytes": 12402261,
+  "sha256": "6ab768787c3c06950ad52aeeef18837f3d1fe50781957c47676a6857f9966f62",
+  "role": "Bambu Studio inspection preview",
+  "model": "Full emnbossed_Shape",
+  "maximum_gap_mm": 0.4,
+  "first_maximum_offset_mm": 0.2,
+  "layers": 15,
+  "waypoints": 1300658,
+  "correct_sloped_model_infill": false,
+  "active_invalid_height_points": 0,
+  "active_missing_height_points": 0,
+  "original_spacing_correction_attempt": "Stopped for speed; default remains enabled in application",
+  "check_scope": "Recorded extrusion-height checks and A1 program checks; not a physical printing or head-clearance certification"
+}

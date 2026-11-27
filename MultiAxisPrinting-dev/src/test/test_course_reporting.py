@@ -39,7 +39,7 @@ def project(mesh=None):
 
 def references(mesh):
     return dict(format='course-reference-catalog',version=1,models={},baselines={},cases={
-        'test_case':dict(model='test',field_fingerprint=fingerprint(mesh,True),parameters={},
+        'test_case':dict(model='test',label='Test case',field_fingerprint=fingerprint(mesh,True),parameters={},
             metrics=dict(nominal_collision_check=dict(colliding_roots=14,roots_checked=100)))})
 
 
@@ -147,15 +147,18 @@ class CourseReportTests(TestCase):
         self.assertIn('pipeline_heights',paths.field_data)
         self.assertEqual(evaluate_toolpaths(clean)['toolpath_validation_status'],'inspection_only')
 
-    def test_unverified_support_heights_block_both_printer_exporters(self):
+    def test_unverified_height_counts_warn_in_both_printer_exporters(self):
         path=pv.lines_from_points(np.array([[0.,0,0],[1,0,0]]))
         path.field_data['unverified_support_points']=[1]
-        with self.assertRaisesRegex(ValueError,'heights block'):check_machine_flags(path)
+        check_machine_flags(path)
         from utils.bambuExport import export_a1_job
         with TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'batch_3axis.meta.json').write_text(json.dumps(dict(
                 layers=[],support_validation=dict(unverified_support_points=1))))
-            with self.assertRaisesRegex(ValueError,'unverified extrusion heights'):export_a1_job(None,root,root,root,None)
+            from types import SimpleNamespace
+            with patch('utils.bambuExport.archive_destination',side_effect=RuntimeError('destination reached')):
+                with self.assertRaisesRegex(RuntimeError,'destination reached'):
+                    export_a1_job(SimpleNamespace(output_file=root/'final.3mf'),root,root,root,None)
 
     def test_offline_course_materials_and_actual_planner_controls(self):
         from course_reporting.preflight import assignment,check_package
@@ -190,10 +193,14 @@ class CourseReportTests(TestCase):
             self.assertEqual((training['epochs'],training['input_spacing_mm'],training['learning_rate']),(100,2.,3e-5))
             self.assertNotIn('python_executable',training);self.assertNotIn('output_folder',training)
             self.assertFalse(settings[ProjectedModelSupportToolpaths.name()]['parameters']['refine_support_heights'])
+            self.assertFalse(settings[ProjectedModelSupportToolpaths.name()]['parameters']['repair_support_backing'])
+            self.assertFalse(settings[ProjectedModelSupportToolpaths.name()]['parameters']['check_support_backing'])
+            self.assertEqual(settings[ProjectedModelSupportToolpaths.name()]['parameters']['contact_density'],.35)
+            self.assertTrue(settings[GenerateCurvedSupportLayers.name()]['parameters']['skip_unrooted_contacts'])
             model=MeshTreeModel();apply_project(model,project)
             for algorithm,expected in ((ThreeAxisNeuralField,dict(epochs=100,input_spacing_mm=2.,learning_rate=3e-5,tool_clearance_mm=8.)),
                                        (CreateCurvedSupportTree,dict(contact_gradient_length=.6,contact_transition_length=1.2,max_steps=900)),
-                                       (ProjectedModelSupportToolpaths,dict(refine_support_heights=False,contact_density=.15,regular_support_density=.15))):
+                                       (ProjectedModelSupportToolpaths,dict(refine_support_heights=False,contact_density=.35,regular_support_density=.15,repair_support_backing=False,check_support_backing=False))):
                 widget=AlgorithmWidget(algorithm,model=model);self.addCleanup(widget.close)
                 for key,value in expected.items():self.assertEqual(widget.param_root.child(key).value(),value)
             widget=AlgorithmWidget(GenerateCurvedSupportLayers,model=model);self.addCleanup(widget.close)
@@ -237,8 +244,54 @@ class CourseReportTests(TestCase):
             self.assertEqual(starter.read_bytes(),original)
             self.assertNotEqual(manager.project_file,starter)
             restored=MeshTreeModel();apply_project(restored,read_project(manager.project_file))
-            self.assertEqual(restored.course_submission['participant_id'],'P01')
+            self.assertNotIn('participant_id',restored.course_submission)
+            self.assertNotIn('participant_id',read_result(result['result']))
             restored.clear_scene();self.assertEqual(restored.course_submission,{})
+
+    def test_local_export_needs_no_id_and_same_case_attempts_remain_distinct(self):
+        mesh=field()
+        with TemporaryDirectory() as tmp,patch('course_reporting.report.catalog',return_value=references(mesh)):
+            first=export_result(project(mesh),Path(tmp)/'runs',case_id='test_case',notes='First attempt')
+            second=export_result(project(mesh),Path(tmp)/'runs',case_id='test_case',notes='Second attempt')
+            for exported in (first,second):
+                for path in (exported['result'],exported['archive']):
+                    report=read_result(path)
+                    self.assertNotIn('participant_id',report)
+                    self.assertIn('test_case',report['result_label'])
+                self.assertNotIn('participant_id',load_saved_project(exported['project'])['course_submission'])
+            self.assertNotEqual(first['folder'],second['folder'])
+            # Each result exists as both a JSON and a ZIP: only those copies deduplicate.
+            comparison=collect_results(Path(tmp)/'runs',Path(tmp)/'comparison')
+            self.assertEqual(len(comparison['results']),2)
+            self.assertEqual({r['notes'] for r in comparison['results']},{'First attempt','Second attempt'})
+            self.assertEqual(comparison['errors'],[])
+
+    def test_local_dialog_drops_legacy_id_and_accepts_without_identity_prompt(self):
+        from PyQt5.QtWidgets import QDialog,QLabel
+        mesh=field()
+        with patch('course_reporting.report.catalog',return_value=references(mesh)):
+            dialog=CourseExportDialog(project(mesh),dict(participant_id='OLD',case_id='test_case'))
+            self.addCleanup(dialog.close)
+            self.assertFalse(hasattr(dialog,'participant'))
+            self.assertNotIn('participant_id',dialog.values())
+            self.assertNotIn('Participant ID',[label.text() for label in dialog.findChildren(QLabel)])
+            with patch.object(QMessageBox,'warning') as warning:
+                dialog.accept()
+            warning.assert_not_called();self.assertEqual(dialog.result(),QDialog.Accepted)
+
+    def test_cli_local_report_without_participant_argument(self):
+        import contextlib,io
+        import course_report
+        layers=pv.MultiBlock({'0_0':pv.Plane().triangulate()})
+        scene=dict(scene=[dict(name='Layers',data=layers,mesh_type=0,children=[])])
+        with TemporaryDirectory() as tmp:
+            initial=export_result(scene,Path(tmp)/'initial',case_id='Interpolation_demo')
+            with patch.object(sys,'argv',['course_report.py','export',initial['project'],
+                    '--case','Interpolation_demo','--output',str(Path(tmp)/'cli')]),contextlib.redirect_stdout(io.StringIO()) as output:
+                course_report.main()
+            result=read_result(json.loads(output.getvalue())['result'])
+            self.assertNotIn('participant_id',result)
+            self.assertEqual(result['metrics']['layer_count'],1)
 
     def test_invalid_result_and_version_rejected(self):
         with patch('course_reporting.report.catalog',return_value=references(field())):

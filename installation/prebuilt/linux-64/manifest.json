@@ -1,0 +1,67 @@
+{
+  "schema": "map.prebuilt-native.v1",
+  "platform": "linux-64",
+  "files": [
+    {
+      "path": "v3_ordered/support_union_bvh.so",
+      "sha256": "f3b4005485a0969f28ddc01a455f90fda8964c640f9f12b04798f197f75bd0d8",
+      "source": "support_union_bvh_ordered.cpp",
+      "source_sha256": "474717e2bb4cea6aa08bad6757d3ec9c0b52ee1b6bc2d7a72d135bbd18f568a0"
+    },
+    {
+      "path": "point_cache_v1/exact_point_cache.so",
+      "sha256": "aef6a15b3e78076c98331deb634d4f2f92c0bdd2ea12a0e9f73aea7f5c833c35",
+      "source": "exact_point_cache.cpp",
+      "source_sha256": "fe1d2711bd0723977d5b05fe2c95c06826a5505487968172a8cc38c1d0dbb3f9"
+    }
+  ],
+  "build": {
+    "platform": "linux",
+    "compiler": "/usr/bin/c++",
+    "commands": [
+      [
+        "/usr/bin/c++",
+        "-O3",
+        "-std=c++17",
+        "-fPIC",
+        "-shared",
+        "-fopenmp",
+        "CurvedSupportGenerator/runtime/SupportGenerationCurved/support_union_bvh_ordered.cpp",
+        "-o",
+        "build/v3_ordered/support_union_bvh.so"
+      ],
+      [
+        "/usr/bin/c++",
+        "-O3",
+        "-std=c++17",
+        "-fPIC",
+        "-shared",
+        "-fopenmp",
+        "CurvedSupportGenerator/runtime/SupportGenerationCurved/exact_point_cache.cpp",
+        "-o",
+        "build/point_cache_v1/exact_point_cache.so"
+      ]
+    ],
+    "openmp_enabled": true,
+    "cuda_required": false,
+    "cpu": "baseline; no native CPU tuning",
+    "architecture": "x86_64",
+    "libc": [
+      "glibc",
+      "2.35"
+    ],
+    "command_path_base": "project root; command paths are portable templates"
+  },
+  "probe": {
+    "status": "passed",
+    "bvh_points": 6000,
+    "boundary_points": 596,
+    "serial_parallel_identical": true,
+    "support_domain_identical": true,
+    "boundary_values_match": true,
+    "cache_unique_evaluations": 1001,
+    "cache_reverse_reuse": "passed",
+    "sub_ulp_rounding": "none",
+    "openmp_runtime": null
+  }
+}

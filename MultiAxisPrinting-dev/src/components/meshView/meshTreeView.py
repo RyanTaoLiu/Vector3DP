@@ -29,14 +29,6 @@ from utils.meshType import meshType
 from utils.globalVars import ICONS_DIR
 
 
-class MeshNameDelegate(QStyledItemDelegate):
-    def initStyleOption(self, option, index):
-        super().initStyleOption(option, index)
-        if index.isValid() and option.text != index.internalPointer().mesh_name:
-            # Result type comes first in semantic labels: keep it visible.
-            option.textElideMode = Qt.ElideRight
-
-
 class ScalarFieldDelegate(QStyledItemDelegate):
     class ScrollableComboBox(QComboBox):
         def __init__(self, parent=None, commit_callback=None):
@@ -194,7 +186,6 @@ class MeshTreeView(QWidget):
         self.tree_view.setModel(self.model)
         self.tree_view.setHeaderHidden(False)
         self.tree_view.setIconSize(self.tree_view.iconSize())
-        self.tree_view.setItemDelegateForColumn(0, MeshNameDelegate(self))
         self.tree_view.setItemDelegateForColumn(1, VisibilityDelegate(self))
         self.tree_view.setItemDelegateForColumn(2, MeshDisplayModeDelegate(self))
         self.tree_view.setItemDelegateForColumn(3, ScalarFieldDelegate(self))

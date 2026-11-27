@@ -164,3 +164,19 @@ Open **Help → Course Instructions** in the desktop interface, or double-click 
 ## Course reports
 
 Use **File → Export Course Result…** to generate a local comparison report and submission ZIP from your current scene. Select a participant ID, assigned exercise, field, optional layers/toolpaths, and the contribution for each stage. The exporter keeps the starter project and saves a participant working copy. Open the generated `index.html`, or load `result.course.json` on the course website. See [course_reporting/README.md](course_reporting/README.md) for CLI and instructor collection.
+
+## Course materials and saved-field comparison
+
+[Course instructions](course_reporting/web/instructions.html) start with the model-only
+half A-bracket and a planar field, then compare Fertility and FEA field objectives.
+The [classified file catalogue](course_reporting/web/supplied-files/index.html)
+provides individual inputs/results and the [all-files release download](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/course-materials-2026-11-27).
+The FEA loading section retains an explicit instructor placeholder.
+
+In this source version, **Help → Course Instructions** and **Tools → Compare saved
+scalar fields…** use an app-owned local service. The comparison uses common FEA
+cells, accepts rigid pose changes and rejects mesh/scale mismatches. It reports
+stress-to-layer-plane angles; it does not run collision checks or predict strength.
+Use the matching updated source for these controls. Existing installer artifacts
+retain their recorded versions; changing course notes does not rebuild installers.
+See [course scope and commands](course_reporting/README.md).

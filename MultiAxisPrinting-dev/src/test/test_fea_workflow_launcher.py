@@ -5,7 +5,9 @@ import sys
 import unittest
 from unittest.mock import patch
 
-ROOT=Path(__file__).resolve().parents[4]
+from workspace_fixture import legacy_workspace
+ROOT=legacy_workspace('fea_workflow.py')
+PACKAGE=Path(__file__).resolve().parents[3]
 spec=importlib.util.spec_from_file_location('fea_workflow_test',ROOT/'model_screening/fea_workflow.py')
 workflow=importlib.util.module_from_spec(spec);spec.loader.exec_module(workflow)
 

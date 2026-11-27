@@ -175,6 +175,10 @@ class AlgorithmWidget(QWidget):
             self.constraint_preview_btn.clicked.connect(self._preview_constraints)
             main.addWidget(self.constraint_preview_btn)
 
+        if self.has_params:
+            from utils.fieldDialogPresentation import install_field_presentation
+            install_field_presentation(self)
+
         if not self.has_params:
             main.addStretch()
         self.pbar = QProgressBar()
@@ -459,7 +463,11 @@ class AlgorithmWidget(QWidget):
         if mesh_item is None:
             return
 
-        self._apply_live_preview()
+        from utils.sessionStorage import activity
+        from utils.runHistory import process_run
+        with activity(), process_run(self.algorithmCls,params,input_dict) as run:
+            self._apply_live_preview()
+            if run is not None:run.capture_result(mesh_item.pv_mesh,input_dict)
         self._preview_mesh_item = mesh_item
         self._preview_mesh_snapshot = mesh_item.pv_mesh.copy(deep=True)
         self._set_param_values_to_defaults()
@@ -570,7 +578,14 @@ class AlgorithmWidget(QWidget):
             algorithm = self.algorithmCls()
             algorithm.progress_changed.connect(self.set_progress)
             QApplication.processEvents()
-            result = algorithm.run(params, **input_dict)
+            from utils.sessionStorage import activity, route_parameters
+            from utils.runHistory import process_run
+            with activity():
+                with process_run(self.algorithmCls,params,input_dict) as run:
+                    self._run_report = run.report if run is not None else None
+                    result = algorithm.run(run.parameters if run is not None else route_parameters(params), **input_dict)
+                    if run is not None and (result is not None or self.algorithmCls.mutatesInputMesh()):
+                        run.capture_result(result,input_dict)
         except Exception:
             self._sync_finished_at = time.time()
             self._reset_progress_bar()
@@ -621,12 +636,21 @@ class AlgorithmWidget(QWidget):
         if len(lines) > 1:
             dialog.setInformativeText("\n".join(lines[1:])[:1200])
         dialog.setDetailedText(details)
+        report = getattr(self.thread,'run_report',None) or getattr(self,'_run_report',None)
+        if report is not None:
+            from html import escape
+            from PyQt5.QtCore import QUrl
+            dialog.setTextFormat(Qt.RichText)
+            dialog.setText(escape(lines[0] if lines else 'The algorithm failed.'))
+            dialog.setInformativeText('<a href="'+escape(QUrl.fromLocalFile(str(report)).toString(),quote=True)+'">Open run report and log</a>')
         dialog.exec_()
 
     @pyqtSlot(object)
     def _on_finished(self, result):
         self.result = result
-        if result is not None:
+        presenter = getattr(self.algorithmCls, 'present_result', None)
+        presented = bool(presenter(self, result)) if presenter is not None else False
+        if result is not None and not presented:
             source_mesh_name = self.mesh_selector.currentText() if self.mesh_selector is not None else ""
             mesh_name = (
                 f"{source_mesh_name}-{self.algorithmCls.name()}"
@@ -648,7 +672,7 @@ class AlgorithmWidget(QWidget):
             else:
                 mesh_type = meshIO.describe_cell_types(result)
                 self.model.add_mesh(result, mesh_name=mesh_name, mesh_type=mesh_type)
-        elif self.algorithmCls.mutatesInputMesh():
+        elif result is None and self.algorithmCls.mutatesInputMesh():
             mesh_item = self._last_input_dict.get("mesh")
             if mesh_item is not None:
                 self.model.notify_mesh_geometry_changed(mesh_item.mesh_name)

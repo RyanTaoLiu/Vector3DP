@@ -1,4 +1,4 @@
-"""Versioned course submissions, local reports, and instructor collection."""
+"""Local course reports and comparisons, with legacy bundle compatibility."""
 from datetime import datetime,timezone
 from pathlib import Path
 from uuid import uuid4
@@ -15,7 +15,7 @@ from .metrics import fingerprint,evaluate_field,evaluate_layers,evaluate_toolpat
 
 HERE=Path(__file__).resolve().parent
 ORIGINS=('auto','participant','provided','refined','unknown')
-EXTRA_CASES={'Yuhu8_interpolation':('Yuhu8','Two-guide interpolation'),
+EXTRA_CASES={'Yuhu8_interpolation':('emnbossed_Shape','Own-surface interpolation'),
              'Interpolation_demo':('Interpolation demo','Synthetic interpolation workflow')}
 
 
@@ -48,7 +48,7 @@ def nodes(scene):
         yield from nodes(node.get('children',[]))
 
 
-def select_nodes(project,selections=None):
+def select_nodes(project,selections=None,*,allow_no_field=False):
     selections=selections or {};all_nodes=list(nodes(project['scene']));selected={}
     for stage in ('field','layers','toolpaths'):
         name=selections.get(stage)
@@ -66,7 +66,8 @@ def select_nodes(project,selections=None):
                 if valid:matches.append(node)
             if len(matches)>1:raise ValueError(f'Select one {stage} item: '+', '.join(n['name'] for n in matches))
         selected[stage]=matches[0] if matches else None
-    if selected['field'] is None:raise ValueError('Select the tetrahedral slicing field to report.')
+    if selected['field'] is None and not allow_no_field:raise ValueError('Select the tetrahedral slicing field to report.')
+    if not any(selected.values()):raise ValueError('Select layers or toolpaths to report.')
     return selected
 
 
@@ -80,27 +81,30 @@ def origin_record(stage,declared,matches,selected):
             else 'Origin has not been recorded.'))
 
 
-def build_result(project,participant_id,case_id,*,selections=None,origins=None,notes=''):
-    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,47}',participant_id):
+def build_result(project,participant_id=None,case_id=None,*,selections=None,origins=None,notes=''):
+    # Optional only for reading/using older integrations; the course UI asks for no ID.
+    if participant_id is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,47}',participant_id):
         raise ValueError('Participant ID: use 1–48 letters, digits, underscores or hyphens.')
     data=catalog();reference=data['cases'].get(case_id)
     if reference is None and case_id not in EXTRA_CASES:raise ValueError('Choose a listed course case.')
     model=reference['model'] if reference else EXTRA_CASES[case_id][0]
-    chosen=select_nodes(project,selections);origins=origins or {}
-    field=chosen['field']['data'];field_hash=fingerprint(field,True)
+    chosen=select_nodes(project,selections,allow_no_field=case_id in EXTRA_CASES);origins=origins or {}
+    field=chosen['field']['data'] if chosen['field'] else None
+    field_hash=fingerprint(field,True) if field is not None else None
     matches=[key for key,r in data['cases'].items() if r['field_fingerprint']==field_hash]
     source_path=HERE/'references'/data['models'][model]['source'] if model in data['models'] else None
     source=pv.read(source_path) if source_path is not None else None
     comparison_available=source is not None;comparison_note='Same starter mesh and source-cell evaluation.'
     try:
-        metrics=evaluate_field(field,source,model)
+        metrics=evaluate_field(field,source,model) if field is not None else {}
     except ValueError as error:
         # A freshly tetrahedralized or half-scale model is still a valid
         # exercise. Retain its own metrics without mixing source-cell studies.
         if source is None:raise
         metrics=evaluate_field(field)
         comparison_available=False;comparison_note=str(error)
-    stages={'field':origin_record('field',origins.get('field','auto'),matches,chosen['field'])}
+    stages={'field':origin_record('field',origins.get('field','auto'),matches,chosen['field']) if field is not None else dict(origin='not_completed',reference_ids=[],evidence='This surface exercise uses no volume field.')}
+    if field is None:comparison_note='Surface exercise: no volume-field comparison.'
     warnings=[]
     if source is not None and not comparison_available:
         warnings.append('Shared-reference field comparison unavailable for this mesh. Local metrics are retained; use a matching reference for quantitative comparison.')
@@ -113,9 +117,9 @@ def build_result(project,participant_id,case_id,*,selections=None,origins=None,n
         metrics.update(evaluate_layers(node['data']) if stage=='layers' else evaluate_toolpaths(node['data']))
     if chosen['toolpaths']:
         status=metrics['toolpath_validation_status']
-        if status=='needs_review':warnings.append('Toolpath height/backing checks need attention. Save the diagnostics and use the prepared inspection preview to continue the course; keep machine-export guards active.')
+        if status=='needs_review':warnings.append('Toolpath height/backing diagnostics need attention. Unsupported support-run findings are warnings and do not block course progress.')
         if status=='recorded_checks_with_warnings':warnings.append('Measured support height outliers were clamped for extrusion. The physical gaps remain; inspect backing and bridging before printing.')
-        elif status=='not_evaluated':warnings.append('Complete toolpath height/backing checks are not recorded. Field collision results do not establish path printability.')
+        elif status=='not_evaluated':warnings.append('Some toolpath checks were not evaluated. Unsupported support-run checking is optional and off for the course.')
         elif status=='inspection_only':warnings.append('These toolpaths are an inspection-only snapshot; use a complete validated job for machine export.')
     # A matching field and case may reuse a recorded finite reference check.
     # Never transfer a collision result to another field or tool/case.
@@ -142,8 +146,9 @@ def build_result(project,participant_id,case_id,*,selections=None,origins=None,n
                 meta_path=Path(config['paths']['toolpaths'])/'batch_paths.meta.json'
                 meta=json.loads(meta_path.read_text());before=after=0
                 for layer in meta['layers']:
-                    for d in layer.get('field_diagnostics',[]):
-                        sample=d.get('waypoint_sampling',{});before+=sample.get('input_points',0);after+=sample.get('output_points',0)
+                    samples=[layer['point_reduction']] if layer.get('point_reduction',{}).get('input_points') else [d.get('waypoint_sampling',{}) for d in layer.get('field_diagnostics',[])]
+                    for sample in samples:
+                        before+=sample.get('input_points',0);after+=sample.get('output_points',0)
                 if before:
                     # Treat these as linked run diagnostics, separately from
                     # the selected geometry counts, which were recomputed.
@@ -151,7 +156,7 @@ def build_result(project,participant_id,case_id,*,selections=None,origins=None,n
                 break
             except (OSError,ValueError,KeyError,TypeError):continue
     result=dict(format='siggraph-course-result',version=1,evaluation_version=EVALUATION_VERSION,
-        submission_id=uuid4().hex,created_utc=datetime.now(timezone.utc).isoformat(),participant_id=participant_id,
+        submission_id=uuid4().hex,created_utc=datetime.now(timezone.utc).isoformat(),
         case_id=case_id,model=model,field_fingerprint=field_hash,stages=stages,metrics=metrics,
         collision=collision,notes=str(notes)[:2000],warnings=warnings,
         reference_comparison_available=comparison_available,reference_comparison_note=comparison_note,
@@ -160,6 +165,8 @@ def build_result(project,participant_id,case_id,*,selections=None,origins=None,n
             'Collision results are finite sampled checks, not machine-motion certification.',
             'Origins are recorded separately for each stage. Equal arrays do not establish who computed them.'])
     json.dumps(result,allow_nan=False)
+    result['result_label']=f'{case_id} · run {result["submission_id"][:8]}'
+    if participant_id is not None:result['participant_id']=participant_id
     return result,chosen
 
 
@@ -168,7 +175,7 @@ def _clean_mesh(mesh):
     mesh=mesh.copy(deep=True)
     blocks=list(datasets(mesh))
     toolpaths=any(getattr(b,'n_lines',0)>0 for b in blocks)
-    external={'fixed_axis_tool','support_collision_tool','compatible_export','curved_support_summary',
+    external={'fixed_axis_tool','support_collision_tool','compatible_export','curved_support_summary','three_axis_sampling_volume','joint_path_run','desktop_run',
               'bambu_a1_gcode','general_gcode','toolpath_point_export'}
     for block in blocks:
         fields=block.field_data
@@ -182,10 +189,11 @@ def _clean_mesh(mesh):
     return mesh
 
 
-def export_result(project,output,participant_id,case_id,**options):
+def export_result(project,output,participant_id=None,case_id=None,**options):
     result,chosen=build_result(project,participant_id,case_id,**options)
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=True)
-    stem=f'{participant_id}__{case_id}__{result["submission_id"][:8]}'
+    stem=f'{case_id}__{result["submission_id"][:8]}'
+    if participant_id is not None:stem=participant_id+'__'+stem
     folder=output/stem;folder.mkdir(exist_ok=False)
     scene=[]
     for stage,node in chosen.items():
@@ -197,7 +205,8 @@ def export_result(project,output,participant_id,case_id,**options):
             children=[],mesh=target.relative_to(folder).as_posix()))
     snapshot=dict(format='multiaxis-project',version=1,saved_utc=result['created_utc'],scene=scene,
         algorithm_settings={},history=[],view={},links=[],course_submission=dict(
-            participant_id=participant_id,case_id=case_id,stages=result['stages']))
+            case_id=case_id,stages=result['stages']))
+    if participant_id is not None:snapshot['course_submission']['participant_id']=participant_id
     (folder/'project.mapproject').write_text(json.dumps(snapshot,indent=2)+'\n')
     result_path=folder/'result.course.json';result_path.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
     manifest=dict(format='course-result-bundle',version=1,submission_id=result['submission_id'],
@@ -240,8 +249,11 @@ def read_result(path):
 
 def validate_result(data):
     if data.get('format')!='siggraph-course-result' or data.get('version')!=1:raise ValueError('Unsupported course result.')
-    for key in ('submission_id','participant_id','case_id','model','created_utc'):
+    for key in ('submission_id','case_id','model','created_utc'):
         if not isinstance(data.get(key),str) or not data[key] or len(data[key])>200:raise ValueError('Invalid result identity.')
+    for key in ('participant_id','result_label'):
+        if key in data and (not isinstance(data[key],str) or not data[key] or len(data[key])>200):
+            raise ValueError('Invalid result label.')
     try:
         if datetime.fromisoformat(data['created_utc'].replace('Z','+00:00')).tzinfo is None:raise ValueError()
     except ValueError:raise ValueError('Result timestamp must include a valid timezone.')
@@ -262,12 +274,14 @@ def collect_results(source,output):
         try:
             result=read_result(path);results[result['submission_id']]=result
         except (ValueError,OSError,KeyError,zipfile.BadZipFile) as exc:errors.append(dict(file=path.name,error=str(exc)))
-    # Latest submission per participant/case; supplied-reference work remains
-    # visible but is counted separately from declared field training.
+    # Local attempts stay distinct so users can compare successive runs. Legacy
+    # participant-tagged collections retain their original latest-per-case policy.
     latest={}
-    for result in sorted(results.values(),key=lambda r:r['created_utc']):latest[(result['participant_id'],result['case_id'])]=result
+    for result in sorted(results.values(),key=lambda r:r['created_utc']):
+        key=('legacy',result['participant_id'],result['case_id']) if result.get('participant_id') else ('local',result['submission_id'])
+        latest[key]=result
     rows=list(latest.values())
-    summary=dict(participants=len({r['participant_id'] for r in rows}),submissions=len(rows),
+    summary=dict(participants=len({r['participant_id'] for r in rows if r.get('participant_id')}),submissions=len(rows),
         participant_field_cases=sum(r['stages']['field']['origin'] in ('participant','refined') for r in rows),
         supplied_field_cases=sum(r['stages']['field']['origin']=='provided' for r in rows))
     document=dict(format='siggraph-course-collection',version=1,evaluation_version=EVALUATION_VERSION,

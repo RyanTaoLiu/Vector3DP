@@ -18,6 +18,7 @@ class OptimizeConservativeSupportField(AlgorithmBase):
         model_config=ConfigDict(allow_inf_nan=False,validate_default=True)
         build_axis: Literal['z','y']=Field(default='z',title='Build axis')
         collision_training: bool=Field(default=True,title='Optimize for collision',description='Include the collision loss and replay mining. Off makes its effective weight zero even if the Advanced weight is nonzero; the saved weight is retained. Final collision diagnostics still run, with independent samples controlled below.')
+        five_axis_pose: Literal['Check support-oriented pose','Use current pose']=Field(default='Check support-oriented pose',title='Five-axis print placement',description='For five-axis tool motion, check the current model against Estimate support-oriented pose before optimization. Run that orientation action first. Use current pose is an explicit choice for an intentionally placed imported model; this stage does not rotate it silently.')
         collision_mode: Literal['auto','fixed_axis','field_gradient']=Field(default='auto',title='Tool motion for collision',description='auto reads the selected model provenance; fixed_axis keeps a 3-axis head fixed; field_gradient follows each model/support gradient for 5-axis. Imported fields without provenance require an explicit choice. Saved old jobs without this setting retain fixed-axis behavior in the runtime.')
         tool_preset: Literal['From model','3.6 mm','4 mm','8 mm']=Field(default='From model',title='Collision head preset',description='From model reuses the saved nominal tool, including 5-axis cone/cylinder profiles. A 5-axis model without a saved tool requires an explicit choice. Rectangular preset labels identify underside height.')
         custom_tool: Path=Field(default=Path(),title='Custom tool JSON (optional)',json_schema_extra={'fileMode':'ExistingFile','nameFilter':'Tool JSON (*.json)'})
@@ -41,6 +42,17 @@ class OptimizeConservativeSupportField(AlgorithmBase):
     def run(self,params,**kwargs):
         from utils.curvedSupport import optimize_support_field,support_collision_mode
         mode=support_collision_mode(params.collision_mode,kwargs['mesh'].pv_mesh)
+        if mode=='field_gradient' and params.five_axis_pose=='Check support-oriented pose':
+            from types import SimpleNamespace
+            from algorithms.supportGeneration.supportGenerationOrientation import SupportGenerationOrientation
+            check=SupportGenerationOrientation()
+            inspected=kwargs['mesh'].pv_mesh.copy(deep=True)
+            if params.build_axis=='y':inspected.rotate_x(90.,inplace=True)
+            candidate=check.run(check.Parameters(**check.pose_check_parameters(inspected)),
+                mesh=SimpleNamespace(pv_mesh=inspected),field_name=kwargs['field_name'],_pose_check=True)
+            angle=float(candidate.field_data['orientation_rotation_angle_deg'][0])
+            if angle>.25:
+                raise ValueError(f'Five-axis model needs support-oriented placement ({angle:.3f} degrees from +{params.build_axis.upper()}). Run Post-processing > Field orientation > Estimate support-oriented pose and select its output before support-field optimization. For an intentional manual placement, explicitly choose Use current pose.')
         job=new_job(params.output_folder)
         inputs=export_tetra(kwargs['mesh'].pv_mesh,kwargs['field_name'],params.build_axis,job)
         source=kwargs['mesh'].pv_mesh
@@ -51,7 +63,7 @@ class OptimizeConservativeSupportField(AlgorithmBase):
         from utils.toolGeometry import support_tool_path
         tool=support_tool_path(dict(params.model_dump(),collision_mode=mode), kwargs['mesh'].pv_mesh)
         inputs['tool']=str(tool.resolve())
-        settings=params.model_dump(exclude={'build_axis','tool_preset','custom_tool','output_folder'})
+        settings=params.model_dump(exclude={'build_axis','five_axis_pose','tool_preset','custom_tool','output_folder'})
         settings['display_axis']=params.build_axis
         settings['collision_mode']=mode
         self.progress_changed.emit(5)
@@ -64,7 +76,7 @@ class OptimizeConservativeSupportField(AlgorithmBase):
     def introduction(cls):return 'Optimize a grid support field with fixed-head (3-axis) or gradient-following (5-axis) collision checks. Auto reads model provenance. This creates a field, not printable support geometry.'
     @classmethod
     def help(cls):
-        return ('Select a tetrahedral model and slicing scalar. Tool motion auto reads saved model provenance; choose fixed_axis or field_gradient explicitly for an imported field without provenance. The original model stays fixed. Optimize for collision can disable the collision objective and replay mining while retaining final diagnostics and the stored Advanced weight. Five-axis checks orient the original nominal box or cone/cylinders along the root gradient, using original model gradients and current support gradients. Box U is the projected saved reference U (saved V fallback); axisymmetric tools do not depend on roll. Geometry membership is refreshed during scalar-order optimization and new pairs are mined between solves. This is an active-set solve, not differentiable tool-rotation optimization. Model-to-model collisions are reported and cannot be repaired here. The output model carries the optimized-field link for tree/layer generation. Extend Scalar Into Support Envelope is not a prerequisite. Finite potential-volume samples, a downward support shadow, and no machine kinematics or swept-motion audit limit this check; actual solids, paths and export require separate verification.')
+        return ('Select a tetrahedral model and slicing scalar. Five-axis placement is checked before creating the support job; first use Estimate support-oriented pose, or explicitly choose Use current pose for intentional placement. Tool motion auto reads saved model provenance; choose fixed_axis or field_gradient explicitly for an imported field without provenance. The original model stays fixed. Optimize for collision can disable the collision objective and replay mining while retaining final diagnostics and the stored Advanced weight. Five-axis checks orient the original nominal box or cone/cylinders along the root gradient, using original model gradients and current support gradients. Box U is the projected saved reference U (saved V fallback); axisymmetric tools do not depend on roll. Geometry membership is refreshed during scalar-order optimization and new pairs are mined between solves. This is an active-set solve, not differentiable tool-rotation optimization. Model-to-model collisions are reported and cannot be repaired here. The output model carries the optimized-field link for tree/layer generation. Extend Scalar Into Support Envelope is not a prerequisite. Finite potential-volume samples, a downward support shadow, and no machine kinematics or swept-motion audit limit this check; actual solids, paths and export require separate verification.')
     @classmethod
     def inputMeshTypes(cls):return [meshType.TETRA]
     @classmethod
@@ -217,7 +229,7 @@ class CreateCurvedSupportTree(AlgorithmBase):
                 'The full routing cone and clearance escape are provided by the updated planner. Bounded stalled recovery '
                 'runs when enabled; it retains unresolved contacts and reports search outcomes. '
                 'Contact stages default to a 3 mm fixed contact-gradient neck and 3 mm smooth transition to the local field, '
-                'measured along the branch from its offset seed. Merging starts after both sections. '
+                'measured along the branch from its offset seed. Contact sampling checks the fixed neck and trials both protected sections before growth; it tries other original surface samples in the same contact bucket when needed. If no feasible alternative is found, retain the original contact for stalled-contact reporting; the layer stage can explicitly skip it. Merging starts after both sections. '
                 'Clearance and descent remain required; blocked protected sections are reported and recovery cannot bypass them. '
                 'Prefer platform routes avoids modelward detours when a valid downward alternative offers more clearance, and tries complete platform recovery before model landing searches.')
 
@@ -384,7 +396,7 @@ class GenerateCurvedSupportLayers(AlgorithmBase):
             description="Select the result of Preview Curved Support Tree to reuse its saved source and display axis.",
             json_schema_extra={"mesh_type":meshType.SUPPORT_SKELETON, "optional":True})
         skeleton_folder: Path = Field(default=Path(), title="Saved progressive skeleton", description="Used when no tree preview is selected.", json_schema_extra={"fileMode":"Directory"})
-        skip_unrooted_contacts: bool = Field(default=False, title="Skip unrooted contacts and continue",
+        skip_unrooted_contacts: bool = Field(default=True, title="Skip unrooted contacts and continue",
             description="Generate layers from rooted branches only. Omit unfinished branches without changing the saved tree. Skipped contacts remain unsupported and are recorded in the report.")
         tetrahedral_volume: Path = Field(default=Path(), title="Matching model field (Y-up VTU)",
             description="Carried forward automatically for a tree made by Create Curved Support Tree. Otherwise choose its matching Y-up all-tetra volume.",
@@ -432,6 +444,10 @@ class GenerateCurvedSupportLayers(AlgorithmBase):
             description="Resolution of the displayed support solid only. Layer extraction uses the transferred field mesh and independent adaptive refinement.")
         adaptive_layer_tolerance: float = Field(default=.05,gt=0,title="Adaptive layer detail (mm)",
             description="Local outline detail target. Smaller values refine thin features and curved trim boundaries more; model clearance checks remain active.")
+        trim_boundary_tolerance_mm: float = Field(default=.025,ge=0,title="Support trimming tolerance (mm)",
+            description="Retain a residual cut triangle with a warning only when an inside point certifies its entire area is within this physical distance of valid support. At a 0.4 mm gap, 0.025 mm permits a bound of 0.375 mm minimum gap. Zero restores strict trimming. Does not change layer spacing or the requested gap.")
+        correct_layer_scalar: bool = Field(default=False,title='Correct layers onto saved scalar field',
+            json_schema_extra={'advanced':True},description='Advanced saved-grid correction. Off keeps the extracted and clearance-trimmed mesh, records scalar approximation error and proceeds to mesh-based paths. On refines/projects to the saved field and enforces its accuracy; use when exact field-backed reconstruction is needed. Geometry, height and backing checks remain active either way.')
         trim_pair_pruning: bool = Field(default=True, title="Accelerate support trimming",
             description="Skip branches whose conservative bounds cannot contain each query point. Retains checked clipping and clearance validation.")
         padding: float = Field(default=4, gt=0, title="Envelope padding (mm)")

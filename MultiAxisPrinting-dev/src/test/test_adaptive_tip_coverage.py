@@ -5,10 +5,9 @@ import unittest
 import numpy as np
 import pyvista as pv
 
-ROOT=Path(__file__).resolve().parents[4]
-sys.path.insert(0,str(ROOT/'model_screening'))
-sys.path.insert(0,str(ROOT/'MultiAxisPrinting-dev (1)/CurvedSupportGenerator/runtime'))
-from adaptive_contact_coverage import surface_patches,PatchAssignment,fit_radii,triangle_samples
+PACKAGE=Path(__file__).resolve().parents[3]
+sys.path.insert(0,str(PACKAGE/'CurvedSupportGenerator/runtime'))
+from SupportGenerationCurved.contact_coverage import surface_patches,PatchAssignment,fit_radii,triangle_samples
 from SupportGenerationCurved.skeleton_geometry import sweep_rows
 
 

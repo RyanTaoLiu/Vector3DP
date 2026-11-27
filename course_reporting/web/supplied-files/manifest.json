@@ -1,0 +1,162 @@
+{
+  "format": "map.supplied-course-files.v1",
+  "bundle": "SUPPLIED_COURSE_FILES_17ebdaa2d5ff.zip",
+  "bundle_bytes": 166198489,
+  "bundle_sha256": "13f7c411cdac3d302127555899ed994214c4ff361e18865a0809c54308073f09",
+  "items": [
+    {
+      "file": "lesson-assets/A_half_model.vtu.zip",
+      "folder": "01_Planar_introduction",
+      "label": "Half A model only",
+      "role": "Start here: geometry, without a completed optimization.",
+      "archive_member": "01_Planar_introduction/A_half_model.vtu",
+      "bytes": 676870,
+      "sha256": "bf2b55cf5dfce8c6d3bd1d0ba750bc40d79e866b71a0a41d5c611115a922d030"
+    },
+    {
+      "file": "lesson-assets/A_half_planar.vtu.zip",
+      "folder": "01_Planar_introduction",
+      "label": "Half A planar field",
+      "role": "Optional saved coordinate field for the introductory pipeline.",
+      "archive_member": "01_Planar_introduction/A_half_planar.vtu",
+      "bytes": 755087,
+      "sha256": "96d175def1005c200d17f6d229904c61b5ced3fa382718d7fe9ea16888da4c9c"
+    },
+    {
+      "file": "lesson-assets/Fertility_planar.vtu.zip",
+      "folder": "02_Fertility",
+      "label": "Planar field (Y-up VTU) (ZIP; extract VTU)",
+      "role": "Three-field comparison. Preserve the supplied pose and recorded check status.",
+      "archive_member": "02_Fertility/Fertility_planar.vtu",
+      "bytes": 1557195,
+      "sha256": "ccd37084dc0ef175c9d72b66ce5834b3e499ae458c4d8210158575c5c1d39ea3"
+    },
+    {
+      "file": "lesson-assets/Fertility_with_collision.mapproject.zip",
+      "folder": "02_Fertility",
+      "label": "Five-axis with collision",
+      "role": "Three-field comparison. Preserve the supplied pose and recorded check status.",
+      "archive_member": "02_Fertility/Fertility_with_collision.mapproject.zip",
+      "bytes": 7470241,
+      "sha256": "28652b0f9645b2e36eb3ec946a3e3bf847b1af57de57133d09929100614a553e"
+    },
+    {
+      "file": "lesson-assets/Fertility_without_collision.mapproject.zip",
+      "folder": "02_Fertility",
+      "label": "Five-axis without collision",
+      "role": "Three-field comparison. Preserve the supplied pose and recorded check status.",
+      "archive_member": "02_Fertility/Fertility_without_collision.mapproject.zip",
+      "bytes": 7480743,
+      "sha256": "949c1ccd4e053b562f84df9fce2af16f08c259b3251fa79ea254c92b6eccd9b6"
+    },
+    {
+      "file": "lesson-assets/A_half_FEA.vtu.zip",
+      "folder": "03_Half_A/01_Common_FEA",
+      "label": "Common half A FEA volume (ZIP; extract VTU)",
+      "role": "Existing supplied study loading; use the matching common FEA source.",
+      "archive_member": "03_Half_A/01_Common_FEA/A_half_FEA.vtu",
+      "bytes": 2846994,
+      "sha256": "3959c1ab990338ec2682fbf6e3027fd559db0d7d10c3b11caaff08a6a4caffdf"
+    },
+    {
+      "file": "lesson-assets/A_half_5axis.vtu.zip",
+      "folder": "03_Half_A/02_Optimized_fields",
+      "label": "Five-axis field (ZIP; extract VTU)",
+      "role": "Existing supplied study loading; use the matching common FEA source.",
+      "archive_member": "03_Half_A/02_Optimized_fields/A_half_5axis.vtu",
+      "bytes": 6777520,
+      "sha256": "d152bc3aba6a4c1f6e48d7197f2c59474c31f11638b728e3fa54b9bd716e89e5"
+    },
+    {
+      "file": "lesson-assets/A_half_3axis_tool4p5.vtu.zip",
+      "folder": "03_Half_A/02_Optimized_fields",
+      "label": "Three-axis \u00b7 4.5 mm tool (ZIP; extract VTU)",
+      "role": "Existing supplied study loading; use the matching common FEA source.",
+      "archive_member": "03_Half_A/02_Optimized_fields/A_half_3axis_tool4p5.vtu",
+      "bytes": 6925859,
+      "sha256": "8c511ad8faf0983504a10eba9cff25d3ea4d3c2f82e54d7ffa46595ae0040544"
+    },
+    {
+      "file": "lesson-assets/A_half_3axis_tool8.vtu.zip",
+      "folder": "03_Half_A/02_Optimized_fields",
+      "label": "Three-axis \u00b7 8 mm tool (ZIP; extract VTU)",
+      "role": "Existing supplied study loading; use the matching common FEA source.",
+      "archive_member": "03_Half_A/02_Optimized_fields/A_half_3axis_tool8.vtu",
+      "bytes": 6926957,
+      "sha256": "8594712bda76141682b2a1ba661e270757fad3cb4e7b2e780aa33fc93b968c0d"
+    },
+    {
+      "file": "lesson-assets/A_half_8mm_complete_practical.mapproject.zip",
+      "folder": "03_Half_A/03_Continuation_project",
+      "label": "Optional full half A 8 mm project for downstream continuation",
+      "role": "Optional slower-laptop shortcut for later support-to-export continuation.",
+      "archive_member": "03_Half_A/03_Continuation_project/A_half_8mm_complete_practical.mapproject.zip",
+      "bytes": 28331544,
+      "sha256": "6f854d31c5f81e9c3e623c0d99e47844a936e887ebbf01c479f6c250551b4898"
+    },
+    {
+      "file": "lesson-assets/T_5axis_stress_init.mapproject.zip",
+      "folder": "04_Optional_T",
+      "label": "5-axis \u00b7 stress initializer \u00b7 no collision",
+      "role": "For .vtu.zip downloads, extract the VTU first. Import these portable projects in the interface. The extra +Z three-axis case retains 14 sampled collisions. T five-axis collision checks were not run; unknown is not zero.",
+      "archive_member": "04_Optional_T/T_5axis_stress_init.mapproject.zip",
+      "bytes": 14064676,
+      "sha256": "1938040a2f60ce2d3041a673f10097e9c06dcdd841cfa47e001f23a2ea77fb27"
+    },
+    {
+      "file": "lesson-assets/T_5axis_Z_init.mapproject.zip",
+      "folder": "04_Optional_T",
+      "label": "5-axis \u00b7 +Z initializer \u00b7 no collision",
+      "role": "For .vtu.zip downloads, extract the VTU first. Import these portable projects in the interface. The extra +Z three-axis case retains 14 sampled collisions. T five-axis collision checks were not run; unknown is not zero.",
+      "archive_member": "04_Optional_T/T_5axis_Z_init.mapproject.zip",
+      "bytes": 14047469,
+      "sha256": "470f3110db77a3656d9dfe0878643e7ed1b0034cf05eff5a5f33bf20d6a36e68"
+    },
+    {
+      "file": "lesson-assets/T_3axis_8mm_stress_init.mapproject.zip",
+      "folder": "04_Optional_T",
+      "label": "3-axis \u00b7 stress initializer \u00b7 8 mm \u00b7 collision",
+      "role": "For .vtu.zip downloads, extract the VTU first. Import these portable projects in the interface. The extra +Z three-axis case retains 14 sampled collisions. T five-axis collision checks were not run; unknown is not zero.",
+      "archive_member": "04_Optional_T/T_3axis_8mm_stress_init.mapproject.zip",
+      "bytes": 14092585,
+      "sha256": "4142639d7eb3b881b32f45e97dac24ecbd403995c31d268ea56e025f65471744"
+    },
+    {
+      "file": "lesson-assets/T_3axis_8mm_Z_init.mapproject.zip",
+      "folder": "04_Optional_T",
+      "label": "Extra diagnostic \u00b7 3-axis +Z \u00b7 14 residual hits",
+      "role": "For .vtu.zip downloads, extract the VTU first. Import these portable projects in the interface. The extra +Z three-axis case retains 14 sampled collisions. T five-axis collision checks were not run; unknown is not zero.",
+      "archive_member": "04_Optional_T/T_3axis_8mm_Z_init.mapproject.zip",
+      "bytes": 13552216,
+      "sha256": "2ec1d47cda6ccba4a7c09686b7edf47c70dfd2c3f8d6722db31c0844a0da39f4"
+    },
+    {
+      "file": "lesson-assets/A_HALF_COURSE_VERIFIED.gcode.3mf",
+      "folder": "05_Reference_previews",
+      "label": "Earlier fine-spacing half A 3MF",
+      "role": "Earlier saved program; not the optional new 0.6 mm preview.",
+      "archive_member": "05_Reference_previews/A_HALF_COURSE_VERIFIED.gcode.3mf",
+      "bytes": 28277647,
+      "sha256": "1d6e21b0aadcc8fac78470d46d31d505f3cb820255b614f17c87c2bff6c38993"
+    },
+    {
+      "file": "lesson-assets/A_HALF_COURSE_VERIFIED.gcode.3mf.json",
+      "folder": "05_Reference_previews",
+      "label": "Reference program checks",
+      "role": "Read the recorded settings and limitations with the 3MF.",
+      "archive_member": "05_Reference_previews/A_HALF_COURSE_VERIFIED.gcode.3mf.json",
+      "bytes": 1201,
+      "sha256": "872e4dd0cf368c70fdf99b27505f3a14aba19042e0de6764b0422ec3ce68eb27"
+    },
+    {
+      "file": "lesson-assets/emnbossed_Shape_preview.gcode.3mf",
+      "folder": "06_Supplement",
+      "label": "Surface interpolation preview",
+      "role": "Optional supplementary exercise, outside the main sequence.",
+      "archive_member": "06_Supplement/emnbossed_Shape_preview.gcode.3mf",
+      "bytes": 12402261,
+      "sha256": "6ab768787c3c06950ad52aeeef18837f3d1fe50781957c47676a6857f9966f62"
+    }
+  ],
+  "bundle_url": "https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/course-materials-2026-11-27/SUPPLIED_COURSE_FILES_17ebdaa2d5ff.zip"
+}

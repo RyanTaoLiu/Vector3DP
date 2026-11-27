@@ -1,6 +1,8 @@
 # General G-code and toolpath point exports
 
-Restart the current presets interface. Select a **toolpath** collection or patch, not the layer surfaces used to generate it. The existing Bambu A1 G-code 3MF export remains available.
+Restart the current presets interface. Select a **toolpath** collection or patch, not the layer surfaces used to generate it. The existing Bambu A1 G-code 3MF export remains available and unchanged.
+
+For **Bambu A1 mini**, use **Algorithm > Post-processing > Printer export > Bambu A1 mini**. This dedicated 3MF action uses the mini's own PLA startup/shutdown reference, X90 Y90 centering and 180 mm build limits. See [machine profile details](machine_profiles/README.md). The general Cartesian JSON loader is separate from these Bambu 3MF presets.
 
 ## General Cartesian G-code
 
@@ -20,8 +22,7 @@ The exporter uses the selected **in-memory toolpath geometry** and current per-p
 At a point with height `h` and width `w`, **Rounded bead width** uses
 
 ```text
-D = min(w, h)
-A = w h − (1 − π/4) D², requiring w > 0 and h > 0.
+A = h (w − h) + π h² / 4, requiring w ≥ h > 0.
 ```
 
 **Spacing x height** uses `A = s h`, interpreting the width array (or fallback) as centerline spacing `s`. Choose the policy matching the meaning of your input widths. Role speed selection does not change this area formula or apply the specialized A1 slope corrections.
@@ -49,9 +50,9 @@ In Advanced, explicit print, travel and retract/prime accelerations emit [Marlin
 
 The implemented dialect is Cartesian FFF using Marlin/RepRap-style commands. After custom pre-code, the generated body sets millimeters, absolute XYZ, the chosen relative/absolute E mode, non-volumetric filament E, firmware flow 100%, and E origin zero. This applies the profile's flow multiplier once. See the primary documentation for [linear motion and feedrate](https://marlinfw.org/docs/gcode/G000-G001.html), [absolute coordinates](https://marlinfw.org/docs/gcode/G090.html), [relative E](https://marlinfw.org/docs/gcode/M083.html), [volumetric extrusion](https://marlinfw.org/docs/gcode/M200.html), and [firmware flow percentage](https://marlinfw.org/docs/gcode/M221.html).
 
-This version is **single-extruder, fixed-axis, host Z-up**. It does not generate rotary A/B/C commands. Experimental/layer-normal paths, invalid or unverified heights, and failed backing checks remain blocked from machine G-code. Explicitly capped support-height outliers can export with warnings; legacy or strict outliers require refinement. A separate, machine-specific postprocessor is required for five-axis kinematics.
+This version is **single-extruder, fixed-axis, host Z-up**. It does not generate rotary A/B/C commands. Experimental/layer-normal paths retain their machine-export guard. Height findings warn and continue, including unresolved/unverified or excessive-gap reports; unusable numeric heights use nominal fallback. A separate, machine-specific postprocessor is required for five-axis kinematics.
 
-Between disconnected strands, the exporter retracts, lifts above the entire job's highest Z plus the chosen clearance, moves horizontally, descends and primes by the configured amount. This conservative strategy can be slow on tall models. Bounds include the clearance lift; circular bed checks also include half the bead width. Delta printers receive Cartesian XYZ moves and perform inverse kinematics in firmware. User pre/post-code and the initial physical machine state are not validated. No printer execution occurs when exporting.
+Between disconnected strands, the exporter retracts, lifts above material already printed plus the chosen clearance, moves horizontally, descends and primes by the configured amount. Entire job retains the older final-height strategy. Patch ordering belongs to standard toolpath generation. Enable Order nearby patches there, for model-only or model/support jobs. The planner completes connected patches, preserves scalar/part/main/material and base dependencies, locks repair/hatch anchors and saves one execution rank per patch. The viewer, numeric point export, Cartesian/delta export, bare export, backing audit and A1 assembly follow that saved sequence. Exporters do not reorder patches. Older jobs without a saved sequence retain their original main/sub or selected collection order; regenerate their toolpaths to use the planning optimization. Internal extrusion strands are never reversed or joined. With a saved host Z-up fixed-axis tool box, transfers within the short-distance limit can use a lower local hop. A conservative raster bounds all earlier bead segments across the whole horizontal transfer, including head width and height. This models the supplied box and bead/nozzle-column clearance; unspecified nozzle/shaft parts, vertical approaches and delta arms still require independent checking. No tool box means ordinary printed-height lifts. Bounds include the clearance lift; circular bed checks also include half the bead width. Delta printers receive Cartesian XYZ moves and perform inverse kinematics in firmware. User pre/post-code and the initial physical machine state are not validated. No printer execution occurs when exporting.
 
 ## Plain toolpath point files
 
@@ -68,3 +69,5 @@ Each disconnected extrusion strand gets its own `layer_00000_path_00000.txt` fil
 The optional `manifest.json` records columns, ordering, source labels, roles and existing diagnostic flags. Leave it enabled when exchanging results; disable it if you need a folder containing numeric files only. Experimental/unresolved results can be exported here for inspection, with no claim of machine readiness. Incomplete exports are marked `INCOMPLETE.txt`.
 
 General G-code/report and point-folder references are registered with linked project saving and portable bundle export. Machine profile values are embedded in project settings; using a profile does not depend on the original JSON file remaining in its original location.
+
+Maximum Z travel speed is independent of Maximum printing Z speed. A travel value of zero inherits the printing limit for compatibility; if both are zero, travel speed applies. A positive value limits only generated non-extruding lifts/approaches, still bounded by Travel speed. It does not raise sloping printing feeds, change extrusion, or change firmware tower limits. Custom start/end code is unchanged. Faster travel requests need physical validation on the selected machine.

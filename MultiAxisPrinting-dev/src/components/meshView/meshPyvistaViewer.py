@@ -73,7 +73,7 @@ class MeshPyvistaViewer(QWidget):
         self.add_toolbar_action("Zoom All.png", "Zoom All", self.viewer.reset_camera)
         self.toolbar.addSeparator()
         self.add_toolbar_action("Shade.png", "Toggle Shading", self.toggle_shading)
-        self.add_toolbar_action(None, "Mesh edges", self.toggle_mesh_edges, checkable=True, checked=False)
+        self.add_toolbar_action("view_mesh_edges.svg", "Show mesh edges on shaded surfaces", self.toggle_mesh_edges, checkable=True, checked=False)
         self.toolbar.addSeparator()
         self._scene_aid_actions["floor"] = self.add_toolbar_action(
             self._build_floor_icon(),

@@ -29,8 +29,12 @@ def check_package(root=None):
         require(settings.get('refine_support_heights') is False,'A-bracket automatic refinement must be off.')
         require(settings.get('regular_support_infill') is True,'A-bracket support infill must be enabled.')
         require(settings.get('regular_support_density')==.15,'Course support infill density must be 0.15.')
+        require(settings.get('contact_density')==.35,'Half-A contact infill density must be 0.35.')
+        require(settings.get('check_support_backing') is False,'Course support-start checking must be disabled.')
+        require(settings.get('repair_support_backing') is False,'Course support-start repair must be disabled.')
+        require(a['steps'][9]['settings'].get('check_support_backing') is False,'Course A1 support-start checking must be disabled.')
         require(a['steps'][7]['settings'].get('all_layers') is True,'Complete A-bracket stack required.')
-        require(a['steps'][7]['settings'].get('skip_unrooted_contacts') is False,'Unrooted contacts cannot be skipped.')
+        require(a['steps'][7]['settings'].get('skip_unrooted_contacts') is True,'Course previews must allow unrooted contacts to be skipped and reported.')
         require((root/'MultiAxisPrinting-dev/data/mesh/A_bracket_half_scale_model_only.vtu').is_file(),'Half-A FEA starter missing.')
         require('Half_FEA_0p5_model_only.vtu' not in json.dumps(content),'Obsolete half-A starter filename remains.')
         for lesson in lessons.values():

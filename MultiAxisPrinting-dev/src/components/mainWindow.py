@@ -124,6 +124,9 @@ class MainWindow(QMainWindow):
         self.file_menu_actions['import_bundle_action'] = import_bundle_action
         course_action = QAction('Export Course Result...',self)
         self.file_menu_actions['course_action'] = course_action
+        run_reports_action = QAction('Run reports…',self)
+        run_reports_action.triggered.connect(self.openRunReports)
+        self.file_menu_actions['run_reports_action'] = run_reports_action
         
         close_action = QAction(qta.icon('fa5s.times', color='white'), 'Close Project', self)
         self.file_menu_actions['close_action'] = close_action
@@ -174,6 +177,7 @@ class MainWindow(QMainWindow):
         self.file_menu.addAction(bundle_action)
         self.file_menu.addAction(import_bundle_action)
         self.file_menu.addAction(course_action)
+        self.file_menu.addAction(run_reports_action)
         self.file_menu.addAction(close_action)
         self.file_menu.addSeparator()
         self.file_menu.addAction(import_mesh_action)
@@ -192,11 +196,37 @@ class MainWindow(QMainWindow):
     def initViewMenu(self):
         self.view_menu = self.menu_bar.addMenu('View')
 
+    def openRunReports(self):
+        from components.logger.runHistoryDialog import RunHistoryDialog
+        dialog = RunHistoryDialog(self);dialog.exec_();dialog.deleteLater()
+
     def initToolMenu(self):
         self.tool_menu = self.menu_bar.addMenu('Tools')
         self.tool_geometry_action = QAction('Tool geometry and dimensions…', self)
         self.tool_geometry_action.triggered.connect(self.showToolGeometry)
         self.tool_menu.addAction(self.tool_geometry_action)
+        self.field_comparison_action = QAction('Compare saved scalar fields…', self)
+        self.field_comparison_action.triggered.connect(self.showFieldComparison)
+        self.tool_menu.addAction(self.field_comparison_action)
+
+    def showFieldComparison(self, checked=False, *, course=False):
+        from pathlib import Path
+        import sys
+        from PyQt5.QtWidgets import QApplication
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        package = str(Path(__file__).resolve().parents[3])
+        if package not in sys.path:sys.path.insert(0, package)
+        try:
+            if getattr(self, '_field_comparison_service', None) is None:
+                from course_reporting.field_comparison_server import FieldComparisonServer
+                self._field_comparison_service = FieldComparisonServer()
+                QApplication.instance().aboutToQuit.connect(self._field_comparison_service.close)
+            url=self._field_comparison_service.course_url if course else self._field_comparison_service.url
+            return QDesktopServices.openUrl(QUrl(url))
+        except Exception as error:
+            QMessageBox.warning(self, 'Field comparison', str(error))
+            return False
 
     def showToolGeometry(self):
         from components.toolGeometryEditor import ToolGeometryDialog
@@ -230,7 +260,7 @@ class MainWindow(QMainWindow):
         if not page.is_file():
             QMessageBox.warning(self, 'Course instructions', 'The course instructions are missing. Extract the complete interface package.')
             return False
-        return QDesktopServices.openUrl(QUrl.fromLocalFile(str(page)))
+        return self.showFieldComparison(course=True)
 
     def initAlgorithmMenu(self):
         self.algorithm_menu = self.menu_bar.addMenu('Algorithm')

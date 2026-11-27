@@ -1,7 +1,7 @@
 """Small course-export form; geometry evaluation stays in course_reporting."""
 from pathlib import Path
 import sys
-from PyQt5.QtWidgets import (QDialog,QFormLayout,QLineEdit,QComboBox,QPlainTextEdit,
+from PyQt5.QtWidgets import (QDialog,QFormLayout,QComboBox,QPlainTextEdit,
     QLabel,QDialogButtonBox,QMessageBox)
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -16,18 +16,16 @@ class CourseExportDialog(QDialog):
         from course_reporting.metrics import leaves
         import pyvista as pv
         defaults=defaults or {};form=QFormLayout(self)
-        intro=QLabel('Save your work, generate a local report, and export a compact submission. '
-            'Record which stages you generated. Matching a supplied field does not prove who computed it.')
+        intro=QLabel('Save your work and compare results locally. No participant ID, account or submission is needed. '
+            'Select the results and record which stages you generated or used from the supplied examples.')
         intro.setWordWrap(True);form.addRow(intro)
-        self.participant=QLineEdit(defaults.get('participant_id',''));self.participant.setPlaceholderText('e.g. P023')
-        form.addRow('Participant ID',self.participant)
         self.case=QComboBox()
         self.case.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.case.setMinimumContentsLength(28)
         for key,value in catalog()['cases'].items():self.case.addItem(value['label'],key)
         for key,(model,label) in EXTRA_CASES.items():self.case.addItem(model+' · '+label,key)
         self.case.setCurrentIndex(self.case.findData(defaults.get('case_id')) if defaults.get('case_id') else -1)
-        form.addRow('Assigned exercise',self.case)
+        form.addRow('Exercise',self.case)
         self.selections={};self.origins={}
         choices=[('Detect supplied reference','auto'),('Generated in this exercise','participant'),
             ('Used supplied result','provided'),('Refined a supplied result','refined'),('Not recorded','unknown')]
@@ -52,7 +50,7 @@ class CourseExportDialog(QDialog):
         self.notes=QPlainTextEdit(defaults.get('notes',''));self.notes.setPlaceholderText('What changed or surprised you? (optional)');self.notes.setMaximumHeight(85)
         form.addRow('Observation',self.notes)
         buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
-        buttons.button(QDialogButtonBox.Save).setText('Generate report and bundle')
+        buttons.button(QDialogButtonBox.Save).setText('Save local comparison')
         buttons.accepted.connect(self.accept);buttons.rejected.connect(self.reject);form.addRow(buttons)
         if self.case.currentIndex()<0 and self.selections['field'].currentData()!='none':
             from course_reporting.metrics import fingerprint
@@ -63,16 +61,16 @@ class CourseExportDialog(QDialog):
                 if matches:self.case.setCurrentIndex(self.case.findData(matches[0]))
 
     def values(self):
-        return dict(participant_id=self.participant.text().strip(),case_id=self.case.currentData(),
+        return dict(case_id=self.case.currentData(),
             selections={key:box.currentData() for key,box in self.selections.items()},
             origins={key:box.currentData() for key,box in self.origins.items()},notes=self.notes.toPlainText())
 
     def accept(self):
-        import re
-        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,47}',self.participant.text().strip()):
-            QMessageBox.warning(self,'Participant ID','Use 1–48 letters, digits, underscores or hyphens.');return
-        if self.selections['field'].currentData()=='none':
+        from course_reporting.report import EXTRA_CASES
+        if self.selections['field'].currentData()=='none' and self.case.currentData() not in EXTRA_CASES:
             QMessageBox.warning(self,'Select field','Choose the tetrahedral slicing field to report.');return
+        if all(box.currentData()=='none' for box in self.selections.values()):
+            QMessageBox.warning(self,'Select result','Choose generated layers or toolpaths to report.');return
         if self.case.currentIndex()<0:
-            QMessageBox.warning(self,'Choose exercise','Select your assigned exercise.');return
+            QMessageBox.warning(self,'Choose exercise','Select an exercise.');return
         super().accept()

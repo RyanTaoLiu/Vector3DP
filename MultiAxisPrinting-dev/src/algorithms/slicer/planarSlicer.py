@@ -102,6 +102,8 @@ class PlanarSlicer(AlgorithmBase):
         result.field_data['plane_normal'] = normal
         result.field_data['layer_height_mm'] = [params.layer_height_mm]
         result.field_data['first_plane_projection_mm'] = [first]
+        from utils.layerHeight import stamp_layer_height
+        stamp_layer_height(result, params.layer_height_mm, 'Exact planar spacing; first-plane offset is separate')
         # Automatic fixed-axis planning currently assumes Z-up.
         if np.allclose(normal, [0., 0., 1.], atol=1e-12, rtol=0):
             result.field_data['generator_axes'] = [3]

@@ -16,7 +16,8 @@ from utils.projectedPipeline import run_cli
 from utils.testedDefaults import THREE_AXIS, BUILDERS
 
 BUNDLE = Path(BASE_DIR).resolve().parent/'ThreeAxisCollisionGenerator'
-JOBS = Path(BASE_DIR).resolve()/'data/three_axis_field_jobs'
+from utils.sessionStorage import job_folder
+JOBS = job_folder('three_axis_field_jobs')
 WORKER = Path(BASE_DIR).resolve()/'scripts'
 
 
@@ -257,11 +258,12 @@ def prepare_job(mesh, field_name, params):
 def execute_job(folder, python, *, train, layer_height, max_layers, grid_spacing, max_grid_points, device):
     folder = Path(folder).expanduser().resolve()
     from utils.fieldLogContext import field_log_context
-    with field_log_context(folder, 3, train):
+    from utils.collisionSummary import collision_summary_context, capture_collision_output
+    with field_log_context(folder, 3, train), collision_summary_context(folder, 3, train):
         run_cli(WORKER, python, '--bundle', BUNDLE, '--folder', folder, *(['--train'] if train else []),
             '--device', device, '--layer-height', layer_height, '--max-layers', max_layers,
             '--grid-spacing', grid_spacing, '--max-grid-points', max_grid_points,
-            entrypoint='three_axis_field_job.py', label='3-Axis Neural Slicer')
+            entrypoint='three_axis_field_job.py', label='3-Axis Neural Slicer', on_output=capture_collision_output)
     manifest = json.loads((folder/'interface_outputs.json').read_text(encoding='utf8'))
     result = pv.read(folder/manifest['field'])
     if 'slicer_value' not in result.point_data or not np.isfinite(result['slicer_value']).all():
@@ -273,4 +275,6 @@ def execute_job(folder, python, *, train, layer_height, max_layers, grid_spacing
     result.field_data['generator_axes']=[3]
     result.field_data['host_build_axis']=['z']
     from utils.fieldProvenance import copy_field_provenance
-    return {'field': result, 'layers': copy_field_provenance(result, pv.read(folder/manifest['layers']))} if layer_height > 0 else result
+    from utils.layerHeight import stamp_layer_height
+    return {'field': result, 'layers': stamp_layer_height(copy_field_provenance(result, pv.read(folder/manifest['layers'])),
+        layer_height, 'Requested neural-field layer spacing')} if layer_height > 0 else result
