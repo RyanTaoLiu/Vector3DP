@@ -1,6 +1,5 @@
 # Support Generation Orientation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a preprocessing algorithm that infers a preferred support-generation orientation from inward-pointing boundary gradients on a tetrahedral scalar field, rotates the model so the averaged inward direction aligns with `+Z`, then offsets the rotated model upward by `15%` of its height.
 
@@ -158,7 +157,7 @@ class SupportGenerationOrientationTests(unittest.TestCase):
 
 - [ ] **Step 5: Run the new test file and verify RED**
 
-Run: `& 'G:\\Programs\\anaconda3\\envs\\MAP\\python.exe' '.\\src\\test\\test_support_generation_orientation.py'`
+Run: `python '.\\src\\test\\test_support_generation_orientation.py'`
 
 Expected: FAIL because `SupportGenerationOrientation` and its helpers do not exist yet.
 
@@ -220,7 +219,7 @@ class SupportGenerationOrientation(AlgorithmBase):
 
 - [ ] **Step 3: Run tests to verify partial RED still points at missing behavior**
 
-Run: `& 'G:\\Programs\\anaconda3\\envs\\MAP\\python.exe' '.\\src\\test\\test_support_generation_orientation.py'`
+Run: `python '.\\src\\test\\test_support_generation_orientation.py'`
 
 Expected: FAIL on missing inward/rotation/transform helpers.
 
@@ -306,7 +305,7 @@ git commit -m "feat: add support generation orientation skeleton"
 
 - [ ] **Step 4: Run tests to verify GREEN on helpers**
 
-Run: `& 'G:\\Programs\\anaconda3\\envs\\MAP\\python.exe' '.\\src\\test\\test_support_generation_orientation.py'`
+Run: `python '.\\src\\test\\test_support_generation_orientation.py'`
 
 Expected: Remaining failures should now be concentrated in `run(...)` wiring and metadata completion.
 
@@ -379,8 +378,8 @@ git commit -m "feat: add orientation helper pipeline"
 Run:
 
 ```bash
-& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_orientation.py'
-& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_lazy_import.py'
+python '.\src\test\test_support_generation_orientation.py'
+python '.\src\test\test_support_generation_lazy_import.py'
 ```
 
 Expected:

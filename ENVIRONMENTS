@@ -1,1 +1,2 @@
-PATHEXE = r'G:/Programs/anaconda3/envs/MAP/python.exe'
+import sys
+PATHEXE = sys.executable

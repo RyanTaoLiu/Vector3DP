@@ -1,6 +1,5 @@
 # 3AxisSlicer Direction Mode Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add `Auto` and `Specified` nozzle-direction modes to `3AxisSlicer`, preserving current automatic optimization while allowing an explicit print direction that is clamped to the nozzle cone and recorded in result metadata.
 
@@ -115,7 +114,7 @@ def test_auto_mode_output_stays_within_nozzle_cone(self):
 
 - [ ] **Step 6: Run the new test file to verify it fails for the expected reasons**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
+Run: `python '.\src\test\test_3axis_slicer.py'`
 
 Expected: FAIL because `threeAxisSlicer.Parameters` does not yet contain `directionMode/nozzleDirectionX/Y/Z`, no specified-mode metadata exists, and zero-vector validation is missing.
 
@@ -236,7 +235,7 @@ return (
 
 - [ ] **Step 7: Run the new test file to verify the implementation passes**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
+Run: `python '.\src\test\test_3axis_slicer.py'`
 
 Expected: PASS with all direction-mode tests green.
 
@@ -279,9 +278,9 @@ def test_output_keeps_existing_direction_and_diagnostic_fields(self):
 - [ ] **Step 2: Run the focused tests that cover slicer-adjacent workflows**
 
 Run:
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_slicer.py'`
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_simple_principal_stress_field.py'`
+- `python '.\src\test\test_3axis_slicer.py'`
+- `python '.\src\test\test_slicer.py'`
+- `python '.\src\test\test_simple_principal_stress_field.py'`
 
 Expected:
 - `test_3axis_slicer.py`: PASS

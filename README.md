@@ -21,7 +21,7 @@ Download the current [installer release](https://github.com/RyanTaoLiu/MultiAxis
 | macOS 14+, Apple Silicon or Intel | [MultiAxisPrinting-Setup-macOS.zip](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/MultiAxisPrinting-Setup-macOS.zip) | Extract the complete ZIP and open **Install MultiAxisPrinting.app**. Follow the prompts, then open **MultiAxisPrinting.app** in your user Applications folder. |
 | Linux x86-64 | [application.zip](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/application.zip) | Extract into a fresh folder and follow **INSTALL.md** inside the package. This is the Linux/source package; a graphical Linux installer is not supplied. |
 
-**Windows and macOS:** setup creates its own private Miniforge/Python environment
+**Windows and macOS:** setup creates its own dedicated Miniforge/Python environment
 and installs the pinned dependencies. You do not need to install Conda/Python
 separately or manually activate an environment. Mac setup may request Apple's
 Command Line Tools. The default Windows native accelerators need no MSVC install.
@@ -31,11 +31,7 @@ First setup downloads the exact tested backend from the public
 [MAP release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27),
 checks its hashes and keeps it locally. Normal launch does not download code.
 Read the [package installation notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/INSTALLERS.md)
-for prerequisites and offline backend installation. This interface repository is
-private, so downloading its release assets requires access; an installer received
-directly can run without a GitHub login.
-
-These are development prerelease packages for manual final checks. See the
+for prerequisites and offline backend installation. These are development releases. See the
 [release verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-map/VERIFICATION.json) for the exact Windows/Linux
 tests and the remaining fresh-install/native-Mac limits. For blocked downloads,
 read **DOWNLOAD_SECURITY.md** inside the extracted application package.
@@ -101,8 +97,7 @@ See [AUTHORS.md](AUTHORS.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md
 - Experimental or unresolved toolpath workflows retain their export guards.
   Sampled collision checks do not certify continuous motion or physical printing.
 
-Generated jobs, checkpoints, environments, caches, collaboration handovers and
-experiment reports are excluded. Required printer reference/template inputs and
+Generated jobs, checkpoints, environments, caches and experiment reports are excluded. Required printer reference/template inputs and
 the bundled test models are retained. Licensing placeholders inherited from the
 source are recorded in LICENSE_STATUS.md; no new blanket licence is assigned.
 

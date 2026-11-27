@@ -154,7 +154,7 @@ If cleanup touches behavior that overlaps adjacent support code, also rerun any 
 
 This cleanup is successful when:
 
-- `supportGenerationTree.py` no longer contains obviously dead legacy code paths
+- `supportGenerationTree.py` no longer contains unused legacy code paths
 - no remaining helper in the file references parameters that the class no longer defines
 - the active tree-support pipeline behavior remains unchanged under focused tests
 - the file is materially easier to understand because only the current tree-support implementation remains

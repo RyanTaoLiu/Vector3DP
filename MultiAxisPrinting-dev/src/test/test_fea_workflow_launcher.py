@@ -1,4 +1,4 @@
-"""The command sheet must select sigEnv without relying on shell activation."""
+"""The workflow launcher resolves a compatible interpreter without shell activation."""
 import importlib.util
 from pathlib import Path
 import sys

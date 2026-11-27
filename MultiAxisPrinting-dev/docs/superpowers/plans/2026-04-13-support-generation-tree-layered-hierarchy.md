@@ -1,6 +1,5 @@
 # SupportGenerationTree Layered Hierarchy Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Refactor `SupportGenerationTree` from path-based stepping into a layered hierarchical tree builder that merges branches level-by-level like Orca/Prusa organic supports.
 
@@ -31,7 +30,7 @@ def test_advance_layer_elements_merges_two_elements_into_one_parent():
 
 - [ ] **Step 2: Run the tree tests to verify red**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe .\src\test\test_support_generation_tree.py`
+Run: `python .\src\test\test_support_generation_tree.py`
 Expected: FAIL because `_advance_layer_elements` does not exist yet
 
 - [ ] **Step 3: Add a failing test for shared parent graph topology**
@@ -43,7 +42,7 @@ def test_layer_step_reuses_single_parent_node_for_merged_children():
 
 - [ ] **Step 4: Re-run the tree tests to keep them red**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe .\src\test\test_support_generation_tree.py`
+Run: `python .\src\test\test_support_generation_tree.py`
 Expected: FAIL for the same missing helper reason
 
 ### Task 2: Introduce layered active elements and graph emission
@@ -85,7 +84,7 @@ skeleton = self._build_skeleton_mesh_from_graph(node_points, edge_list)
 
 - [ ] **Step 5: Run the tree tests to verify green**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe .\src\test\test_support_generation_tree.py`
+Run: `python .\src\test\test_support_generation_tree.py`
 Expected: PASS
 
 ### Task 3: Verify regression safety
@@ -97,15 +96,15 @@ Expected: PASS
 
 - [ ] **Step 1: Run focused tree tests**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe .\src\test\test_support_generation_tree.py`
+Run: `python .\src\test\test_support_generation_tree.py`
 Expected: PASS
 
 - [ ] **Step 2: Run support branching regressions**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe .\src\test\test_support_generation_branching.py`
+Run: `python .\src\test\test_support_generation_branching.py`
 Expected: PASS
 
 - [ ] **Step 3: Run lazy import regressions**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe .\src\test\test_support_generation_lazy_import.py`
+Run: `python .\src\test\test_support_generation_lazy_import.py`
 Expected: PASS

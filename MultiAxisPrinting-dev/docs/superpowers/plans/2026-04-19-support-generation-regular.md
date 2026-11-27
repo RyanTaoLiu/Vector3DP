@@ -1,6 +1,5 @@
 # SupportGenerationRegular Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a new `SupportGenerationRegular` algorithm that reuses the existing domain/envelope/seed-filter pipeline but generates only vertical `-Z` regular supports that stop on the first valid lower model hit or the bed plane.
 
@@ -194,7 +193,7 @@ class SupportGenerationRegularTests(unittest.TestCase):
 
 - [ ] **Step 8: Run the new focused test file to verify it fails for the expected missing-file/missing-class reasons**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_regular.py`
+Run: `python src/test/test_support_generation_regular.py`
 Expected: FAIL because `supportGenerationRegular.py` and `SupportGenerationRegular` do not exist yet
 
 - [ ] **Step 9: Commit the red tests**
@@ -271,7 +270,7 @@ Keep these copied helpers active in the new file:
 
 - [ ] **Step 5: Run the focused tests again to verify the failure moves from import errors to behavior failures**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_regular.py`
+Run: `python src/test/test_support_generation_regular.py`
 Expected: FAIL on skeleton-generation behavior because the copied file still contains the old branching implementation
 
 - [ ] **Step 6: Commit the new file shell**
@@ -356,12 +355,12 @@ If the copied implementation still writes `branching_mode`, replace it with `sup
 
 - [ ] **Step 4: Run the focused regular-support test file to verify it passes**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_regular.py`
+Run: `python src/test/test_support_generation_regular.py`
 Expected: PASS
 
 - [ ] **Step 5: Re-run the existing branching suite to verify the original algorithm was not touched**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_branching.py`
+Run: `python src/test/test_support_generation_branching.py`
 Expected: PASS
 
 - [ ] **Step 6: Commit the regular-support behavior**
@@ -379,10 +378,10 @@ git commit -m "feat: add regular vertical support generation"
 
 - [ ] **Step 1: Re-run both focused test files as fresh verification evidence**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_regular.py`
+Run: `python src/test/test_support_generation_regular.py`
 Expected: PASS
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_branching.py`
+Run: `python src/test/test_support_generation_branching.py`
 Expected: PASS
 
 - [ ] **Step 2: Check the implementation against the spec checklist**

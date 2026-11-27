@@ -1,6 +1,5 @@
 # SupportGenerationTree Cleanup Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Remove dead parameters and legacy helper paths from `SupportGenerationTree` while preserving the current active tree-support behavior and the new seed-grid filtering flow.
 
@@ -40,7 +39,7 @@
 
 - [ ] **Step 3: Run the focused tree test file to verify it fails for the expected cleanup reasons**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_tree.py`
+Run: `python src/test/test_support_generation_tree.py`
 Expected: FAIL because the cleaned surface tests will detect that legacy params and helpers still exist
 
 - [ ] **Step 4: Commit the red tests**
@@ -98,7 +97,7 @@ git commit -m "test: cover support tree cleanup surface"
 
 - [ ] **Step 4: Run the focused tree test file to verify the cleanup passes**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_tree.py`
+Run: `python src/test/test_support_generation_tree.py`
 Expected: PASS
 
 - [ ] **Step 5: Commit the cleanup**
@@ -115,7 +114,7 @@ git commit -m "refactor: remove support tree legacy code"
 
 - [ ] **Step 1: Re-run the focused tree suite as fresh verification evidence**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_tree.py`
+Run: `python src/test/test_support_generation_tree.py`
 Expected: PASS
 
 - [ ] **Step 2: Check the cleanup result against the approved spec**

@@ -1,6 +1,5 @@
 # Adaptive Global Smooth Weight Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make `globalSmoothWeight` adapt automatically in both reinforce slicer variants based on stress-direction coherence and per-iteration field stability, while preserving the current nozzle-cone guarantees.
 
@@ -157,7 +156,7 @@ def _run_algorithm_with_stdout(slicer_cls, mesh, **param_overrides):
 Run:
 
 ```powershell
-& 'G:/Programs/anaconda3/envs/MAP/python.exe' '.\src\test\test_3axis_reinforce_slicer_variants.py'
+python '.\src\test\test_3axis_reinforce_slicer_variants.py'
 ```
 
 Expected: FAIL because `stress_coherence`, `adaptive_global_weight_mean`, and `adaptive_global_weight_max` are not written yet, and the new log substrings are absent.
@@ -277,7 +276,7 @@ git commit -m "test: cover adaptive reinforce global weight"
 Run:
 
 ```powershell
-& 'G:/Programs/anaconda3/envs/MAP/python.exe' '.\src\test\test_3axis_reinforce_slicer_variants.py'
+python '.\src\test\test_3axis_reinforce_slicer_variants.py'
 ```
 
 Expected: the Alternating-related adaptive tests pass; Joint-related adaptive tests still fail until Task 3 is implemented.
@@ -356,7 +355,7 @@ git commit -m "feat: add adaptive weight to alternating reinforce slicer"
 Run:
 
 ```powershell
-& 'G:/Programs/anaconda3/envs/MAP/python.exe' '.\src\test\test_3axis_reinforce_slicer_variants.py'
+python '.\src\test\test_3axis_reinforce_slicer_variants.py'
 ```
 
 Expected: PASS for the existing cone-axis tests and the new adaptive-weight tests for both variants.
@@ -379,7 +378,7 @@ git commit -m "feat: add adaptive weight to joint reinforce slicer"
 Run:
 
 ```powershell
-& 'G:/Programs/anaconda3/envs/MAP/python.exe' '.\src\test\test_3axis_reinforce_slicer_variants.py'
+python '.\src\test\test_3axis_reinforce_slicer_variants.py'
 ```
 
 Expected: PASS
@@ -389,7 +388,7 @@ Expected: PASS
 Run:
 
 ```powershell
-& 'G:/Programs/anaconda3/envs/MAP/python.exe' '.\src\test\test_3axis_reinforce_slicer.py'
+python '.\src\test\test_3axis_reinforce_slicer.py'
 ```
 
 Expected: PASS
@@ -431,7 +430,7 @@ for name, cls in [('Alternating', alts), ('Joint', joint)]:
     print('stress_coherence', float(np.asarray(result.field_data['stress_coherence']).reshape(-1)[0]))
     print('adaptive_global_weight_mean', float(np.asarray(result.field_data['adaptive_global_weight_mean']).reshape(-1)[0]))
     print('adaptive_global_weight_max', float(np.asarray(result.field_data['adaptive_global_weight_max']).reshape(-1)[0]))
-'@ | & 'G:/Programs/anaconda3/envs/MAP/python.exe' -
+'@ | python -
 ```
 
 Expected: both variants print finite `stress_coherence`, `adaptive_global_weight_mean`, and `adaptive_global_weight_max`, with `adaptive_global_weight_max <= globalSmoothWeight`.

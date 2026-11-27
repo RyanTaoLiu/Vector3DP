@@ -1,50 +1,47 @@
-# MAP-backed interface installers — 27 November 2026
+# Install MultiAxisPrinting
 
-Download Windows **MultiAxisPrinting-Setup-Windows.exe**, macOS Intel/Apple Silicon
-**MultiAxisPrinting-Setup-macOS.zip**, or the Linux/shared-source **application.zip**.
-Windows: open setup, Install / Check, Launch interface. Mac: extract the entire
-ZIP and open Install MultiAxisPrinting.app. Linux/source: follow INSTALL.md.
+Download the [installation packages](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map).
 
-## Actual backend installation from MAP
+| Platform | Package | Start |
+|---|---|---|
+| Windows x86-64 | `MultiAxisPrinting-Setup-Windows.exe` | Open setup, select **Install / Check**, then **Launch interface**. |
+| macOS 14+, Apple Silicon or Intel | `MultiAxisPrinting-Setup-macOS.zip` | Extract the entire ZIP and open **Install MultiAxisPrinting.app**. After setup, open **MultiAxisPrinting.app** in your user Applications folder. |
+| Linux x86-64 | `application.zip` | Extract into a new folder and follow **INSTALL.md** inside it. |
 
-First setup downloads the exact [MAP backend release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27)
-directly from **neelotpal-d/MAP**. This public backend needs no GitHub account or
-embedded token. It is 3,299,771 bytes. The installer pins its SHA256, size and
-382-file inventory, verifies the archive and every file, and installs the normal
-five component folders. Modified existing source is preserved and blocks replacement.
+Windows/macOS setup creates a dedicated Miniforge/Python environment and installs
+the pinned dependencies. Mac setup may request Apple Command Line Tools.
+Windows/Linux use NVIDIA CUDA when available, with CPU fallback; Mac profiles use CPU.
 
-Later launches/check-only do not download code. Valid installed source/cache is
-reused; no main/latest code is fetched. For offline backend installation, use
-the exact ZIP named by MAP_BACKEND_LOCK.json with `python map_backend.py --archive PATH`.
-Then run setup normally. Actual network downloads count toward the MAP release
-asset's downloads, separately from page views/clones; cache reuse creates no download.
+## MAP backends
 
-GUI, models, offline wiki/course guide, pinned dependencies and native assets
-remain in this interface package. The interface repository is private: GitHub
-downloads require repository access, but installers received directly work without
-a GitHub login. Backend algorithms/integration: [MAP](https://github.com/neelotpal-d/MAP).
-GUI/existing FEA and third-party source retain their original authorship/notices.
+Setup installs the exact [MAP backend release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27)
+specified by `MAP_BACKEND_LOCK.json`. It verifies the archive and every member
+before installing the component folders. Normal launch and check-only use the
+installed files without a download. Source files that differ from the lock are
+preserved; install into a new folder rather than overwriting custom changes.
 
-## Source and verification
+For offline backend installation, download the matching MAP ZIP and run this
+from the extracted interface folder before normal setup:
 
-`application.zip` plus its pinned MAP ZIP form the exact installed source.
-GitHub's automatic tag-source ZIPs may differ from these reviewed snapshots.
-Frontend snapshot `20261127-snapshot-e7bf8fab3890`, SHA256 `e7bf8fab389050754d005fdbabb54884f15f945052961d45792ceb35c1daae46`.
-The 380 backend code/reference files match the preceding tested package byte for byte.
-Three concurrent course-guide edits were left untouched; this release retains
-the already-verified guide version rather than including those in-progress edits.
+```text
+python map_backend.py --archive /path/to/MAP-backends-2026-11-27.zip
+```
 
-Actual anonymous backend downloads and offline reuse passed on Windows and Linux.
-Windows: 87 installer tests, 86 passed/1 symlink privilege skip; 47 UI/report tests
-passed; compiler-free native/Qt/dependency smoke passed using the existing runtime.
-Linux: 17 targeted native tests passed, including symlink safety and process locking.
-No fresh Miniforge/dependency installation, native Mac installation, training,
-full pipeline or physical printing was run. Windows installer compilation and
-Mac archive/manifest checks passed; EXE startup retains the known build-host limit.
-Read VERIFICATION.json, SHA256SUMS.txt and SOURCE_ATTRIBUTION.txt for evidence.
-The previous bundled prerelease remains available unchanged as a fallback.
+## Manual/source installation (fallback)
 
+Extract `application.zip` from the same release. Open a native-architecture
+Miniforge/Conda terminal there and follow its `INSTALL.md` and dependency profiles:
 
-Release downloads: https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-map
+```text
+python setup.py --device auto
+python launch.py --installed-runtime
+```
 
-Backend delivery details are included in application.zip as MAP_BACKEND_DOWNLOAD.md.
+Use `application.zip` and its locked backend ZIP for the matching source version.
+Check downloaded files against `SHA256SUMS.txt`. Read `DOWNLOAD_SECURITY.md` in
+the package for operating-system download prompts, and `VERIFICATION.json` for
+validation coverage and platform limitations.
+
+Backend algorithms and integration: [MAP](https://github.com/neelotpal-d/MAP).
+GUI and existing FEA: [MultiAxisPrinting](https://github.com/RyanTaoLiu/MultiAxisPrinting/tree/dev2).
+See the included authorship, third-party notices and licence information.

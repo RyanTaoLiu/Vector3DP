@@ -1,6 +1,5 @@
 # Support Generation Branching Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add `tree` and `direct` branching modes to `SupportGeneration`, preserve the current convergent trunk effect in `tree`, allow historical-trunk merges by radius-to-history instead of same-step coincidence, and make near-bed branches prefer landing on `z = 0` while still respecting the curvature limit derived from `iterationCurvatureRadius`.
 
@@ -204,7 +203,7 @@ class SupportGenerationBranchingTests(unittest.TestCase):
 
 - [ ] **Step 6: Run the new test file to verify it fails for the expected reasons**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_branching.py'`
+Run: `python '.\src\test\test_support_generation_branching.py'`
 
 Expected: FAIL because `branchingMode`, `_max_turn_angle_rad()`, `_landing_priority_height()`, `_find_history_merge_targets()`, `_limit_turn_towards()`, `_compute_tree_target_directions()`, and the direct/tree branching split do not exist yet.
 
@@ -348,7 +347,7 @@ def _compute_tree_target_directions(self, points, field_direction, iteration_cou
 
 - [ ] **Step 7: Run the branching test file again to verify failures move from missing helpers to the main loop behavior**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_branching.py'`
+Run: `python '.\src\test\test_support_generation_branching.py'`
 
 Expected: FAIL only in the direct/tree integration cases because the top-level skeleton-generation loop still uses the old one-mode behavior.
 
@@ -477,7 +476,7 @@ skeleton.field_data["max_turn_angle_deg_base"] = np.asarray([float(self.params.i
 
 - [ ] **Step 8: Run the branching regression file and verify it is green**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_branching.py'`
+Run: `python '.\src\test\test_support_generation_branching.py'`
 
 Expected: PASS with the new parameter surface, history-merge rule, turn-limit helper, direct-mode DBSCAN bypass, and tree-mode merge-to-history behavior.
 
@@ -517,8 +516,8 @@ git commit -m "feat: add support generation branching modes"
 - [ ] **Step 2: Run the focused support-generation suites**
 
 Run:
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_branching.py'`
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_support_generation_lazy_import.py'`
+- `python '.\src\test\test_support_generation_branching.py'`
+- `python '.\src\test\test_support_generation_lazy_import.py'`
 
 Expected:
 - `test_support_generation_branching.py`: PASS

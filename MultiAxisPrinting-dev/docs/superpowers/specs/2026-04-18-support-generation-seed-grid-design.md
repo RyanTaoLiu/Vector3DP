@@ -21,7 +21,7 @@ This means:
 - both `tree` and `direct` modes pay the cost of propagating seeds that are spatially interchangeable
 - the upcoming `SupportGenerationRegular` work would otherwise have to solve seed filtering independently
 
-`SupportGenerationTree` already has a grid-based seed filter. The user wants the same filtering behavior applied to `SupportGeneration` first.
+`SupportGenerationTree` already has a grid-based seed filter. This design applies the same filtering behavior to `SupportGeneration`.
 
 ## Recommended Approach
 
@@ -31,7 +31,7 @@ Why this approach is recommended now:
 
 - it is the smallest change that gives the existing algorithm the desired behavior
 - it keeps the current `SupportGeneration` public output contract unchanged
-- it matches the user-approved `tree` implementation, reducing behavioral drift
+- it matches the existing `tree` implementation, reducing behavioral drift
 - it prepares a clean baseline for the later `SupportGenerationRegular` split
 
 ## Scope
@@ -93,7 +93,7 @@ Mirror the tree implementation structure inside `SupportGeneration`:
 - `_face_centers(boundary_mesh)` if needed
 - `_grid_filter_seed_points(points)`
 
-This is intentionally acceptable duplication for now because the user asked to get the behavior into `SupportGeneration` first, before broader refactoring.
+Seed filtering remains local to `SupportGeneration`; a shared-helper refactor is outside this design.
 
 ## Non-Goals
 

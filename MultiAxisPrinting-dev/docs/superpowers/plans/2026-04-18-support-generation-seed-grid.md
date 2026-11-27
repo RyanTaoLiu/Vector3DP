@@ -1,6 +1,5 @@
 # SupportGeneration Seed Grid Filter Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add the same `xyz` seed-grid prefilter used by `SupportGenerationTree` to `SupportGeneration` so both `tree` and `direct` modes start from filtered unsupported seed points.
 
@@ -92,7 +91,7 @@
 
 - [ ] **Step 6: Run the focused branching test file to verify it fails for the expected missing-filter reasons**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_branching.py`
+Run: `python src/test/test_support_generation_branching.py`
 Expected: FAIL because `seedGridSize`, `_grid_filter_seed_points()`, and `_unsupported_seed_points()` filtering are not implemented in `SupportGeneration` yet
 
 - [ ] **Step 7: Commit the red tests**
@@ -183,7 +182,7 @@ git commit -m "test: cover support generation seed filtering"
 
 - [ ] **Step 5: Run the focused branching test file to verify it passes**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_branching.py`
+Run: `python src/test/test_support_generation_branching.py`
 Expected: PASS
 
 - [ ] **Step 6: Commit the implementation**
@@ -200,7 +199,7 @@ git commit -m "feat: add support generation seed grid filter"
 
 - [ ] **Step 1: Re-run the focused branching suite as fresh verification evidence**
 
-Run: `G:/Programs/anaconda3/envs/MAP/python.exe src/test/test_support_generation_branching.py`
+Run: `python src/test/test_support_generation_branching.py`
 Expected: PASS
 
 - [ ] **Step 2: Check the implementation against the approved spec**

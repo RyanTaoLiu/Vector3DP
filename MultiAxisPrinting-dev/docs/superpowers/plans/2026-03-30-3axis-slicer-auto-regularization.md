@@ -1,6 +1,5 @@
 # 3AxisSlicer Auto Regularization Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make `3AxisSlicer` Auto mode more globally coherent and robust by adding a global smoothness weight, changing `maxStressClipPercent` default to `10.0`, and clamping the final reconstructed direction fields back into the nozzle cone before validation.
 
@@ -103,7 +102,7 @@ def test_specified_mode_ignores_global_smooth_weight(self):
 
 - [ ] **Step 5: Run the focused test file to verify the new tests fail**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
+Run: `python '.\src\test\test_3axis_slicer.py'`
 
 Expected: FAIL because `globalSmoothWeight` does not exist yet, `maxStressClipPercent` still defaults to `30.0`, no `global_smooth_weight` metadata exists, and the current final validation still raises before clamping.
 
@@ -201,7 +200,7 @@ def _finalize_cell_gradient_field(self, cell_gradient, nozzle_angle_rad: float, 
 
 - [ ] **Step 6: Run the focused test file to verify the new parameter and helper scaffolding still leaves RED tests failing only on `run()` behavior**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
+Run: `python '.\src\test\test_3axis_slicer.py'`
 
 Expected: FAILs move from missing parameter/helper surface to Auto-mode behavior mismatches, but import and instantiation still succeed.
 
@@ -314,7 +313,7 @@ mesh.field_data['global_smooth_weight'] = np.array([params.globalSmoothWeight], 
 
 - [ ] **Step 7: Run the focused test file and verify it is green**
 
-Run: `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
+Run: `python '.\src\test\test_3axis_slicer.py'`
 
 Expected: PASS with the new default, metadata, and final clamp-before-validate behavior.
 
@@ -358,9 +357,9 @@ def test_auto_mode_keeps_existing_diagnostic_outputs(self):
 - [ ] **Step 2: Run the slicer-adjacent regression suites**
 
 Run:
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_3axis_slicer.py'`
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_slicer.py'`
-- `& 'G:\Programs\anaconda3\envs\MAP\python.exe' '.\src\test\test_simple_principal_stress_field.py'`
+- `python '.\src\test\test_3axis_slicer.py'`
+- `python '.\src\test\test_slicer.py'`
+- `python '.\src\test\test_simple_principal_stress_field.py'`
 
 Expected:
 - `test_3axis_slicer.py`: PASS

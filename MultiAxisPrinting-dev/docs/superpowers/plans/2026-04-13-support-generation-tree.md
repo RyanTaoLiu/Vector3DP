@@ -1,6 +1,5 @@
 # SupportGenerationTree Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a new pure-tree support generation algorithm by copying the existing support generation implementation into a tree-only variant that can evolve independently.
 

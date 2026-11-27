@@ -1,6 +1,5 @@
 # Support Generation Tree Seed Grid Filter Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add an `xyz` grid-based seed prefilter to `SupportGenerationTree` so unsupported face centers are reduced to one representative per occupied cell before octree leaf creation.
 

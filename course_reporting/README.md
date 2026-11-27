@@ -107,7 +107,7 @@ and the corresponding reference case/tool profile. It is clearly labeled as
 a reused check. This first version does not launch a new nominal collision
 check for an arbitrary participant field: those results say **Not evaluated**.
 The T three-axis +Z reference's 14 residual origins remain visible. The T
-five-axis references have no collision checks, as requested for the course.
+five-axis references have no recorded collision checks.
 
 The 8 mm and 4.5 mm tools differ in footprint as well as clearance. Alignment
 describes stress tangency to layer planes, not mechanical strength or in-layer
