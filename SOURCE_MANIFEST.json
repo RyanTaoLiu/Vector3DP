@@ -21,8 +21,8 @@
   },
   {
     "path": "BOOTSTRAP_INSTALLERS.md",
-    "bytes": 11583,
-    "sha256": "b5c01757aed4b00b1f68ee40aabe6b2637c876b0581b7024a0f46feb317351f0"
+    "bytes": 11846,
+    "sha256": "3183eec7d73ed2b93cd0d58734a20e1dd43a41d58c29ed0091143bb59257e373"
   },
   {
     "path": "COURSE_SLICING.md",
@@ -6261,8 +6261,8 @@
   },
   {
     "path": "installation/bootstrap/build_installers.py",
-    "bytes": 17697,
-    "sha256": "be864d8dd81086f852bdea0ca0b5c77194e35afa031a1055f96e55a58b7240c2"
+    "bytes": 17943,
+    "sha256": "bbb13b34333339878a315d3d3efe3e5c34f189f24570297451864782d5fa5313"
   },
   {
     "path": "installation/bootstrap/downloads.json",

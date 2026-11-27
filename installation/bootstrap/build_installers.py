@@ -130,7 +130,7 @@ def zip_member(archive, name, data, executable=False):
     archive.writestr(info, data)
 
 
-def validate_payload(archive, strict=False, windows=False):
+def validate_payload(archive, strict=False, windows=False, linux=False):
     names={n for n in archive.namelist() if not n.endswith('/')}
     if len(names)!=len([n for n in archive.namelist() if not n.endswith('/')]):raise ValueError('Duplicate payload files.')
     for name in names:
@@ -144,6 +144,8 @@ def validate_payload(archive, strict=False, windows=False):
             raise ValueError('Source manifest mismatch: '+row['path'])
     if strict and {r['path'] for r in rows}!=names-{'SOURCE_MANIFEST.json'}:
         raise ValueError('Explicit source archive must hash every payload file.')
+    if linux and b'--native-mode' not in archive.read('setup.py'):
+        raise ValueError('Linux bootstrap needs setup.py with --native-mode support. Build the matching release application.zip using --source-archive.')
     backend_files={}
     if 'MAP_BACKEND_LOCK.json' in names:
         sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
@@ -206,7 +208,7 @@ def build(root, output, csc=None, windows=True, run_exe_self_test=True, source_a
     with zipfile.ZipFile(payload) as archive:
         if archive.testzip() is not None:
             raise ValueError('Source archive integrity check failed.')
-        validate_payload(archive,strict=bool(source_archive),windows=windows)
+        validate_payload(archive,strict=bool(source_archive),windows=windows,linux=linux)
         downloads = json.loads(archive.read('installation/bootstrap/downloads.json'))
         template = archive.read('installation/bootstrap/install_macos.command.in').decode('utf-8')
         cs = archive.read('installation/bootstrap/Setup.cs')

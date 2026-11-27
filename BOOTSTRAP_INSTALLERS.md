@@ -195,4 +195,4 @@ dependencies continue to use `installation/profiles.json` and its existing
 Conda/pip locks. The frontend payload is bundled; setup obtains its MAP backend from the
 fixed release specified by the included lock.
 
-Build the Linux installer with `python installation/bootstrap/build_installers.py --linux --no-windows --no-macos --output <new-output-folder>`. The generated `.sh` embeds and verifies its application archive.
+For a reproducible Linux build, extract **application.zip** from the Linux release and run its included builder with `python installation/bootstrap/build_installers.py --linux --no-windows --no-macos --source-archive <path-to-application.zip> --output <new-output-folder>`. The generated `.sh` embeds and verifies that complete source archive. Linux payloads must include the matching setup CLI; incompatible source checkouts are rejected before an installer is generated.
