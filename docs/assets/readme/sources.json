@@ -1,0 +1,29 @@
+{
+    "repository":  "https://github.com/RyanTaoLiu/Vector3DP",
+    "source_branch":  "web",
+    "source_commit":  "648f3d79bd61fdeef6a8f5ad6ce5664c22d3e6e2",
+    "exported":  "2026-12-01",
+    "modifications":  "None. Original image bytes exported with git archive and copied without alteration.",
+    "files":  [
+                  {
+                      "path":  "docs/assets/readme/workflow-overview.jpg",
+                      "source_path":  "assets/imgs/rep_imgs.jpg",
+                      "source_url":  "https://github.com/RyanTaoLiu/Vector3DP/blob/648f3d79bd61fdeef6a8f5ad6ce5664c22d3e6e2/assets/imgs/rep_imgs.jpg",
+                      "source_blob_sha1":  "1ad3deb9e5ee52828491a5b50b18b6562330ae47",
+                      "sha256":  "1bf83725740b5654f0d3a2038061570f87bbb16823805db119dee4c1dc1fc3d5",
+                      "bytes":  1490775,
+                      "width":  4251,
+                      "height":  2752
+                  },
+                  {
+                      "path":  "docs/assets/readme/printing-results.jpg",
+                      "source_path":  "assets/imgs/printingResult.jpg",
+                      "source_url":  "https://github.com/RyanTaoLiu/Vector3DP/blob/648f3d79bd61fdeef6a8f5ad6ce5664c22d3e6e2/assets/imgs/printingResult.jpg",
+                      "source_blob_sha1":  "7a90117e8a433141f510966c0b0b81119d369b0d",
+                      "sha256":  "42996a4d32a6e21144e90eafe2851bbb78e87a1b1d42b3df4c2093139408795a",
+                      "bytes":  1083967,
+                      "width":  1920,
+                      "height":  871
+                  }
+              ]
+}

@@ -3241,8 +3241,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 14867,
-    "sha256": "deaff6c4afbcc79fa0401db983e741127d7aaf0af54c709578a1c5106568529d"
+    "bytes": 18375,
+    "sha256": "4fb87bbd1e437760aa55d94db3b7906ff840715e264b12e02fcfd8c2092bd9d2"
   },
   {
     "path": "README_PRESETS.md",
@@ -7828,5 +7828,35 @@
     "path": "AGENTS.md",
     "bytes": 618,
     "sha256": "6f71a9dafa4a077f8fd7c74c2aab67b7b8b64fbce1c65e73ec63cd5c83936500"
+  },
+  {
+    "path": "README.zh-CN.md",
+    "bytes": 16794,
+    "sha256": "458787f78e1fb6546e4cb9596f1abc50b45d39be96c5687b44f66ea4ad693aa9"
+  },
+  {
+    "path": "docs/assets/logos/university-of-manchester.png",
+    "bytes": 2681,
+    "sha256": "db19670f4bbe5e69a6216c71ba5e85d345f8c31c9ab9d09101ba103fdd3b8e44"
+  },
+  {
+    "path": "docs/assets/logos/university-of-manchester.source.json",
+    "bytes": 492,
+    "sha256": "49c0f884962e30722460dbcb76f479d68813ad1ec4e1e3e5d740f29f72e639c1"
+  },
+  {
+    "path": "docs/assets/readme/printing-results.jpg",
+    "bytes": 1083967,
+    "sha256": "42996a4d32a6e21144e90eafe2851bbb78e87a1b1d42b3df4c2093139408795a"
+  },
+  {
+    "path": "docs/assets/readme/sources.json",
+    "bytes": 1646,
+    "sha256": "56247e9c318d3b453ef606af9f67930692df31d74c4548e9755325ec258785b0"
+  },
+  {
+    "path": "docs/assets/readme/workflow-overview.jpg",
+    "bytes": 1490775,
+    "sha256": "1bf83725740b5654f0d3a2038061570f87bbb16823805db119dee4c1dc1fc3d5"
   }
 ]
