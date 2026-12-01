@@ -76,7 +76,7 @@ For Terminal: bash UPDATE_MAC_UI_FIX.command --check
 Apply: bash UPDATE_MAC_UI_FIX.command
 Rollback: bash UPDATE_MAC_UI_FIX.command --rollback latest
 For a custom folder: MAP_UPDATE_ROOT="/actual/app/folder" bash UPDATE_MAC_UI_FIX.command
-Security help: https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/DOWNLOAD_SECURITY.md#macos
+Security help: https://github.com/RyanTaoLiu/Vector3DP/blob/main/DOWNLOAD_SECURITY.md#macos
 Keep Gatekeeper enabled. Local usernames/paths may appear in diagnostic logs.
 '''
  output.mkdir(parents=True,exist_ok=True)

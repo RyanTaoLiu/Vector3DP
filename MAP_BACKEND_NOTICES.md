@@ -1,9 +1,15 @@
 # MAP backend release attribution
 
+This notice describes the pinned MAP backend release assets, rather than the
+file inventory of the full Vector3DP interface checkout.
+
+Current maintained interface and documentation: [Vector3DP/main](https://github.com/RyanTaoLiu/Vector3DP/tree/main).
+
 Backend algorithms and integration: https://github.com/neelotpal-d/MAP
 These are the exact five tested backend component folders, including recorded
 maintenance patches. No GUI source, training checkpoints or user jobs are included.
-The companion interface and existing FEA retain their MultiAxisPrinting authorship:
+The companion interface and existing FEA retain their MultiAxisPrinting authorship.
+Original source baseline (historical attribution):
 https://github.com/RyanTaoLiu/MultiAxisPrinting/tree/dev2
 
 The files in this release asset are authoritative; the release tag is a repository
@@ -37,19 +43,10 @@ No new blanket licence or reassignment of third-party ownership is made.
 Repository attribution does not grant a blanket licence or transfer
 third-party rights. See `LICENSE_STATUS.md`.
 
+## Licence information
 
-# Licence information to complete before public release
-
-The source snapshot did not contain a project-wide licence or a verified licence
-for the original interface. This package preserves existing notices and adds
-the identified SIREN MIT and Bambu AGPL licence texts; it does not choose a new
-licence for the author's other work or override existing terms.
-
-- Project licence: <!-- maintainer: select applicable licence / add LICENSE -->
-- Original interface provenance and licence: <!-- maintainer: add verified details -->
-- Resource/logo and printer-reference redistribution details: <!-- add details -->
-
-The Bambu-derived sizing module already declares AGPL-3.0. Its attribution and
-terms remain applicable. This source layout is prepared for version control;
-public-release licensing metadata remains incomplete until the maintainer fills
-these items. No GitHub repository has been created or pushed.
+Vector3DP retains its existing repository licence text in [LICENSE](LICENSE).
+Imported component licences and third-party notices retain their existing terms.
+See [LICENSE_STATUS.md](LICENSE_STATUS.md) for the current component and resource
+provenance notes. This source update does not reassign authorship or replace
+component-specific licences.

@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-17",
-  "name": "MultiAxisPrinting-dev2-combined",
+  "date": "2026-12-01",
+  "name": "Vector3DP-combined",
   "profiles": [
     "win-64",
     "linux-64",
@@ -13,12 +13,13 @@
   "generated_jobs_included": false,
   "wiki": "docs/index.html",
   "start": "START_HERE.md",
-  "validation": "README.md#use-and-scope",
-  "menu_change": "Post-processing / Field orientation / Estimate support-oriented pose",
-  "shared_source": "Current presets application and numerical sources; tested portable installer/runtime policies retained.",
-  "native_evidence": "Windows, Linux CUDA/CPU and Apple Silicon CPU; Intel Mac pending. Exact new archive locally checked on Windows.",
+  "validation": "INSTALLERS.md",
+  "shared_source": "Vector3DP main interface source with MAP backend versions recorded in MAP_BACKEND_LOCK.json.",
+  "native_evidence": "See each release VERIFICATION.json for platform-specific checks and native installation limits.",
   "backend_source": "https://github.com/neelotpal-d/MAP",
   "distribution": "bundled source snapshot",
   "course_reporting_included": true,
-  "course_reporting_menu": "File / Export Course Result"
+  "course_reporting_menu": "File / Export Course Result",
+  "repository": "https://github.com/RyanTaoLiu/Vector3DP",
+  "branch": "main"
 }

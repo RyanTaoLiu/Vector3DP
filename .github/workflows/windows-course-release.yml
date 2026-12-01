@@ -9,9 +9,8 @@ on:
         default: main
         type: string
       release_tag:
-        description: New versioned Windows course release tag
+        description: New unused release tag (interface-course-YYYY-MM-DD[-revision])
         required: true
-        default: interface-windows-course-2026-11-30
         type: string
       publish:
         description: Publish the verified retained build artifact

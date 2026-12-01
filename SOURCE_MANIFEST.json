@@ -6,8 +6,8 @@
   },
   {
     "path": ".github/workflows/windows-course-release.yml",
-    "bytes": 2321,
-    "sha256": "95fa1ad122f309e040be45a815e249a622dc14655827122c54489e59fb80c8fc"
+    "bytes": 2291,
+    "sha256": "cc3a8d664f2d3b60fc6aa77764b941c4c5e12896630f3a336896ce2db4220594"
   },
   {
     "path": ".gitignore",
@@ -21,8 +21,8 @@
   },
   {
     "path": "AUTHORS.md",
-    "bytes": 397,
-    "sha256": "4525cbe4602a54d2314b36d84d648c050feec9a8ae3e57b267b1cface1467e09"
+    "bytes": 566,
+    "sha256": "4ab5db3c130dfa7d27b630dc3e9496f8082f82b2559957f3e7a83df3f4adfc97"
   },
   {
     "path": "BOOTSTRAP_INSTALLERS.md",
@@ -661,8 +661,8 @@
   },
   {
     "path": "MAP_BACKEND_NOTICES.md",
-    "bytes": 3117,
-    "sha256": "0b67107e5bd3719c58ca1a39dbd37690c3637c91a0de2782bce5856410f4f1f2"
+    "bytes": 2882,
+    "sha256": "56ada712372422af5ca3057ee3ca8c7b906a334ffe466288ca35bdafc07d2f45"
   },
   {
     "path": "MAP_BACKEND_RELEASE.json",
@@ -3236,8 +3236,8 @@
   },
   {
     "path": "PACKAGE_CONTENTS.json",
-    "bytes": 935,
-    "sha256": "570a6445b01f5cd217fe5e631ae0522c432e1b27939db7a2aa5afd1ee2a62ece"
+    "bytes": 875,
+    "sha256": "b4166bb427f658faac032e814b2bad5c5e3016fb77db905d953e084a1fe29a07"
   },
   {
     "path": "README.md",
@@ -3246,8 +3246,8 @@
   },
   {
     "path": "README_PRESETS.md",
-    "bytes": 6347,
-    "sha256": "6d52ca96ff3ff52cc6dc9151a14e0e40dc37ce04868e0caa3a29ecd32818897a"
+    "bytes": 5808,
+    "sha256": "3e7083063cff98b4770ce9a69de37880d4f20b2bfe17c6411d732f22949b1dbb"
   },
   {
     "path": "START_HERE.md",
@@ -6596,8 +6596,8 @@
   },
   {
     "path": "docs/verification.html",
-    "bytes": 5421,
-    "sha256": "b976bb9d04c3de9f59e1576722df66f504a9970360716f588bb9278e084a5eec"
+    "bytes": 4545,
+    "sha256": "7c69910a3cbcbc74d1100cdc28b8e5516dc63b26f6f781ec10dff974b2f835d2"
   },
   {
     "path": "docs/workflow-fea.html",
@@ -7101,13 +7101,13 @@
   },
   {
     "path": "installation/bootstrap/build_installers.py",
-    "bytes": 19942,
-    "sha256": "130994db67fc3e6d6f687739a8ae836aa9646260ee20a0ac2ce4db3657b1b975"
+    "bytes": 20037,
+    "sha256": "0208a101ac600a9ff6ac1803c367e1b380cb3faf7a48bad870fe43ed03d7e8b9"
   },
   {
     "path": "installation/bootstrap/ci_windows_release.py",
-    "sha256": "761c76ddf266707306162e33f6e06e29f413fbcc6f35e2c78e934eccf42a1ca1",
-    "bytes": 11861
+    "sha256": "c76eb4b5bbfd56002b89a490892fe85d05b35c4046aedc6841e9bd0cee947b31",
+    "bytes": 11895
   },
   {
     "path": "installation/bootstrap/downloads.json",
@@ -7361,8 +7361,8 @@
   },
   {
     "path": "installation/updates/build_mac_ui_fix.py",
-    "sha256": "d6db7051557c988513adf904e4eb760124ce0c543c536076dcbe8c96c8a3179d",
-    "bytes": 5363
+    "sha256": "c41dd287001e71db00c387174ea6edd12fff8758dcd5393be73c61841e1ab182",
+    "bytes": 5355
   },
   {
     "path": "launch.py",

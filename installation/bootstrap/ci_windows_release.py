@@ -110,7 +110,7 @@ This release also includes macOS and Linux installers built from the same source
 
 def publish(output, tag):
     repo = os.environ['GITHUB_REPOSITORY']
-    assert repo == 'RyanTaoLiu/MultiAxisPrinting'
+    assert repo == 'RyanTaoLiu/Vector3DP', 'Publish only to the primary Vector3DP repository'
     token = os.environ['GITHUB_TOKEN']
     expected_commit = source_commit()
     verification = read(output / 'VERIFICATION.json')
@@ -146,8 +146,8 @@ Setup provides its own Python environment with automatic CUDA/CPU selection.
 macOS: extract **MultiAxisPrinting-Setup-macOS.zip** and open **Install MultiAxisPrinting.app**.
 Linux: run **bash MultiAxisPrinting-Setup-Linux.sh**.
 
-Includes obsolete parameter-widget callback cleanup, current course inputs and
-Mac cold-start self-check progress markers with a bounded 600-second GUI timeout.
+Includes current interface fixes and course inputs. Refresh course notes separately:
+https://github.com/RyanTaoLiu/Vector3DP/blob/main/COURSE_NOTES.md
 
 See **SHA256SUMS.txt** and **VERIFICATION.json** for the exact source and checks.
 The Windows CI build passed source/native-helper integrity checks, the compiled
