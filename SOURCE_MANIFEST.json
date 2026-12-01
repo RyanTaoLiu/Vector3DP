@@ -21,8 +21,8 @@
   },
   {
     "path": "AUTHORS.md",
-    "bytes": 566,
-    "sha256": "4ab5db3c130dfa7d27b630dc3e9496f8082f82b2559957f3e7a83df3f4adfc97"
+    "bytes": 850,
+    "sha256": "1fb551a394fd0e0c31a0f8d6d467e0ab206b78536980315330b2b1a665b2892b"
   },
   {
     "path": "BOOTSTRAP_INSTALLERS.md",
@@ -616,8 +616,8 @@
   },
   {
     "path": "DOWNLOAD_SECURITY.md",
-    "bytes": 5269,
-    "sha256": "70bce031c69ca524f2c862e2d967d403ea12d4967d7bd46025e30c04f5511dc5"
+    "bytes": 5003,
+    "sha256": "a26e31a754126dab406144667afa9701e9075946eab61ac22a88ea844cac1c76"
   },
   {
     "path": "ENVIRONMENTS",
@@ -626,8 +626,8 @@
   },
   {
     "path": "EXISTING_MAC_UPDATE.md",
-    "sha256": "b81d4c1976beb1c0ad710ea9ad0fec54075ca17e00118d7c4fa5a18610462a98",
-    "bytes": 1642
+    "sha256": "2303555397fc53734b14df6e283dccc25b20c1c87c65308a3b83912e8657ff9b",
+    "bytes": 2465
   },
   {
     "path": "GENERAL_EXPORTS.md",
@@ -641,8 +641,8 @@
   },
   {
     "path": "INSTALLERS.md",
-    "bytes": 25626,
-    "sha256": "461fb89d5fdc0f6be26b93ac544a63bf1b4594bfa081ec5a502cfecdd05122b5"
+    "bytes": 25611,
+    "sha256": "77b2fb352f089ccede11d3687ee504ce5a8ecc5a4010e7dc3f5cff3ca32a582d"
   },
   {
     "path": "LICENSE_STATUS.md",
@@ -3241,8 +3241,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 18375,
-    "sha256": "4fb87bbd1e437760aa55d94db3b7906ff840715e264b12e02fcfd8c2092bd9d2"
+    "bytes": 11618,
+    "sha256": "9827b777dafbd67480f8328beba3e4859a5c7bcfc3ee4ff48081c55fec0e5259"
   },
   {
     "path": "README_PRESETS.md",
@@ -4416,8 +4416,8 @@
   },
   {
     "path": "docs/download-security.html",
-    "bytes": 6814,
-    "sha256": "deca7240e115eae49426e67f43a7e7cbdd766dcef0596a7dfaaaf23ad864384b"
+    "bytes": 6728,
+    "sha256": "7beb9868b8105697f85a6234fb1ae16df6ff328972ef9ab59769008d6afa4741"
   },
   {
     "path": "docs/draft-toolpaths.html",
@@ -4441,8 +4441,8 @@
   },
   {
     "path": "docs/installation.html",
-    "bytes": 8482,
-    "sha256": "09af1445ba17825e8a46a910d1144ba36cb18e1370e8ca7bff4a7bb6c244eb87"
+    "bytes": 8527,
+    "sha256": "3679aa4519d4a2c8839cba5c264f4b6854ba976a9dbb0576a325e8a4050db182"
   },
   {
     "path": "docs/logs.html",
@@ -7101,8 +7101,8 @@
   },
   {
     "path": "installation/bootstrap/build_installers.py",
-    "bytes": 20037,
-    "sha256": "0208a101ac600a9ff6ac1803c367e1b380cb3faf7a48bad870fe43ed03d7e8b9"
+    "bytes": 20370,
+    "sha256": "612cd92c16e8290be1b7628cdee71d50be21f750eafb2c30c78256861770fce7"
   },
   {
     "path": "installation/bootstrap/ci_windows_release.py",
@@ -7361,8 +7361,8 @@
   },
   {
     "path": "installation/updates/build_mac_ui_fix.py",
-    "sha256": "c41dd287001e71db00c387174ea6edd12fff8758dcd5393be73c61841e1ab182",
-    "bytes": 5355
+    "sha256": "eb52ced74ad7b741bdedcb5888e5f3a7e6a848bf8976ec9430eafa8a5d9fb256",
+    "bytes": 5515
   },
   {
     "path": "launch.py",
@@ -7831,8 +7831,8 @@
   },
   {
     "path": "README.zh-CN.md",
-    "bytes": 16794,
-    "sha256": "458787f78e1fb6546e4cb9596f1abc50b45d39be96c5687b44f66ea4ad693aa9"
+    "bytes": 10990,
+    "sha256": "4d35abb43befc433a3d412cb4125fb1d73f1f392d2f48e4c51a2ce8b02b4e44d"
   },
   {
     "path": "docs/assets/logos/university-of-manchester.png",

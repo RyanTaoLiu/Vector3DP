@@ -20,7 +20,7 @@ Official reference: [Microsoft — SmartScreen reputation and policy restriction
 
 ## macOS
 
-**Installer entry points:** the `.app` opens Terminal; the sibling `.command` runs the same installer through Bash. If Finder reports **“The file can’t be found”** for the `.app`, use the [Terminal steps in the Mac installation guide](https://github.com/RyanTaoLiu/Vector3DP/blob/main/INSTALLERS.md#macos). Keep the whole extracted folder together: the `.command` uses files inside the `.app` bundle.
+**Installer wrapper cannot open or says “The file can’t be found”? Try Bash first.** Open Terminal, type `bash` and a space, drag **Install MultiAxisPrinting.command** into it, and press Return. Keep the full extracted folder together: this command uses the installer and payload inside the `.app`. It runs the same installer; see the [Mac setup guide](INSTALLERS.md#macos).
 
 **“Apple could not verify”, “developer cannot be verified” or an unidentified-developer/notarization warning:** confirm the source and ZIP checksum, extract the entire ZIP, and try opening **Install MultiAxisPrinting.app** once. Then open **System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** for that named app when offered. Confirm **Open** in the follow-up prompt. An organisation may restrict this option; ask its administrator if unavailable.
 
@@ -32,7 +32,7 @@ To check the original downloaded ZIP, open Terminal:
 shasum -a 256 "$HOME/Downloads/MultiAxisPrinting-Setup-macOS.zip"
 ```
 
-Keep the extracted ZIP contents together. If double-clicking a trusted `.command` file opens a text editor, the supplied command is also a Terminal entry point: type `bash` followed by a space, drag **Install MultiAxisPrinting.command** into Terminal, and press Return. This is an alternative launcher, not a remedy for a malware or damaged-app alert.
+The Bash entry point is an alternative launcher; it does not override a malware, damaged-app or checksum alert.
 
 Official reference: [Apple — Open apps safely on your Mac](https://support.apple.com/en-gb/102445).
 

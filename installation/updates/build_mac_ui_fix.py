@@ -66,19 +66,7 @@ on run argv
 end run
 APPLESCRIPT
 '''
- readme='''Close MultiAxisPrinting, extract the complete ZIP, and open Update MultiAxisPrinting.app.
-Wait for Update verified. Restart with your existing application shortcut.
-This targets the November 27 package and changes two Python files plus integrity metadata.
-No dependencies, native libraries, settings, models or projects are replaced.
-It fixes callbacks to deleted parameter widgets and adds bounded cold-start self-check diagnostics.
-Unknown local edits or dependency profiles stop before writes. Native Mac retesting remains required.
-For Terminal: bash UPDATE_MAC_UI_FIX.command --check
-Apply: bash UPDATE_MAC_UI_FIX.command
-Rollback: bash UPDATE_MAC_UI_FIX.command --rollback latest
-For a custom folder: MAP_UPDATE_ROOT="/actual/app/folder" bash UPDATE_MAC_UI_FIX.command
-Security help: https://github.com/RyanTaoLiu/Vector3DP/blob/main/DOWNLOAD_SECURITY.md#macos
-Keep Gatekeeper enabled. Local usernames/paths may appear in diagnostic logs.
-'''
+ readme='Close MultiAxisPrinting and extract the complete ZIP.\nUse Bash first: open Terminal, type bash and a space, drag\nUPDATE_MAC_UI_FIX.command into it and press Return.\nUpdate MultiAxisPrinting.app is an optional wrapper for the same command.\nWait for Update verified. Restart with your existing application shortcut.\nThis targets the November 27 package and changes two Python files plus integrity metadata.\nNo dependencies, native libraries, settings, models or projects are replaced.\nIt fixes callbacks to deleted parameter widgets and adds bounded cold-start self-check diagnostics.\nUnknown local edits or dependency profiles stop before writes. Native Mac retesting remains required.\nFor Terminal: bash UPDATE_MAC_UI_FIX.command --check\nApply: bash UPDATE_MAC_UI_FIX.command\nRollback: bash UPDATE_MAC_UI_FIX.command --rollback latest\nFor a custom folder: MAP_UPDATE_ROOT="/actual/app/folder" bash UPDATE_MAC_UI_FIX.command\nSecurity help: https://github.com/RyanTaoLiu/Vector3DP/blob/main/DOWNLOAD_SECURITY.md#macos\nKeep Gatekeeper enabled. Local usernames/paths may appear in diagnostic logs.\n'
  output.mkdir(parents=True,exist_ok=True)
  dest=output/NAME
  def member(z,n,b,executable=False):

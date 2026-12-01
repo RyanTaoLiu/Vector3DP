@@ -65,10 +65,8 @@ Follow [manual setup](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_
 ### macOS
 
 1. Close the interface. Extract the entire `MultiAxisPrinting-Setup-macOS.zip` and keep its contents together.
-2. Choose either entry point:
-   - **Install MultiAxisPrinting.app:** opens Terminal and starts setup.
-   - **Install MultiAxisPrinting.command:** open Terminal, type `bash` followed by a space, drag this file into Terminal, and press Return. This runs the same setup directly through Bash.
-3. If Finder reports **“The file can’t be found”** for the `.app`, use the Terminal method above. Keep the `.app` bundle in place: the sibling `.command` needs its `Contents/Resources/Install.command` script and payload.
+2. If the installer `.app` does not open or Finder reports **“The file can’t be found”**, try the **Bash entry point first**, before repair or an update patch: open Terminal, type `bash` followed by a space, drag **Install MultiAxisPrinting.command** into Terminal, and press Return.
+3. **Install MultiAxisPrinting.app** is the optional clickable wrapper for the same setup. Keep the entire extracted folder together: the sibling `.command` needs the `.app` bundle's installer script and payload.
 4. Follow the setup prompts, including Apple's Command Line Tools prompts if requested. Both entry points install the same code, dependencies and destination; there is no need to run both.
 5. After setup passes, open **MultiAxisPrinting.app** in your Home folder's **Applications** directory (`~/Applications`), not the installer. **MultiAxisPrinting Instructions.app** there opens the course guide.
 
