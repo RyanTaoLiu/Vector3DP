@@ -89,7 +89,7 @@ Choose one method. **Already have the application files? Skip downloading and us
 
 | Method | Do this |
 |---|---|
-| Source ZIP — all platforms | [Download the dev2 source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
+| Source ZIP — all platforms | [Download the main source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
 | Git clone | Run the command below in the folder where you keep source code. |
 
 The same source ZIP or clone is used on Windows, macOS and Linux. Setup selects
@@ -168,8 +168,8 @@ See [AUTHORS.md](AUTHORS.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md
   Sampled collision checks do not certify continuous motion or physical printing.
 
 Generated jobs, checkpoints, environments, caches and experiment reports are excluded. Required printer reference/template inputs and
-the bundled test models are retained. Licensing placeholders inherited from the
-source are recorded in LICENSE_STATUS.md; no new blanket licence is assigned.
+the bundled test models are retained. See [LICENSE](LICENSE) for the existing
+repository licence and [LICENSE_STATUS.md](LICENSE_STATUS.md) for component terms and notices.
 
 ## Current course notes: all platforms
 

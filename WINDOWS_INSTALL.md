@@ -28,7 +28,7 @@ Choose one source:
 
 | Method | Do this |
 |---|---|
-| Source ZIP — all platforms | [Download the dev2 source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
+| Source ZIP — all platforms | [Download the main source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
 | Git clone | Run the command below if Git is available. Otherwise choose a ZIP. |
 
 The same source ZIP or clone is used on Windows, macOS and Linux. Setup selects

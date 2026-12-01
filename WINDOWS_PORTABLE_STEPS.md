@@ -10,7 +10,7 @@ automatically; no checksum knowledge is needed.
 
 **1. Get the application files. Already have them? Skip this step.**
 
-Use the [shared dev2 source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip) or an existing `main` clone.
+Use the [shared main source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip) or an existing `main` clone.
 Extract a ZIP and locate the folder containing `setup.py` and `launch.py`.
 This source is shared by Windows, macOS and Linux. See [download choices](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup).
 GitHub may ask you to sign in. After extracting a source ZIP or cloning, skip the optional release-package extraction below.

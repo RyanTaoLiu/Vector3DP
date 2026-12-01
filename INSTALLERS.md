@@ -60,7 +60,7 @@ Explorer's address bar, then open the appropriate `versions` folder.
 <a id="alternative-windows-setup"></a>
 #### Manual setup
 
-Follow [manual setup](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup). Already have Conda? Reuse it. Already have the application ZIP, a GitHub dev2 source ZIP or a clone? Use that folder and skip downloading.
+Follow [manual setup](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup). Already have Conda? Reuse it. Already have the application ZIP, a GitHub main source ZIP or a clone? Use that folder and skip downloading.
 
 ### macOS
 
@@ -165,7 +165,7 @@ data are not moved automatically.
 
 ## Manual installation (optional)
 
-Use the shared dev2 source ZIP or clone on any supported operating system. Already have a complete application folder? Use it and skip downloading.
+Use the shared main source ZIP or clone on any supported operating system. Already have a complete application folder? Use it and skip downloading.
 It creates the application's Python environment and installs its dependencies.
 
 #### Step 1: install Miniforge once
@@ -214,7 +214,7 @@ Choose one method. **Already have the application files? Skip downloading and us
 
 | Method | Do this |
 |---|---|
-| Source ZIP — all platforms | [Download the dev2 source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
+| Source ZIP — all platforms | [Download the main source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
 | Git clone | Run the command below in the folder where you keep source code. |
 
 The same source ZIP or clone is used on Windows, macOS and Linux. Setup selects
