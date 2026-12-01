@@ -5,6 +5,10 @@ reviewed. Parameter-model inheritance carries the parent's presentation choices.
 """
 
 ADVANCED_PARAMETER_FIELDS = {
+    # These forms declare advanced fields in metadata or inherit a reviewed form.
+    'JointLayerPathBeta': set(),
+    'LoadJointLayerPathBeta': set(),
+    'BambuA1MiniExport': set(),
     'WorkerCalibration': set(),
     'InterpolationField': {'guide_tolerance_mm'},
     'PlanarSlicer': {'max_layers'},

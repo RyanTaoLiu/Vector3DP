@@ -53,11 +53,18 @@ display or graphics driver. Headless checks are separate from actual GUI renderi
 ## Manual setup and environments
 
 Follow the [numbered manual setup](INSTALLERS.md#manual-installation-optional).
-Use the named `application.zip` download linked there; it includes the matching
-setup scripts, native assets and dependency locks. Run setup once and launch later:
+Use the interface repository's shared **main** source ZIP or a **main** clone
+on any supported operating system. An existing complete release-ZIP folder also works. Use the folder containing `setup.py` and `launch.py`; it must
+include the matching native assets and dependency locks. Reuse existing Conda.
+For a first installation, run setup:
 
 ```text
 python setup.py --device auto
+```
+
+After **Setup passed**, launch:
+
+```text
 python launch.py --installed-runtime
 ```
 

@@ -1,15 +1,14 @@
-# Licence information to complete before public release
+# Licence information
 
-The source snapshot did not contain a project-wide licence or a verified licence
-for the original interface. This package preserves existing notices and adds
-the identified SIREN MIT and Bambu AGPL licence texts; it does not choose a new
-licence for the author's other work or override existing terms.
+Vector3DP retains its existing GPL-3.0 licence text in [LICENSE](LICENSE).
+The imported interface/backend authorship, component-specific licence texts and
+third-party notices remain in their existing files and folders. This source sync
+does not replace those component terms.
 
-- Project licence: <!-- maintainer: select applicable licence / add LICENSE -->
-- Original interface provenance and licence: <!-- maintainer: add verified details -->
-- Resource/logo and printer-reference redistribution details: <!-- add details -->
+The source includes SIREN MIT and Bambu AGPL licence texts. See [AUTHORS.md](AUTHORS.md),
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the licences under `third_party/`.
+The Bambu-derived sizing module declares AGPL-3.0; its attribution and terms remain applicable.
 
-The Bambu-derived sizing module already declares AGPL-3.0. Its attribution and
-terms remain applicable. This source layout is prepared for version control;
-public-release licensing metadata remains incomplete until the maintainer fills
-these items. No GitHub repository has been created or pushed.
+The imported snapshot did not fully record original-interface and resource/logo
+redistribution details. Maintainers should retain and verify those original notices
+when preparing distributions.

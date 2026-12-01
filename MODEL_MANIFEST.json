@@ -51,7 +51,7 @@
     "file": "emnbossed_Shape_z_up.vtp",
     "bytes": 16045790,
     "sha256": "dd6f040ef4462e13cf4b4508e1ac01fd87fd2d4ab9b61e963de16131f73c1472",
-    "source": "User-provided Downloads/Yuhu8.obj",
+    "source": "User-provided embossed-shape OBJ",
     "transformation": "RX=90 degrees, centre XY, minimum Z=0; no remeshing or scaling"
   }
 ]

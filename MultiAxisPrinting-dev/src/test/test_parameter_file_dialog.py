@@ -8,7 +8,7 @@ from uuid import uuid4
 from PyQt5 import sip
 from PyQt5.QtCore import QTimer,Qt,QEvent
 from PyQt5.QtTest import QTest,QSignalSpy
-from PyQt5.QtWidgets import QApplication,QFileDialog,QDialogButtonBox
+from PyQt5.QtWidgets import QApplication,QFileDialog,QDialogButtonBox,QLineEdit,QMessageBox
 from algorithms.algorithmWidget import AlgorithmWidget
 from algorithms.toolpathExport.bambuA1 import BambuA1Export
 from components.meshView.meshTreeModel import MeshTreeModel
@@ -41,6 +41,15 @@ class ParameterFileDialogTests(unittest.TestCase):
             seen.append((dialog.parentWidget() is self.widget,dialog.testOption(QFileDialog.DontUseNativeDialog),dialog.acceptMode()))
             if save:
                 dialog.setDirectory(str(self.folder));dialog.selectFile('Selected café.gcode.3mf')
+                # QFileDialog can asynchronously restore the previous filename
+                # when changing directory. Type the intended choice after that
+                # event before pressing the real Save button.
+                def finish_save():
+                    editor=dialog.findChild(QLineEdit,'fileNameEdit')
+                    editor.setText('Selected café.gcode.3mf')
+                    QTest.mouseClick(dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Save),Qt.LeftButton)
+                QTimer.singleShot(25,finish_save)
+                return
             box=dialog.findChild(QDialogButtonBox)
             QTest.mouseClick(box.button(QDialogButtonBox.Save if save else QDialogButtonBox.Cancel),Qt.LeftButton)
         QTimer.singleShot(10,respond)
@@ -95,5 +104,30 @@ class ParameterFileDialogTests(unittest.TestCase):
             return 0
         with patch('utils.pyqtGraph.fileParameter.sys.platform','linux'),patch.object(QFileDialog,'exec',cancel):
             self.assertIsNone(parameter_file_picker(self.widget,dict(fileMode='AnyFile',options=['DontResolveSymlinks'])))
+
+    def test_host_missing_open_path_is_blocked_and_cancel_keeps_owner(self):
+        seen=[]
+        def enter_missing_path():
+            dialog=next((d for d in self.app.topLevelWidgets() if isinstance(d,QFileDialog) and d.isVisible()),None)
+            if dialog is None:
+                QTimer.singleShot(10,enter_missing_path);return
+            editor=dialog.findChild(QLineEdit,'fileNameEdit')
+            editor.setText('missing-owned-input.vtu')
+            def check_and_cancel():
+                button=dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Open)
+                seen.append(button.isEnabled())
+                dialog.reject()
+            QTimer.singleShot(25,check_and_cancel)
+        QTimer.singleShot(25,enter_missing_path)
+        # Safety timer belongs only to this fixture, never a user's dialog.
+        def safety_cancel():
+            for dialog in self.app.topLevelWidgets():
+                if isinstance(dialog,QFileDialog) and dialog.parentWidget() is self.widget:dialog.reject()
+        timer=QTimer(self.widget);timer.setSingleShot(True);timer.timeout.connect(safety_cancel);timer.start(3000)
+        try:
+            selected=parameter_file_picker(self.widget,dict(fileMode='ExistingFile',directory=str(self.folder),options=['DontUseNativeDialog']))
+        finally:timer.stop()
+        self.assertIsNone(selected);self.assertEqual(seen,[False])
+        self.assertTrue(self.widget.isVisible());self.assertFalse(self.widget._is_closing)
 
 if __name__=='__main__':unittest.main()

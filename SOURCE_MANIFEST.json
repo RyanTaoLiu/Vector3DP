@@ -5,6 +5,11 @@
     "sha256": "e6f5adb0de9d3073f8acc9dba920e70d2fd153374cef10ef5406ced148828f7e"
   },
   {
+    "path": ".github/workflows/windows-course-release.yml",
+    "bytes": 2321,
+    "sha256": "95fa1ad122f309e040be45a815e249a622dc14655827122c54489e59fb80c8fc"
+  },
+  {
     "path": ".gitignore",
     "bytes": 1394,
     "sha256": "3d71ddeac95fe4b9eba12089d6416fb05eead65491045953b3984de3a08b1628"
@@ -25,9 +30,14 @@
     "sha256": "387d3e7ec131ed97e189c82604e9a5f8ab7627e6b7d9c79eb4480993a6912d90"
   },
   {
+    "path": "COURSE_NOTES.md",
+    "bytes": 3249,
+    "sha256": "b15b25728d37b7e2fcfe5b5acef94533430a3ad246d29e15a7e0977eea666638"
+  },
+  {
     "path": "COURSE_SLICING.md",
-    "bytes": 15900,
-    "sha256": "b55c32efe42e0353ed46eb105424a7237c232eca9ee795c3db415ca69e1be780"
+    "bytes": 18131,
+    "sha256": "c59174417326a8ffbcecb6223fc4491c80cb16352a6121cf37cc49a927ddc15d"
   },
   {
     "path": "CurvedSupportGenerator/AUTHORS.md",
@@ -606,8 +616,8 @@
   },
   {
     "path": "DOWNLOAD_SECURITY.md",
-    "bytes": 2466,
-    "sha256": "3c657b694f1b6101c451ee919ff992bdb238408eb56a846d06a85d824d8194e3"
+    "bytes": 5269,
+    "sha256": "70bce031c69ca524f2c862e2d967d403ea12d4967d7bd46025e30c04f5511dc5"
   },
   {
     "path": "ENVIRONMENTS",
@@ -616,8 +626,8 @@
   },
   {
     "path": "EXISTING_MAC_UPDATE.md",
-    "bytes": 2422,
-    "sha256": "1e869c69cfb7403847b3c23ed185ed83398b89a2fdaf56e29de2b9b02cdc7c24"
+    "sha256": "b81d4c1976beb1c0ad710ea9ad0fec54075ca17e00118d7c4fa5a18610462a98",
+    "bytes": 1642
   },
   {
     "path": "GENERAL_EXPORTS.md",
@@ -626,18 +636,18 @@
   },
   {
     "path": "INSTALL.md",
-    "bytes": 6405,
-    "sha256": "4e5d94db99470fd4ba45168aa946ffa0957a2695d9d386bbf613a71f701013f3"
+    "bytes": 6630,
+    "sha256": "81b59dbb67bcd8f057079f8438bb8be1ac02dd4db08552be40f732d249b52dc4"
   },
   {
     "path": "INSTALLERS.md",
-    "bytes": 22523,
-    "sha256": "3a7998607471cf36fe72787b17a3bcc870389c40d1336ec2fecb4128c96f4c06"
+    "bytes": 25626,
+    "sha256": "a8572ae6f23a6b6e64938fe04b81b1c1a13719359c3165d09fbf11e58ebf8110"
   },
   {
     "path": "LICENSE_STATUS.md",
-    "bytes": 909,
-    "sha256": "d526084f309032a7613dab330876b3592390deaa7053b2425bd7e3e9148162c0"
+    "bytes": 769,
+    "sha256": "91e0e9d57f8fc110f262c95b1de4c5e83e588312b462c7035cb06c9213300504"
   },
   {
     "path": "MAP_BACKEND_DOWNLOAD.md",
@@ -666,8 +676,8 @@
   },
   {
     "path": "MODEL_MANIFEST.json",
-    "bytes": 2245,
-    "sha256": "d98893a7a7ccba8c728796bee9ca340a6d9b862be825af2d1a578a0828e1f4ec"
+    "bytes": 2187,
+    "sha256": "eabb1042ea59e1a37c46805069ec40d98db648af25dab5545ce413465091587b"
   },
   {
     "path": "MultiAxisFieldGenerator/.gitignore",
@@ -891,8 +901,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/.gitignore",
-    "bytes": 749,
-    "sha256": "fa3f317ede9cb653a92607843397c477c743fb5e721f8acd7d47ad92320d9538"
+    "bytes": 785,
+    "sha256": "46dcdf33ae9a83dbda6768fe6063390f048301f4a113a3901a437aae5ac69b78"
   },
   {
     "path": "MultiAxisPrinting-dev/CONTACT_STAGED_GROWTH.md",
@@ -1003,6 +1013,11 @@
     "path": "MultiAxisPrinting-dev/data/mesh/dome_scalarField.txt",
     "bytes": 217224,
     "sha256": "38a682eaee3f9f352db47eb66797ef9cb78906a9572edc750fdec604890f81b1"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/data/mesh/emnbossed_Shape_z_up.vtp",
+    "bytes": 16045790,
+    "sha256": "dd6f040ef4462e13cf4b4508e1ac01fd87fd2d4ab9b61e963de16131f73c1472"
   },
   {
     "path": "MultiAxisPrinting-dev/data/mesh/fertility_z_up.obj",
@@ -1691,13 +1706,13 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/algorithmThreadWrapper.py",
-    "bytes": 2066,
-    "sha256": "a8a34f6745b1b62835bcf2b42fa8c32d62e114f740e31eec0ff06b3e98cb1f11"
+    "bytes": 2221,
+    "sha256": "e3f25d55f1a960b9eff5f49ae47dedcfe5f2dd99f9bbe990f975f866b5cb6a80"
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/algorithmWidget.py",
-    "bytes": 34045,
-    "sha256": "10401303c377fe51d63e1eda708e9f891634c79c5ca537288ac0e76bf4046ac7"
+    "bytes": 35542,
+    "sha256": "4b412369e397723284413decc87369da642f0a3e80fa5626a89777b12de44070"
   },
   {
     "path": "MultiAxisPrinting-dev/src/algorithms/collisionDetect/collectionDetectLayers.py",
@@ -2170,6 +2185,11 @@
     "sha256": "0a3861ff07fe8c12080bfe30c03acf1739e935ff3005299eb9286c1a3e40cfb0"
   },
   {
+    "path": "MultiAxisPrinting-dev/src/test/test_algorithm_progress.py",
+    "bytes": 2955,
+    "sha256": "4f073137aa9531b0359237896bbaa7009d5fc154a3b702761398673982a524e3"
+  },
+  {
     "path": "MultiAxisPrinting-dev/src/test/test_algorithm_widget.py",
     "bytes": 9184,
     "sha256": "1ad2642f05b9e600a5a1b024b621537538f32b9867d6c83105ab62fc95a92c1f"
@@ -2281,8 +2301,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_direct_guide_slicer.py",
-    "bytes": 9868,
-    "sha256": "9b03997591c1a1acf590fe894f58bdced82a673e35f20be53ba46f56a0c6d3f6"
+    "bytes": 9878,
+    "sha256": "01e2674e55dac485e4152b8afffc6f769746417c4623ac6ff63def99e72096c4"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_disabled_base_band.py",
@@ -2348,6 +2368,11 @@
     "path": "MultiAxisPrinting-dev/src/test/test_field_dialog_alignment.py",
     "bytes": 13056,
     "sha256": "f41451c77723181e79cd240d31fa37aa7c7302997a98489b6350a475767da623"
+  },
+  {
+    "path": "MultiAxisPrinting-dev/src/test/test_field_dialog_lifecycle.py",
+    "bytes": 3979,
+    "sha256": "a5dab4291a4c926f868b661503959602ded7414fe0de7325359b964d0fa78238"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_field_log_context.py",
@@ -2525,6 +2550,11 @@
     "sha256": "d5dd7b2ef3b46cb6d202540fde067479fe818561fd78c752a51c4766899d18ce"
   },
   {
+    "path": "MultiAxisPrinting-dev/src/test/test_morning_ui_lifecycle_20261127.py",
+    "bytes": 4665,
+    "sha256": "cf0a2d8a08784e0bebb5bf0c080d01bbd3751b35e2892ab89f0ba33b034970ec"
+  },
+  {
     "path": "MultiAxisPrinting-dev/src/test/test_neural_slicing_quality.py",
     "bytes": 4563,
     "sha256": "ec4f6fcd2ff5bbd3be0513eaa3e3d93c383f44199e7e8192f570a4afd90fdac3"
@@ -2571,8 +2601,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_parameter_file_dialog.py",
-    "bytes": 5684,
-    "sha256": "75f22252e140fd453c07c49e6a5ea763bef720ae9923718a3fa7e3665c64ac19"
+    "bytes": 7770,
+    "sha256": "845e7360db55db3a4964450e78d60a35f884ba338c239af4ee88a8e58f1b832d"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_pipeline_redundancies.py",
@@ -2691,8 +2721,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_saved_field_comparison.py",
-    "bytes": 6537,
-    "sha256": "f76e4f9624a4dd2f00b34d35cef0e7f67d594045f76be87d7361a66a27465803"
+    "bytes": 9438,
+    "sha256": "9c9152643faeddcc8377f3e369b457fe1e1808bab82b407feb2a6440abde3eb5"
   },
   {
     "path": "MultiAxisPrinting-dev/src/test/test_saved_height_threshold_policy.py",
@@ -2945,6 +2975,11 @@
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
+    "path": "MultiAxisPrinting-dev/src/utils/algorithmProgress.py",
+    "bytes": 5384,
+    "sha256": "b97d72152a798534d86d79b82bd1ef9972631b78739335df8c1240f143b9408b"
+  },
+  {
     "path": "MultiAxisPrinting-dev/src/utils/applicationTheme.py",
     "bytes": 2113,
     "sha256": "8ed740f2c39786bbe9ec0e8130d02c69583d360e1c3f16e3fac8e07efb446333"
@@ -2976,8 +3011,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/fieldDialogPresentation.py",
-    "bytes": 10344,
-    "sha256": "946fd73f27df0ba9a3c406018d9c47d7aef0ca94fa8fb5391bbf54c95b79a158"
+    "bytes": 11539,
+    "sha256": "42022263031f47d75da03705fae4df4dc1066e19cbdb2d63b9042b4da8284104"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/fieldLogContext.py",
@@ -3081,8 +3116,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/projectedPipeline.py",
-    "bytes": 25304,
-    "sha256": "9897877c678ff60f87029168179d505b545b62a01c0897f827d173f98dc5cbbb"
+    "bytes": 25551,
+    "sha256": "69bce30419c42518987ecd44661b14caf9a98385306f3df27a42365e1d27d1ec"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/projectedRuntime.py",
@@ -3096,8 +3131,8 @@
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/pyqtGraph/parameterPresentation.py",
-    "bytes": 14967,
-    "sha256": "ffe8fd98114214699787d3ca748321b2906bf555c09f102c1f3b8fec010f3614"
+    "bytes": 15155,
+    "sha256": "e95cd6b8a5bb9ffd5c56252dc6da1a07e95a57bfbbeeab4ebba8365dfec03f4f"
   },
   {
     "path": "MultiAxisPrinting-dev/src/utils/pyqtGraph/pydanticParameterWidget.py",
@@ -3206,8 +3241,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 11938,
-    "sha256": "a2cd0e7fccb257a751e88d62c57f6cfaf596e7d1f827d97fa19b9665fd9b9286"
+    "bytes": 14852,
+    "sha256": "72a30fb42f6130ef9ac080e17362220532ae7764093dfbfe387ace0be4c65f70"
   },
   {
     "path": "README_PRESETS.md",
@@ -3216,8 +3251,8 @@
   },
   {
     "path": "START_HERE.md",
-    "bytes": 1562,
-    "sha256": "c0e9b708284f770c459676d14b1dc1fc6f0a94d03938c5b62a058711615e8740"
+    "bytes": 2657,
+    "sha256": "68dec3b57d57d25b3c3175beedaf7df423dee6a8bd6c7aae459bd104c6b2d536"
   },
   {
     "path": "SURFACE_FIELD_TOOLPATHS.md",
@@ -3226,8 +3261,8 @@
   },
   {
     "path": "TEST_MODELS.md",
-    "bytes": 2861,
-    "sha256": "a864122e626452b9a7d366efc5b79f52e14e400f18fd3e5bca2fcee66b699d0e"
+    "bytes": 3332,
+    "sha256": "7739303ab0cb802c59c1b983167cc5c0eb06b4e5514270c791df30a2c68d4b6f"
   },
   {
     "path": "THIRD_PARTY_NOTICES.md",
@@ -3561,8 +3596,8 @@
   },
   {
     "path": "UPDATE_INTERFACE.md",
-    "bytes": 2998,
-    "sha256": "486b29537e895086e4a1e99d5707fbcf273ca5c298566fb1859be68877a48993"
+    "bytes": 3312,
+    "sha256": "7b7ca607e8da291dc4070cbce21829b481045e52fa5eade6d8ae49a2b0227bb7"
   },
   {
     "path": "VERSION",
@@ -3571,13 +3606,18 @@
   },
   {
     "path": "WINDOWS_CUDA_SETUP.md",
-    "bytes": 1543,
-    "sha256": "10e4eb3418d39b76f07b251ddfdc31b519d013152817c97f5a832461a4e2ac94"
+    "bytes": 1823,
+    "sha256": "cfb2417cf1415c032ddfd15a360d2282d472c00c256be12c07a258c000135e1d"
   },
   {
     "path": "WINDOWS_INSTALL.md",
-    "bytes": 3702,
-    "sha256": "0dfbeeaf9318815bb5557645b3da86947958964b73d1db5382c81484d04afe36"
+    "sha256": "b368256b5f450cef5042f2e7945157f8872f2dd21d16b7b39b48c1d41e46db4b",
+    "bytes": 9998
+  },
+  {
+    "path": "WINDOWS_PORTABLE_STEPS.md",
+    "sha256": "cc9009deee0605d348b5cc041912ce7fc75012a2ecd5e72a5b3fa5a7b8a4b6c9",
+    "bytes": 8552
   },
   {
     "path": "WORKER_CALIBRATION.md",
@@ -3586,8 +3626,8 @@
   },
   {
     "path": "check_environment.py",
-    "bytes": 10755,
-    "sha256": "3a3162d5c2b34ef7dd60973d626303ce8b4e825ca93ca37b00486ca30cbb9f4e"
+    "sha256": "b656a4836d2b2a520d962b7798b8af01c89a38bed2cfdbb351ae5c8cee9e919b",
+    "bytes": 11864
   },
   {
     "path": "course_compare_fields.py",
@@ -3600,9 +3640,19 @@
     "sha256": "d371297a0118dd084a977be022bbafa1ecc7482b3628631869730f715039775a"
   },
   {
+    "path": "course_reporting/COLLISION_CHECKED_COMPARISON.md",
+    "bytes": 4903,
+    "sha256": "77cf78b80b1466e281c9a55b0bb30d2ebefa35bbf89102eb7e0d67c913552563"
+  },
+  {
+    "path": "course_reporting/FULL_SCALE_TRANSFER_COMPARISON.md",
+    "bytes": 4047,
+    "sha256": "ed053600aa78dfbc2a8eb3c7f07a929b1bb290f3d309fdd5d27dbc9cfc108269"
+  },
+  {
     "path": "course_reporting/README.md",
-    "bytes": 12039,
-    "sha256": "ceaff1ebc74d8cfad1fdc8347eefa729d22052b968659295b9875c9b80419f79"
+    "bytes": 13009,
+    "sha256": "77caa4b2517f3981815a3479b974a30df9686c3c4adaad9fb0b33330d69c3357"
   },
   {
     "path": "course_reporting/__init__.py",
@@ -3611,8 +3661,8 @@
   },
   {
     "path": "course_reporting/build_supplied_files.py",
-    "bytes": 8611,
-    "sha256": "61d48ab413b2e3a18093b3ab69bf1bc9e33982f7fc385d952dd273a9e7b4ddee"
+    "bytes": 11517,
+    "sha256": "b869e8e8316998a9d738c02f2552ff58c73c790e8819f9c4234d5fa56e012bf4"
   },
   {
     "path": "course_reporting/clean_pipeline_test.py",
@@ -3621,8 +3671,8 @@
   },
   {
     "path": "course_reporting/field_comparison.py",
-    "bytes": 5870,
-    "sha256": "7579a4ed33385a0b788b8ba38c67bac0e7cd21377c39f3f8aab36400767af09e"
+    "bytes": 8547,
+    "sha256": "62e110ccc24efeca760b1e23dbfc04a1c09024b4a542b7e5e860ea5ccf7cb7bf"
   },
   {
     "path": "course_reporting/field_comparison_server.py",
@@ -3636,8 +3686,8 @@
   },
   {
     "path": "course_reporting/preflight.py",
-    "bytes": 8258,
-    "sha256": "95335a27d83b2cab711f1d6f09fa98271e8b7065447da168b6b9a3d3b7968c00"
+    "bytes": 9856,
+    "sha256": "04d6c298a80982a04291afa180904a538ddc1ffeeebd03df0c959204ea38bd37"
   },
   {
     "path": "course_reporting/recipes/a_half_8mm/bed_reinforcement_posts.json",
@@ -3686,28 +3736,28 @@
   },
   {
     "path": "course_reporting/references/catalog.json",
-    "bytes": 50075,
-    "sha256": "2d4a38daf2025515fce81e9dc65f0979a4b12ec60cf013cd352819b60ccc4a7e"
+    "bytes": 50119,
+    "sha256": "d50f38de903b951bf33217aa236660fa7f4b5f92ddddd86fab48e85cf3599237"
   },
   {
     "path": "course_reporting/report.py",
-    "bytes": 19479,
-    "sha256": "a387be6adb438f5e627131882a37dbaf6aa96b68b1997441af5ac1d73a0cfd0d"
+    "bytes": 19489,
+    "sha256": "74ac34fc64585d395687b03b59ec3b0b9a1870b99eff9f8e19984bd4c6b04ce4"
   },
   {
     "path": "course_reporting/web/app.js",
-    "bytes": 19573,
-    "sha256": "44d4ae6351f6cdfc350c63d323d924c031f7586080ddc094de6682155a609795"
+    "bytes": 19651,
+    "sha256": "d3bd2a8e8f8f074b1983f337d4d474caf98abbe42f553765f33a7ccfadc36e42"
   },
   {
     "path": "course_reporting/web/data.js",
-    "bytes": 42842,
-    "sha256": "9c744841ed1954561058cc317db25e0af240c2c5430f6cf60ecf87d6eb147903"
+    "bytes": 42886,
+    "sha256": "002d950fda29ad4b9dc2edd9715adcda811db79fcebf7bab55e9a337b2b04430"
   },
   {
     "path": "course_reporting/web/field-comparison.html",
-    "bytes": 164289,
-    "sha256": "1ed2ccccc9fac11048a697d85ef33f29b3156cc1e9c9a10a1fb8b968e6f2fa76"
+    "bytes": 165468,
+    "sha256": "c25b7ff0ae82b500630565ccb8945bdb83e115467cbec471a4d0664060fb505e"
   },
   {
     "path": "course_reporting/web/guide.css",
@@ -3716,8 +3766,8 @@
   },
   {
     "path": "course_reporting/web/guide.js",
-    "bytes": 6628,
-    "sha256": "09fe0d1a575b8752f5cc8ab31397c7b491ba1f506bf66006de96133846988af8"
+    "bytes": 6640,
+    "sha256": "50afd998e642a76bdc8e02db312e7ae400a1699dcdb08416705ae25044500732"
   },
   {
     "path": "course_reporting/web/index.html",
@@ -3726,8 +3776,8 @@
   },
   {
     "path": "course_reporting/web/instructions.html",
-    "bytes": 158031,
-    "sha256": "ecfd0e1f0a10102ba6a9164b9f7bbbe51fadb662fbf77ce7f36e5d7d7707142a"
+    "bytes": 158518,
+    "sha256": "28ca22a92a20da3f827945321940b885ba279e8a3adc95a242de126eb3746c76"
   },
   {
     "path": "course_reporting/web/lesson-assets/A_3axis_4p5mm.mapproject.zip",
@@ -3745,6 +3795,11 @@
     "sha256": "caa5456176b66856395c53b1e10bcea7c5952594c376cd74b8e8d4fb8ce54b25"
   },
   {
+    "path": "course_reporting/web/lesson-assets/A_HALF_COLLISION_CHECKED_COMPARISON_20261201.zip",
+    "bytes": 5054286,
+    "sha256": "ef15ceaee2c2c4874eb5fbd233f06b3ce609fb4ad840498a4a078ed683418022"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/A_HALF_COURSE_VERIFIED.gcode.3mf",
     "bytes": 28277647,
     "sha256": "1d6e21b0aadcc8fac78470d46d31d505f3cb820255b614f17c87c2bff6c38993"
@@ -3753,6 +3808,11 @@
     "path": "course_reporting/web/lesson-assets/A_HALF_COURSE_VERIFIED.gcode.3mf.json",
     "bytes": 1201,
     "sha256": "872e4dd0cf368c70fdf99b27505f3a14aba19042e0de6764b0422ec3ce68eb27"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/A_HALF_FULLSCALE_NEURAL_COMPARISON.zip",
+    "bytes": 5036356,
+    "sha256": "2ed570f327ce76343c0a7f958ce194758095ee0e740cf8848ab8cc34dd8f97cc"
   },
   {
     "path": "course_reporting/web/lesson-assets/A_bracket_half_historical_A1.gcode.3mf",
@@ -3830,6 +3890,11 @@
     "sha256": "96d175def1005c200d17f6d229904c61b5ced3fa382718d7fe9ea16888da4c9c"
   },
   {
+    "path": "course_reporting/web/lesson-assets/Fertility_Z_up_comparison.png",
+    "bytes": 418080,
+    "sha256": "56201af843e761b14deb69aa4fe665d6a41d6dd3a2804c40faf2923ed19922dd"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/Fertility_planar.vtu",
     "bytes": 2254569,
     "sha256": "e1b4654cfa66269d65b484b5dcaae97524a4194ae492844d644df0278bfa0d91"
@@ -3840,14 +3905,54 @@
     "sha256": "ccd37084dc0ef175c9d72b66ce5834b3e499ae458c4d8210158575c5c1d39ea3"
   },
   {
+    "path": "course_reporting/web/lesson-assets/Fertility_planar_Z_up.vtu",
+    "bytes": 2255311,
+    "sha256": "2ef809db26de7b203112b1a21afe2063562781c93453ae4125ed1f10006d3d18"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_planar_Z_up.vtu.zip",
+    "bytes": 1557639,
+    "sha256": "7005b3169280255efd1a397ad0840634425e24557859ecd266d92da9aaded6dc"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/Fertility_with_collision.mapproject.zip",
     "bytes": 7470241,
     "sha256": "28652b0f9645b2e36eb3ec946a3e3bf847b1af57de57133d09929100614a553e"
   },
   {
+    "path": "course_reporting/web/lesson-assets/Fertility_with_collision_Z_up.mapproject.zip",
+    "bytes": 27351877,
+    "sha256": "c2ffaa1ab3320e4969fece0884d1337fa817d3b15cd43f0aa3e6992a1ea24ea3"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_with_collision_Z_up.vtu",
+    "bytes": 9860981,
+    "sha256": "3141bc48d94513df876e7b6d457f6472d4ee8a6d61250924f3050763d8c245ec"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_with_collision_Z_up.vtu.zip",
+    "bytes": 7317391,
+    "sha256": "d2f407e7317cd3eb173a34bde146a300bfbb8ee545c4766cd1f9e6b16c1a5b69"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/Fertility_without_collision.mapproject.zip",
     "bytes": 7480743,
     "sha256": "949c1ccd4e053b562f84df9fce2af16f08c259b3251fa79ea254c92b6eccd9b6"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_without_collision_Z_up.mapproject.zip",
+    "bytes": 25613958,
+    "sha256": "63a3c3708e5c7a47aed11dcadd068f501a796a2b3d957d70a3eb497508b0cad2"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_without_collision_Z_up.vtu",
+    "bytes": 9853168,
+    "sha256": "af6bdf6ded74fcba11ccc70d25b94645a4d515bf6d70b5a68f4e608633c8641b"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/Fertility_without_collision_Z_up.vtu.zip",
+    "bytes": 7311016,
+    "sha256": "8f7ab9752bf818329217e9d3ca4b9e4a390f488024ea2de04b002a2ce32ba0d1"
   },
   {
     "path": "course_reporting/web/lesson-assets/T_3axis_8mm_Z_init.mapproject.zip",
@@ -3870,14 +3975,24 @@
     "sha256": "1938040a2f60ce2d3041a673f10097e9c06dcdd841cfa47e001f23a2ea77fb27"
   },
   {
+    "path": "course_reporting/web/lesson-assets/T_bracket_z_up_stress.vtu",
+    "bytes": 11741385,
+    "sha256": "420c79149af10ae6fb59d1f5862173b1dd7955da48b3b8b63b82d455d21ea69e"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/T_bracket_z_up_stress.vtu.zip",
+    "bytes": 8777527,
+    "sha256": "c68e096a790aaa4e2d55bb47f39d880552fd01531dbe29b2625fafea1d1fa5e2"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/a-bracket-fea-controls.png",
     "bytes": 26366,
     "sha256": "490db71212c329871b5bf056c311bb7980734cdec2eac36ca0a59f16ead61aa1"
   },
   {
     "path": "course_reporting/web/lesson-assets/course_starters.json",
-    "bytes": 3747,
-    "sha256": "0479374d27198b07cdf19e8b6e8501bf187ffe5578f5b6e1807410a7716cc8b4"
+    "bytes": 4491,
+    "sha256": "de1c300b94308c7c68ced091a78f1650cbe09889867e96338528485d863fb331"
   },
   {
     "path": "course_reporting/web/lesson-assets/dml-official-logo.png",
@@ -3900,19 +4015,54 @@
     "sha256": "482f00042a1569836ae832e6deace6b7e292da9fd73e15f86cd7ae4dad344bcf"
   },
   {
+    "path": "course_reporting/web/lesson-assets/emnbossed_Shape_z_up.obj.zip",
+    "bytes": 10543173,
+    "sha256": "d916d8b37786fdd24b0c233e93a571fadd5edc25cb269b09216d5bd145b6090b"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/emnbossed_Shape_z_up.vtp.zip",
+    "bytes": 10562081,
+    "sha256": "b6ddc3332229e3dab13050f0272820aff0e591c664bf02b983c7975be1ca5473"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/fertility-grid-spacing.png",
     "bytes": 108128,
     "sha256": "94b085a10396b21791332183c6b1d0e3b644cf2ae09edfd5cf6f192e2f178ee4"
   },
   {
+    "path": "course_reporting/web/lesson-assets/fertility-layer-preview-controls.png",
+    "bytes": 110828,
+    "sha256": "ef724e10d12f07666cd6c5f4008834bb56261b978c20a4039eaaa75c0d2dd4d4"
+  },
+  {
     "path": "course_reporting/web/lesson-assets/fertility-loss-controls.png",
-    "bytes": 100917,
-    "sha256": "cc90b1760d2f10f989755982b29a37958137d8b9f2130a28d0d28e2dc87fbf85"
+    "bytes": 132635,
+    "sha256": "34dfdc89e80f150ac3ae58a4b7c8b8879caa28bb05285618c40ca81bb5262b74"
   },
   {
     "path": "course_reporting/web/lesson-assets/fertility-sampling-base.png",
-    "bytes": 103556,
-    "sha256": "fdd9456ad0aff0a6dfd2e8494033d6c61deac26f62471103992a20d7a2baf17d"
+    "bytes": 92615,
+    "sha256": "23048575338dc37b51e8513db3d99703ccada3c1d691af38bc7ca55c36ce9145"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/fertility-z-up-collision-on-field.png",
+    "bytes": 109798,
+    "sha256": "014d965fc1fdd0174ffc0c6ac014fd5213006f213dc3bd9d51596c757b53eaef"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/five-axis-field-advanced.png",
+    "bytes": 160715,
+    "sha256": "719cce1422cb25f45c6b0041162bcc87ed9ff47342e9a849451d2cb7bad8c772"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/five-axis-tool-geometry.png",
+    "bytes": 137286,
+    "sha256": "63e5e4e80bae9332dd30d71d30781caef8a093dfca0bc438d65d9b0de6a73a65"
+  },
+  {
+    "path": "course_reporting/web/lesson-assets/five-axis-tool-training.png",
+    "bytes": 135463,
+    "sha256": "86978de10d804dbb5c7f040e065a669f5b68e80c59442eb25fb736a0e1a862f0"
   },
   {
     "path": "course_reporting/web/lesson-assets/interpolation-layer-controls.png",
@@ -3921,8 +4071,8 @@
   },
   {
     "path": "course_reporting/web/lesson-assets/own-surface-interpolation-controls.png",
-    "bytes": 25371,
-    "sha256": "927aa32cdb78b6b13371a83c3e538d56ff2b027fbc6e6328cc7dcfc2fcdf0759"
+    "bytes": 56655,
+    "sha256": "15847527bd45bbc788ae833118d854703e0c45994fa0e965606aacfbd518058c"
   },
   {
     "path": "course_reporting/web/lesson-assets/own-surface-layer-section.png",
@@ -3940,9 +4090,14 @@
     "sha256": "0866d37447e1a53f325530b5f61c9cf84fa530dd7e887ccbb068143191a71275"
   },
   {
+    "path": "course_reporting/web/lesson-assets/three-axis-field-advanced.png",
+    "bytes": 155986,
+    "sha256": "ebd8aedfa7f9ffe037ce06499f395ba82567e92950c43a8ce2f9fe9e0b8f877d"
+  },
+  {
     "path": "course_reporting/web/lessons.js",
-    "bytes": 77801,
-    "sha256": "e64d8de83373ebe1b7a5461b981332ef626ab87ad584a818d00cf6c661218878"
+    "bytes": 91476,
+    "sha256": "faf95f7f026da66566421e5d00fc3d115441c4ff1e2ad12ec5fe13727f546e94"
   },
   {
     "path": "course_reporting/web/saved-fields.js",
@@ -3956,13 +4111,13 @@
   },
   {
     "path": "course_reporting/web/supplied-files/index.html",
-    "bytes": 160450,
-    "sha256": "374d4df7519147a100abb3cd20613efd1eb6c9022a2a20b1441aa1f5673848f7"
+    "bytes": 164475,
+    "sha256": "feed3e6f8786a020a2febde006f16f73415420689e72926c2b48c41df795a5af"
   },
   {
     "path": "course_reporting/web/supplied-files/manifest.json",
-    "bytes": 8668,
-    "sha256": "e9728984830b8911a38d4fedf72f469600a358686d22520e59085985654c495b"
+    "bytes": 22684,
+    "sha256": "3f9c236eb7fd9263ea0a6a31c33c788389329986b02e8764ca640196c7124769"
   },
   {
     "path": "docs/README.txt",
@@ -4001,8 +4156,8 @@
   },
   {
     "path": "docs/algorithm-FiveAxisStressField.html",
-    "bytes": 99283,
-    "sha256": "5835c09ecb904d4233a2e962e138a897369d42df7b7ba54e3619d5357c1d8c61"
+    "bytes": 99869,
+    "sha256": "457a505ce1eb35d088af7f8110678a037e28060551b34c6f48df46a32f372c87"
   },
   {
     "path": "docs/algorithm-GeneralGCodeExport.html",
@@ -4166,8 +4321,8 @@
   },
   {
     "path": "docs/algorithm-ThreeAxisNeuralField.html",
-    "bytes": 85577,
-    "sha256": "d1c157532cb8300482a6f354f9d84da529f9a9806bc9c2fc506464ba2bf09c2f"
+    "bytes": 86166,
+    "sha256": "2536272092cfb0b963e44cd5f21d639314a6d6a9191e0be50c24f294f5094e70"
   },
   {
     "path": "docs/algorithm-ToolpathPointExport.html",
@@ -4216,13 +4371,13 @@
   },
   {
     "path": "docs/assets/five-axis.png",
-    "bytes": 87460,
-    "sha256": "5aab3ba392e75c3464c30934110112138b77cecec6aadae97c2892046d7e34e4"
+    "bytes": 114368,
+    "sha256": "e361fd40fa4eeb4779768173d276283933a23e5eb3c7abda11008ffc613d5188"
   },
   {
     "path": "docs/assets/platform.png",
-    "bytes": 98975,
-    "sha256": "c15b983eb18296e8becfa75937abc5f103e0f5d7c1f7a7df6e876ff5be7a62b2"
+    "bytes": 147861,
+    "sha256": "315ee48f0cfcf8c799a8e966839018096d262fcd3fe24e3a495164479a58784d"
   },
   {
     "path": "docs/assets/search.js",
@@ -4236,13 +4391,13 @@
   },
   {
     "path": "docs/assets/three-axis.png",
-    "bytes": 88686,
-    "sha256": "895380f2d04d2d607a8244c831133e5ad199605edeba0bf944fa4f4a10fafe69"
+    "bytes": 123524,
+    "sha256": "30cea62000d7b50ae22fb8caa9a3b25b2a2886a2d014da8c7f0413a29513601f"
   },
   {
     "path": "docs/assets/tool.png",
-    "bytes": 85201,
-    "sha256": "db1bcb562e0dfd98e27f77dfe789f88a145dbfa95d2f44d7c3f2b83b613cacb2"
+    "bytes": 118028,
+    "sha256": "d661a4e2c41603e78d820cbe847e09de1d209659e684b20b83078f422e3f0903"
   },
   {
     "path": "docs/check_sources.py",
@@ -4258,6 +4413,11 @@
     "path": "docs/collision.html",
     "bytes": 6609,
     "sha256": "c65a32b53e9e8686d6434f51050b37627b649b56774796598ee8257e59221a30"
+  },
+  {
+    "path": "docs/download-security.html",
+    "bytes": 6814,
+    "sha256": "deca7240e115eae49426e67f43a7e7cbdd766dcef0596a7dfaaaf23ad864384b"
   },
   {
     "path": "docs/draft-toolpaths.html",
@@ -4281,8 +4441,8 @@
   },
   {
     "path": "docs/installation.html",
-    "bytes": 5954,
-    "sha256": "2a57b5450ee7b9513ced598a35f06daa59c83c7bfb1811bf04866503217aff0d"
+    "bytes": 8482,
+    "sha256": "4e207697210e3365fad77e938072c452ab60ccd5a69aa62b1f19af3bc5f6db51"
   },
   {
     "path": "docs/logs.html",
@@ -6426,8 +6586,8 @@
   },
   {
     "path": "docs/tool.html",
-    "bytes": 5666,
-    "sha256": "ef46b3d6aa6948d8f037488bca58079ec85da1c9de9665b4285956567d363152"
+    "bytes": 6642,
+    "sha256": "e82b7b5c5402899ed7598c518020460bb75d08a8e08af94e418a57962a547517"
   },
   {
     "path": "docs/troubleshooting.html",
@@ -6446,8 +6606,8 @@
   },
   {
     "path": "docs/workflow-fertility.html",
-    "bytes": 6124,
-    "sha256": "e3e9f89ff4aa0ac56bf8eb082b8eebed3052049934ab9c86a9ccb605b0864f9e"
+    "bytes": 7415,
+    "sha256": "a5b9911c9024b2e8d3faf76874dde7ee3b3372570611f98a51b8249458b49429"
   },
   {
     "path": "docs/workflow-t.html",
@@ -6941,8 +7101,13 @@
   },
   {
     "path": "installation/bootstrap/build_installers.py",
-    "bytes": 17943,
-    "sha256": "bbb13b34333339878a315d3d3efe3e5c34f189f24570297451864782d5fa5313"
+    "bytes": 19942,
+    "sha256": "130994db67fc3e6d6f687739a8ae836aa9646260ee20a0ac2ce4db3657b1b975"
+  },
+  {
+    "path": "installation/bootstrap/ci_windows_release.py",
+    "sha256": "761c76ddf266707306162e33f6e06e29f413fbcc6f35e2c78e934eccf42a1ca1",
+    "bytes": 11861
   },
   {
     "path": "installation/bootstrap/downloads.json",
@@ -7135,6 +7300,16 @@
     "sha256": "1a9ee9dbdd1ddfa89d843ff3fe22aa1df5c9ec2dafc6ca77edac3be3d462c68a"
   },
   {
+    "path": "installation/tests/test_check_diagnostics.py",
+    "sha256": "6f2bfc639ad1b0f231ff73d0760c80d9269c39dc7e833d3f7f5ca07311093e6d",
+    "bytes": 2237
+  },
+  {
+    "path": "installation/tests/test_course_payload_models.py",
+    "bytes": 1549,
+    "sha256": "db1fdc913a5859f5f8435f0dc8c366b5a071193f6657b2d95fc1b909e9a60316"
+  },
+  {
     "path": "installation/tests/test_existing_update.py",
     "bytes": 8325,
     "sha256": "7366713650fb255da40f679d1109e5553b77f18dfbf86070d696c08caf278df7"
@@ -7183,6 +7358,11 @@
     "path": "installation/updates/build_existing_update.py",
     "bytes": 8804,
     "sha256": "d9ac47ed7fe51200be178109b4d5c0a7098a1359aa8de2a7295381bb747e1931"
+  },
+  {
+    "path": "installation/updates/build_mac_ui_fix.py",
+    "sha256": "d6db7051557c988513adf904e4eb760124ce0c543c536076dcbe8c96c8a3179d",
+    "bytes": 5363
   },
   {
     "path": "launch.py",
@@ -7246,8 +7426,8 @@
   },
   {
     "path": "readme.me",
-    "bytes": 611,
-    "sha256": "6d41e99b60be8ff1e6bfe289ea6e9069020d7b218e2c338255f1405314b6c83e"
+    "bytes": 1025,
+    "sha256": "0df68072e1eadd0e39b88f981035b82f47c64bb40c3bc06d0f4e09ed83904304"
   },
   {
     "path": "runtime_support.py",
@@ -7633,5 +7813,20 @@
     "path": "update_interface.py",
     "bytes": 26293,
     "sha256": "7fb664a203acc9a56424d2a5b73b79f93aa060bde21b4440195e240c7dae56fa"
+  },
+  {
+    "path": "course_reporting/COMPLETED_WORKED_EXAMPLES.md",
+    "bytes": 2229,
+    "sha256": "990a1ffda491c06e313ce3900f11e4c70e9b560c018a6685faf8f82842c04198"
+  },
+  {
+    "path": "LICENSE",
+    "bytes": 35149,
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  {
+    "path": "AGENTS.md",
+    "bytes": 618,
+    "sha256": "6f71a9dafa4a077f8fd7c74c2aab67b7b8b64fbce1c65e73ec63cd5c83936500"
   }
 ]

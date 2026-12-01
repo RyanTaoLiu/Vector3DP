@@ -33,25 +33,7 @@ This attribution does not reassign upstream or third-party ownership/licences.
 '''
 
 
-DOWNLOAD_NOTICE = '''Downloaded installer or updater is blocked
-
-Development downloads may be unsigned or lack download reputation. Only approve
-the download supplied by the project; check the published SHA-256 when provided.
-
-Mac: for "Apple could not verify", click Done, then System Settings > Privacy &
-Security > Open Anyway for the trusted file. For a trusted .command script, open
-Terminal, type bash followed by a space, drag the script in and press Return.
-Keep the complete extracted ZIP together so app/resources remain available.
-
-Windows: for a trusted SmartScreen "Windows protected your PC / unrecognized
-app" warning, choose More info > Run anyway if offered. A named antivirus threat
-detection is different: stop and report the detection, filename and checksum.
-If an organisation's policy blocks installation, ask its IT team.
-
-Keep system security and antivirus enabled; do not add broad folder exclusions.
-Apple: https://support.apple.com/en-gb/102445
-Microsoft: https://learn.microsoft.com/en-us/troubleshoot/microsoft-edge/development/ie-mode-blocks-addon
-'''
+DOWNLOAD_NOTICE = 'Installer blocked? Security and permission help\n\nRead the OS-specific instructions before setup (available without installing):\nWindows: https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/DOWNLOAD_SECURITY.md#windows\nmacOS: https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/DOWNLOAD_SECURITY.md#macos\nLinux: https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/DOWNLOAD_SECURITY.md#linux\n\nUse the project\'s published download and compare its SHA256 with SHA256SUMS.txt\nfrom the same release. Development downloads may be unsigned or lack reputation.\n\nWindows: for a trusted, verified SmartScreen unrecognized-app warning, More info\n> Run anyway may be offered. If policy blocks it, ask IT. Stop for a named threat\nor failed virus scan; report the exact message, file and checksum.\nMicrosoft: https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation\n\nmacOS: after trying to open the trusted app, use System Settings > Privacy &\nSecurity > Open Anyway for that named file when offered. Keep the extracted ZIP\ntogether. Stop for malware, damaged-app or checksum alerts; do not disable\nGatekeeper or remove quarantine attributes to force it open.\nApple: https://support.apple.com/en-gb/102445\n\nLinux: if double-click opens text or direct execution is denied, verify the file\nand run bash "/actual/path/MultiAxisPrinting-Setup-Linux.sh" in Terminal.\nUse the installed application-menu entry for later launches. Persistent policy\nblocks need administrator review, not sudo or blanket permission changes.\nGNU Bash: https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html\n\nKeep system security and antivirus enabled; do not add broad folder exclusions.\n'
 
 
 def digest(path):
@@ -130,6 +112,24 @@ def zip_member(archive, name, data, executable=False):
     archive.writestr(info, data)
 
 
+def validate_supplied_models(archive):
+    """A model inventory must describe actual bundled bytes, not just filenames."""
+    if 'MODEL_MANIFEST.json' not in archive.namelist():
+        return
+    seen=set()
+    for row in json.loads(archive.read('MODEL_MANIFEST.json')):
+        name=row['file']
+        if Path(name).name!=name or name in seen:
+            raise ValueError('Invalid or duplicate supplied model: '+name)
+        seen.add(name)
+        member='MultiAxisPrinting-dev/data/mesh/'+name
+        if member not in archive.namelist():
+            raise ValueError('Supplied model is missing from payload: '+name)
+        data=archive.read(member)
+        if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']:
+            raise ValueError('Supplied model differs from manifest: '+name)
+
+
 def validate_payload(archive, strict=False, windows=False, linux=False):
     names={n for n in archive.namelist() if not n.endswith('/')}
     if len(names)!=len([n for n in archive.namelist() if not n.endswith('/')]):raise ValueError('Duplicate payload files.')
@@ -146,6 +146,7 @@ def validate_payload(archive, strict=False, windows=False, linux=False):
         raise ValueError('Explicit source archive must hash every payload file.')
     if linux and b'--native-mode' not in archive.read('setup.py'):
         raise ValueError('Linux bootstrap needs setup.py with --native-mode support. Build the matching release application.zip using --source-archive.')
+    validate_supplied_models(archive)
     backend_files={}
     if 'MAP_BACKEND_LOCK.json' in names:
         sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
@@ -276,7 +277,7 @@ exec /bin/bash "$here/Install MultiAxisPrinting.app/Contents/Resources/Install.c
         zip_member(archive, bundle+'Resources/Install.command', setup.encode('utf-8'), True)
         zip_member(archive, bundle+'Resources/payload/application.zip', payload.read_bytes())
         zip_member(archive, 'Install MultiAxisPrinting.command', fallback.encode('utf-8'), True)
-        zip_member(archive, 'READ_ME_FIRST.txt', b'Extract the complete ZIP, then open Install MultiAxisPrinting.app.\nThe command file is an alternative that runs the same installer in Terminal.\nSetup downloads a private Miniforge and the pinned CPU dependencies.\nOn Intel and Apple Silicon, Apple may prompt you to install Command Line Tools for native support-query acceleration; Apple Silicon also builds the docking library.\nComplete Apple\'s prompts, then return to setup.\nThe finished app and instructions shortcuts are placed in your ~/Applications folder.\nThis development installer is not signed or notarized. Native macOS installation testing is still required.\n\n'+DOWNLOAD_NOTICE.encode('utf-8'))
+        zip_member(archive, 'READ_ME_FIRST.txt', b'Extract the complete ZIP, then open Install MultiAxisPrinting.app.\nThe .app and .command run the same installer: identical code, dependencies and destination.\nThe .app opens Terminal; the .command runs setup directly through Bash.\nIf Finder says The file cannot be found for the .app: open Terminal, type bash and a space, drag Install MultiAxisPrinting.command into Terminal, and press Return.\nKeep the entire extracted folder together: the .command uses installer files and payload inside the .app bundle.\nAfter setup, launch MultiAxisPrinting.app from your Home Applications folder, not the installer.\nSetup downloads a private Miniforge and the pinned CPU dependencies.\nOn Intel and Apple Silicon, Apple may prompt you to install Command Line Tools for native support-query acceleration; Apple Silicon also builds the docking library.\nComplete Apple\'s prompts, then return to setup.\nThe finished app and instructions shortcuts are placed in your ~/Applications folder.\nThis development installer is not signed or notarized. Native macOS installation testing is still required.\n\n'+DOWNLOAD_NOTICE.encode('utf-8'))
         zip_member(archive, 'DOWNLOAD_SECURITY.txt', DOWNLOAD_NOTICE.encode('utf-8'))
         zip_member(archive, 'SOURCE_ATTRIBUTION.txt', SOURCE_ATTRIBUTION.encode('utf-8'))
     with zipfile.ZipFile(mac_zip) as archive:

@@ -56,6 +56,40 @@ def angle_summary(normals, directions):
                 histogram_counts=counts.tolist(),histogram_edges_deg=edges.tolist(),cells=len(angle))
 
 
+def stress_planar_reference(directions, preferred_normal):
+    """Fit one flat normal to the selected unit stress directions.
+
+    The quadratic tangency objective and deterministic tie rule match the
+    stress-informed initializer. The samples here are comparison cells, not
+    the initializer's training split/FPS selection or its fitted network.
+    """
+    moment = directions.T @ directions / len(directions)
+    moment = (moment + moment.T) / 2
+    eigenvalues, vectors = np.linalg.eigh(moment)
+    tolerance = 1e-6 * max(1., float(np.abs(eigenvalues).max()))
+    space = vectors[:, eigenvalues <= eigenvalues[0] + tolerance]
+    projection = space @ space.T
+    normal = projection @ preferred_normal
+    if np.linalg.norm(normal) < 1e-10:
+        normal = projection[:, np.argmax(np.linalg.norm(projection, axis=0))]
+    normal = normal / np.linalg.norm(normal)
+    dot = float(normal @ preferred_normal)
+    if dot < -1e-10 or (abs(dot) <= 1e-10 and normal[np.argmax(np.abs(normal))] < 0):
+        normal = -normal
+    return dict(label='Stress-informed planar',
+        **angle_summary(np.tile(normal, (len(directions), 1)), directions),
+        collision_status='Not checked in this comparison', baseline=True,
+        baseline_kind='stress_informed', normal_source=normal.tolist(),
+        fit=dict(objective='Mean squared unit stress direction dot plane normal',
+                 selection='The same selected source stress cells used for every comparison',
+                 quadratic_stress_loss=float(normal @ moment @ normal),
+                 axis_aligned_quadratic_stress_loss=float(preferred_normal @ moment @ preferred_normal),
+                 eigenvalues=eigenvalues.tolist(),
+                 minimizing_eigenspace_dimension=int(space.shape[1]),
+                 saved_training_initializer=False))
+
+
+
 def compare_fields(source, fields, *, direction_name='abs_max_principal_stress_direction',
                    signed_name='abs_max_principal_stress_signed', region='tensile',top_percent=100,
                    scalar_name='slicer_value',up_axis='Z'):
@@ -74,11 +108,13 @@ def compare_fields(source, fields, *, direction_name='abs_max_principal_stress_d
         except (ValueError,TypeError,np.linalg.LinAlgError) as error:
             errors.append(dict(label=label,error=str(error)))
     normal=np.eye(3)[{'X':0,'Y':1,'Z':2}[up_axis]]
-    baseline=dict(label='Planar +'+up_axis,**angle_summary(np.tile(normal,(len(ids),1)),directions),
-                  collision_status='Not checked in this comparison',baseline=True)
-    return dict(format='map.saved-field-comparison.v1',selection=selection,baseline=baseline,results=results,errors=errors,
-        method='Equal-cell stress tangency error asin(abs(unit gradient dot unit stress direction)). Lower is better. Piecewise-linear tetrahedral gradients; no stress projection or interpolation. Proper rigid poses are mapped to the source frame; changed scale, mesh/cell identities or nonrigid geometry are rejected.',
-        limits=['Stress alignment is not a mechanical strength test.','This page does not run collision or support checks. Unknown collision status is not zero.','These are gradients of saved VTU scalars, not direct neural derivative evaluations.'])
+    baseline=dict(label='Axis-aligned planar +'+up_axis,**angle_summary(np.tile(normal,(len(ids),1)),directions),
+                  collision_status='Not checked in this comparison',baseline=True,
+                  baseline_kind='axis_aligned',normal_source=normal.tolist())
+    baselines=[baseline,stress_planar_reference(directions,normal)]
+    return dict(format='map.saved-field-comparison.v1',selection=selection,baseline=baseline,baselines=baselines,results=results,errors=errors,
+        method='Equal-cell stress tangency error asin(abs(unit gradient dot unit stress direction)). Lower is better. Piecewise-linear tetrahedral gradients; no stress projection or interpolation. Proper rigid poses are mapped to the source frame; changed scale, mesh/cell identities or nonrigid geometry are rejected. Two flat references use the same selected stress cells: the chosen coordinate axis and a stress-informed plane minimizing mean squared normal-stress dot product. The stress-informed reference is fitted here, not loaded from a saved training initializer.',
+        limits=['Stress alignment is not a mechanical strength test.','Mesh compatibility does not prove training provenance or identical FEA loads and constraints. Select the matching FEA load case.','The stress-informed plane uses comparison-cell sampling. A saved training initializer may use another split, sampling and network fit; upload its field separately for an exact starting-field comparison.','The fitted objective is quadratic tangency, not the displayed mean or P95 angle.','This page does not run collision or support checks. Unknown collision status is not zero.','These are gradients of saved VTU scalars, not direct neural derivative evaluations.'])
 
 
 def compare_uploads(payload):

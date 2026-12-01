@@ -75,12 +75,15 @@ def probe(kind,require_cuda,gui_smoke,require_native=False):
     if kind=='gui':
         os.environ.setdefault('QT_QPA_PLATFORM','offscreen');os.environ['QT_API']='pyqt5'
         for name in ('PyQt5.QtCore','PyQtAds','qtawesome','qtpy','pyqtgraph','pyvistaqt','pymeshlab','pydantic','tetgen','meshio','sklearn','fcl','potpourri3d'):
+            print('[self-check] importing '+name, file=sys.stderr, flush=True)
             importlib.import_module(name)
+            print('[self-check] imported '+name, file=sys.stderr, flush=True)
         from PyQt5.QtCore import QT_VERSION_STR
         report=dict(status='passed',qt=QT_VERSION_STR)
         if gui_smoke:
             from PyQt5.QtWidgets import QApplication,QMainWindow
             import PyQtAds
+            print('[self-check] creating Qt application and dock manager', file=sys.stderr, flush=True)
             app=QApplication.instance() or QApplication([]);window=QMainWindow();dock=PyQtAds.CDockManager(window)
             app.processEvents();report['dock_manager_created']=True;window.close();app.processEvents()
         return report
@@ -120,6 +123,27 @@ def probe(kind,require_cuda,gui_smoke,require_native=False):
     report['cpu_numerics']=numeric_probe(require_native,os.environ.get('MULTIAXIS_SELECTED_DEVICE')=='cpu')
     return report
 
+def run_probe(kind, flags):
+    # First-use macOS native/plugin imports can exceed the old two-minute limit.
+    # Keep a finite bound and retain the last import marker on failure.
+    timeout=600 if sys.platform=='darwin' and kind=='gui' else 120
+    print('[self-check] '+kind+' probe (limit '+str(timeout)+' seconds)', flush=True)
+    command=[sys.executable,'-I','-B',str(Path(__file__).resolve()),'--probe',kind,*flags]
+    try:
+        run=subprocess.run(command, capture_output=True,text=True,encoding='utf8',errors='replace',timeout=timeout,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+    except subprocess.TimeoutExpired as error:
+        def decoded(value):return value.decode('utf8','replace') if isinstance(value,bytes) else (value or '')
+        return dict(status='failed',kind=kind,timeout_seconds=timeout,
+            error='Self-check timed out; see the last progress marker. The runtime is retained.',
+            details=(decoded(error.stdout)+decoded(error.stderr))[-6000:])
+    try:result=json.loads(run.stdout.strip().splitlines()[-1])
+    except (ValueError,IndexError):result=dict(status='failed',error=(run.stdout+run.stderr)[-6000:])
+    if run.returncode:result['status']='failed'
+    if run.stderr.strip():result['diagnostics']=run.stderr[-6000:]
+    return result
+
+
 def main():
     restarted = restart_if_needed(__file__)
     if restarted is not None:
@@ -140,13 +164,7 @@ def main():
     checks={}
     for kind in ('gui','worker'):
         flags=(['--require-cuda'] if args.require_cuda else [])+(['--gui-smoke'] if args.gui_smoke else [])+(['--require-native'] if args.require_native else [])
-        run=subprocess.run([sys.executable,'-I','-B',str(Path(__file__).resolve()),'--probe',kind,*flags],
-            capture_output=True,text=True,encoding='utf8',errors='replace',timeout=120,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
-        try:result=json.loads(run.stdout.strip().splitlines()[-1])
-        except (ValueError,IndexError):result=dict(status='failed',error=(run.stdout+run.stderr)[-6000:])
-        if run.returncode:result['status']='failed'
-        checks[kind]=result
+        checks[kind]=run_probe(kind, flags)
     consistency=subprocess.run([sys.executable,'-I','-B','-m','pip','check'],capture_output=True,
         text=True,encoding='utf8',errors='replace',timeout=60,
         creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)

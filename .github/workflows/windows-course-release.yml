@@ -1,0 +1,70 @@
+name: Windows course installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Source branch or exact commit to build
+        required: true
+        default: main
+        type: string
+      release_tag:
+        description: New versioned Windows course release tag
+        required: true
+        default: interface-windows-course-2026-11-30
+        type: string
+      publish:
+        description: Publish the verified retained build artifact
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-course-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.source_ref }}
+          lfs: true
+      - name: Build and verify Windows installer and course files
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: python -B installation/bootstrap/ci_windows_release.py build --output "$env:RUNNER_TEMP/windows-course-release" --tag "$env:RELEASE_TAG"
+      - name: Retain build artifacts and checks
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-course-release
+          path: ${{ runner.temp }}/windows-course-release
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    if: ${{ inputs.publish }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: windows-course-release
+          path: ${{ runner.temp }}/windows-course-release
+      - name: Publish exact verified assets without overwriting earlier files
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: python -B installation/bootstrap/ci_windows_release.py publish --output "$RUNNER_TEMP/windows-course-release" --tag "$RELEASE_TAG"

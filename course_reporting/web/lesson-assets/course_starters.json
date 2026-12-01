@@ -106,6 +106,24 @@
       "regular_support_density": 0.15,
       "portable_sampling_checkpoint": true,
       "numerical_fold_auto_repair": true
+    },
+    {
+      "case": "Fertility_with_collision_Z_up",
+      "file": "Fertility_with_collision_Z_up.mapproject.zip",
+      "bytes": 27351877,
+      "sha256": "c2ffaa1ab3320e4969fece0884d1337fa817d3b15cd43f0aa3e6992a1ea24ea3",
+      "missing_links": 0,
+      "pose": "Z-up",
+      "checkpoint_note": "Collision-off original has no SDF; no substitute was invented."
+    },
+    {
+      "case": "Fertility_without_collision_Z_up",
+      "file": "Fertility_without_collision_Z_up.mapproject.zip",
+      "bytes": 25613958,
+      "sha256": "63a3c3708e5c7a47aed11dcadd068f501a796a2b3d957d70a3eb497508b0cad2",
+      "missing_links": 0,
+      "pose": "Z-up",
+      "checkpoint_note": "Collision-off original has no SDF; no substitute was invented."
     }
   ]
 }

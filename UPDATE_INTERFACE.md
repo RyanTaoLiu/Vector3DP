@@ -1,5 +1,7 @@
 # Updating an existing installation
 
+For **course notes and screenshots only**, follow [course-note updates](COURSE_NOTES.md). The current course source is shared by Windows, macOS and Linux; refreshing the notes does not require reinstalling the application. Installed offline guides remain snapshots until you refresh your reading copy.
+
 ## Install a newer application release
 
 1. Save the project and close the interface.
@@ -20,7 +22,7 @@ prints and reports. Do not move an installed Conda environment to a new path.
 | Windows | Reopen that version's EXE, keep the original destination, select **Repair using a fresh runtime**, then **Install / Check**. Earlier runtime attempts remain. |
 | Linux | Run the same `.sh` installer with `--fresh` and the same destination. Earlier runtime attempts remain. |
 | Mac | Re-run the complete extracted setup to check/reuse its runtime. For an isolated fresh attempt, choose a new base using the command below. |
-| Manual source ZIP | Use `python setup.py --check-only` to check the existing default prefix. For an incomplete installation, use a fresh application folder or an explicit fresh `--prefix`. |
+| Manual source (ZIP or clone) | Use `python setup.py --check-only` to check the existing default prefix. For an incomplete installation, use a fresh application folder or an explicit fresh `--prefix`. |
 
 Mac fresh attempt, using the actual extracted command-file path:
 

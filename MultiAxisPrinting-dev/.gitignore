@@ -42,3 +42,4 @@ data/mesh/*
 !data/mesh/A_bracket_half_scale_model_only.vtu
 !data/mesh/T_bracket_z_up_stress.vtu
 !data/mesh/T_bracket_z_up_surface.obj
+!data/mesh/emnbossed_Shape_z_up.vtp

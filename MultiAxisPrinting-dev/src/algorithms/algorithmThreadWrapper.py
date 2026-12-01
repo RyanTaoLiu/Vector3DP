@@ -8,6 +8,7 @@ from utils.sessionStorage import tracked_activity, route_parameters
 
 class AlgorithmThreadWrapper(QThread):
     progress_changed = pyqtSignal(int)
+    progress_detail = pyqtSignal(object)
     finished = pyqtSignal(object)
     failed = pyqtSignal(str)
 
@@ -30,7 +31,8 @@ class AlgorithmThreadWrapper(QThread):
             algorithm = self.algorithmCls()
             algorithm.progress_changed.connect(self.progress_changed.emit)
             from utils.runHistory import process_run
-            with process_run(self.algorithmCls,self.params,self.kwargs) as run:
+            from utils.algorithmProgress import progress_reporting
+            with progress_reporting(self.progress_detail.emit), process_run(self.algorithmCls,self.params,self.kwargs) as run:
                 self.run_report = run.report if run is not None else None
                 result = algorithm.run(run.parameters if run is not None else route_parameters(self.params), **self.kwargs)
                 if run is not None and (result is not None or self.algorithmCls.mutatesInputMesh()):

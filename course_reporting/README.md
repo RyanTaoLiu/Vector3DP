@@ -1,171 +1,204 @@
-# Current teaching sequence
+# Course guide and local comparisons
 
-Open the [participant course guide](web/instructions.html) for the current exercise order.
+For **course notes and screenshots only**, follow [course-note updates](../COURSE_NOTES.md). The current course source is shared by Windows, macOS and Linux; refreshing the notes does not require reinstalling the application. Installed offline guides remain snapshots until you refresh your reading copy.
 
-# Course instructions and results
+Open **Help → Course Instructions** in the interface, or open the
+[course guide](web/instructions.html) directly. The guide is readable offline.
+Keep the application folder together so its screenshots and downloads resolve.
+Begin with the [supplied course files](web/supplied-files/index.html): files are
+grouped by exercise, with individual downloads, a core all-files ZIP and
+separate completed worked projects.
 
-Restart the interface. Use **File → Export Course Result…** after saving
-the project. Choose the exercise and the actual
-field/layer/toolpath scene items. Each stage has its own contribution setting.
-Automatic detection recognizes numerical copies of supplied fields/layers;
-an explicit declaration of training remains a declaration even when the result
-matches a supplied field. Numerical equality is not proof of who ran training.
+## Exercise order
 
-No participant ID, account, online upload or submission is required. Compare
-your attempts locally with the supplied references and keep an observation.
+1. **Half A, planar:** create a Z coordinate field, extract model layers from
+   the field, generate model toolpaths and inspect an exported A1 3MF.
+2. **Fertility:** train a five-axis collision-aware field and compare it with
+   the supplied planar and collision loss disabled fields. Keep collision optimization on,
+   the post-training nominal collision check off, and Generate layers on at
+   **1.0 mm approximate spacing** for a coarse preview. Inspect the layers and
+   record the new result as **Not checked**; stop before supports/toolpaths/export.
+3. **Half A, strength:** use one common FEA volume for five-axis strength and
+   the 4.5 mm and 8 mm three-axis tool cases. Continue the 8 mm result through
+   supports, paired layers, toolpaths and export when following the full exercise.
+4. **Optional T:** compare initializers and fixed-axis/five-axis fields.
+   Surface interpolation is a supplementary exercise.
 
-The action saves a separate linked working copy in the chosen
-results folder, preserving the opened starter project. It generates a local HTML report,
-and writes a uniquely named `.course-result.zip` for local backup. The ZIP contains report JSON,
-an offline comparison page and a project snapshot of the selected geometry.
-Checkpoints and full training jobs remain in the original project. Keep that
-project and its `_files` folder together; use Export Portable Project for a
-complete transfer of its linked dependencies.
+Extract `.vtu.zip` or `.vtp.zip` downloads, then import the mesh using **File → Import Mesh**.
+Import `.mapproject.zip` files using **File → Import Portable Project** into a
+new working folder. Start with the model-only input; completed projects are
+optional shortcuts for later stages. Use the pose recorded for each supplied
+dataset: the supplied Fertility, half-A and T comparison files are Z-up.
 
-Toolpath reports display recorded support-height, unresolved/invalid height,
-unverified support and backing counters separately from field collisions.
-Missing diagnostics appear as **Not recorded**, rather than zero. Report
-snapshots are inspection-only because they omit the linked validation jobs;
-continue computation and machine export from the original full project.
+## Fertility: use mesh files in one workspace
 
-The following describes the existing fine-spacing reference, not the optional fresh 0.6 mm preview. The half-A 8 mm complete-practical starter remembers the tested training,
-support-field, short contact-growth, shared-layer and toolpath settings. It
-includes matching initializer/SDF checkpoints, the tool profile, the exact
-shared schedule and checked bed reinforcement input. Import it through
-**File > Import Portable Project** into a new working folder. Solve FEA on
-the model-only item; the supplied trained field is an optional fast-forward.
-Lift the trained printer-frame field by 7.5 mm once before making supports.
-Keep automatic support-height refinement off. Under **Advanced**, leave
-**Check unsupported support runs (warning only)** off in the planner and
-export dialogs for the course. If enabled, findings warn and continue.
-Disabled checks are recorded as not evaluated.
+1. Download the [planar starting mesh](web/lesson-assets/Fertility_planar_Z_up.vtu.zip), extract the ZIP and import its VTU with **File > Import Mesh**. Train your result using the Fertility lesson settings.
+2. Download the [collision loss enabled reference mesh](web/lesson-assets/Fertility_with_collision_Z_up.vtu.zip) and [collision loss disabled reference mesh](web/lesson-assets/Fertility_without_collision_Z_up.vtu.zip). Extract both and import their VTUs into the **same workspace**. Keep the planar mesh already there. Show one model at a time to compare it with your result.
+3. **Save your own project** to keep this workspace and its models/results together. Keep the accompanying assets folder beside the project file.
 
-The half-A recipe and complete-practical starter use regular support infill
-ON at 0.15 (15%), contact infill at 0.35 (35%), and automatic support-start
-repair off. Keep the supplied layer schedule and bed post. Import the
-updated starter or apply the displayed course settings in an existing project.
+**Collision loss enabled/disabled** describes how the field was trained. It does not mean collisions are present/absent. **Check after training** is a separate geometric check, switched off for this course preview. Existing filenames containing `with_collision` or `without_collision` refer to the training-loss setting.
 
-The A-bracket lesson links the regenerated course A1 3MF for comparison. The
-older historical archive remains a separate file. Saved-field downloads are in the comparison section. Historical full-scale
-reference starters remain separate from the half-model results.
-These field-comparison studies remain separate from the half-A complete practical.
+A **mesh** is a model, which can also carry its calculated field. A **project** is your saved workspace containing the models and results you are using.
 
-Before distributing these local materials, run `python -m course_reporting.preflight`
-from the application folder using its configured Python. This checks the offline
-pages, screenshots, half-A starter, lesson controls, reference labels, portable
-starter hashes and the regenerated program's recorded checks and archive
-checksums. It does not retrain or certify a physical print. Local field metrics
-remain visible on result cards when common-source comparison is unavailable.
+<details>
+<summary>Optional: supplied saved workspaces</summary>
 
-The local course page loads **result.course.json**, found beside the report.
-Load several files to compare attempts; each new run has its own case/run label.
-Loading the same result twice does not duplicate it. Use **Save comparison** to
-save the loaded metrics as `comparison.course.json` and reopen them later.
-Files are read in the browser; loading a file does not upload or share it.
+The [collision loss enabled workspace](web/lesson-assets/Fertility_with_collision_Z_up.mapproject.zip) and [collision loss disabled workspace](web/lesson-assets/Fertility_without_collision_Z_up.mapproject.zip) are optional complete saved workspaces. The mesh-based exercise above does not require them. If you choose to inspect one separately, save your work first and use **File > Import Portable Project** into a new folder.
 
-## Command line
+</details>
 
-Use the Python environment already configured for the interface. The standalone
-reporting toolkit needs NumPy and PyVista; the numerical environment has both.
-The CLI does not need Qt and performs no training.
+## Embossed shape: VTP or OBJ
+
+Download either the [VTP mesh](web/lesson-assets/emnbossed_Shape_z_up.vtp.zip) or the [OBJ copy](web/lesson-assets/emnbossed_Shape_z_up.obj.zip). Both contain the same vertices and faces in the same Z-up pose. Extract the ZIP and use **File > Import Mesh** once, then follow the own-surface interpolation exercise. The OBJ download contains `emnbossed_Shape_z_up.obj`. It is an optional separate format; the existing all-files ZIP contains the VTP.
+
+## Half A: completed worked projects
+
+The [completed 8 mm worked example](COMPLETED_WORKED_EXAMPLES.md)
+includes the field, support tree and solid, model/support layers, toolpaths and
+linked data. The 8 mm project also includes its matching earlier A1 export.
+Download it separately from the core all-files ZIP.
+
+Use **File > Import Portable Project** into a **new folder**, then show the
+support, layer and toolpath entries in the model tree. Large collections start
+hidden. Keep the saved placement: the completed 8 mm model is already lifted
+7.5 mm, so skip the lift step when inspecting it.
+
+The smaller [8 mm field starter](web/lesson-assets/A_half_8mm_complete_practical.mapproject.zip)
+is also retained. It contains the model, trained field and settings; use it to
+generate supports, layers and toolpaths yourself. Start with the model-only
+input when working through the exercise from the beginning.
+
+## FEA and field comparison
+
+Use the supplied common `A_half_FEA.vtu` when comparing the supplied half-A
+fields. For a new FEA study, define the loads, constraints, units and material,
+solve once and reuse that solved volume for all optimization variants. Different
+loading produces a different comparison. Preserve the source geometry and its
+stress arrays when exporting field VTUs.
+
+Open **Compare saved fields** in the course HTML, preferably through
+**Help → Course Instructions** with the interface running. Alternatively use
+**Tools → Compare saved scalar fields…**. Select the common FEA VTU and the
+original field VTUs, choose tensile/compressive/all stress and the highest-stress
+percentage, and run the comparison. Edit labels and save the comparison JSON.
+The service processes files locally in memory and closes with the interface.
+Opening the HTML directly still allows reading; VTU computation needs the local
+service. The standalone alternative is `python course_compare_fields.py` using
+the configured application Python; keep its terminal open and press Ctrl+C to stop.
+
+The comparison automatically includes **Axis-aligned planar** and
+**Stress-informed planar** references. The stress-informed reference fits one
+flat orientation to the same selected stress cells using the initializer's
+quadratic tangency objective. It is recomputed for the current region/top
+percentage; it is not the saved training initializer, which may use a different
+training split, sampling and network fit. Import that initializer field as an
+additional VTU if you want to compare the exact starting field.
+
+Mesh matching checks point count, tetrahedral connectivity/order and point
+positions up to a rigid pose; it does not use filenames. This establishes cell
+correspondence, not training provenance or identical FEA loads/constraints.
+Use the supplied FEA source with supplied fields, or your own solved source
+with fields trained from it. A matching shape alone is insufficient.
+
+Every field is evaluated on the same selected source cells. The comparison
+reports mean/P95 stress-to-layer-plane angle and a histogram. Rigid pose changes
+are accepted; remeshing, scaling and distorted geometry are rejected. There is
+no nearest-point stress projection or interpolation. These metrics measure
+stress tangency, not physical strength. Use the original model-correspondent
+field volumes, rather than remeshed slicing copies. A raw VTU contains geometry
+and arrays, but not the full neural job or checkpoints.
+
+### Current half A comparison: alignment and sampled collisions
+
+Use the [current comparison ZIP and instructions](COLLISION_CHECKED_COMPARISON.md)
+for the supplied ordered benchmark. Select the FEA source and three fields from
+that same ZIP. Both planar references appear automatically. With Tensile, 100%
+and +Z, mean errors decrease as **planar +Z 26.54° → stress-informed planar
+15.46° → 4.5 mm 11.61° → 8 mm 10.54° → five-axis 7.35°**.
+Both fixed-head fields have **0/329,961 colliding sampled poses** for their neural
+functions and exported VTUs. Five-axis has zero neural hits and **10/329,961
+exported-VTU hits (0.003%)**. The guide records all ten residual poses and their
+witnesses; the exported five-axis file is not a zero-hit pass. Physical tools were
+kept unchanged during both checks.
+The three-axis fields come from full-scale checkpoints evaluated at half scale;
+the selected five-axis field is half-trained. See the guide for tool poses and
+the limits of the sampled check. This is not a continuous-motion or print proof.
+
+The separate [full-scale transfer audit](FULL_SCALE_TRANSFER_COMPARISON.md)
+retains the alternative five-axis field with lower alignment error (6.28°), but
+its half-scale check detects collisions. It is not the selected five-axis result
+above. Earlier reference downloads, saved projects and the downstream 8 mm
+continuation remain available.
+
+## Save projects, reports and observations
+
+Save your project and keep its `_files` folder beside it. Use **Export Portable
+Project** to transfer linked dependencies. Use **File → Run reports…** to find
+logs and diagnostics or save a run report. Report links in the log open the
+corresponding files.
+
+For a course comparison, choose **File → Export Course Result…**, select the
+exercise and the actual field/layer/toolpath scene items, and record which
+stages you generated or loaded. This writes a separate report and ZIP backup
+in your chosen folder. Continue computation from the original full project:
+the report snapshot omits linked training and validation jobs.
+
+Load `result.course.json` on the [Reports and plots page](web/index.html) to
+compare attempts. **Save comparison** writes the loaded metrics locally;
+duplicate result files are deduplicated. Record one observation about what
+improved and which constraint remains unsatisfied. No account, participant ID,
+online upload or submission is required.
+
+## Supports, paths and export
+
+Follow the settings displayed for the selected half-A variant. The saved 8 mm
+continuation project contains its own support pose, tool, field links and layer
+schedule. Preserve those dependencies when using it. The regular support and
+contact densities are independent: the fine-spacing reference uses 15% regular
+support infill and 35% contact infill. Keep the saved schedule and reinforcement
+input for that reference. Fresh coarse 0.6 mm layers are a software preview;
+they are not the supplied fine-spacing program or a qualified physical print.
+
+For new jobs, review the final collision summary, layer warnings, height report
+and support-backing findings before export. Missing checks mean **Not checked**
+or **Not recorded**. A height clamp changes extrusion calculation, not the
+physical gap; skipped contacts remain unsupported. Review the actual settings
+and diagnostics for each new run. See [slicing controls](../COURSE_SLICING.md).
+
+Open a G-code 3MF in **Bambu Studio Preview** to inspect the saved program;
+re-slicing it as a normal mesh replaces the generated paths.
+
+## Optional command-line reporting
+
+Use the Python environment configured for the interface. These commands export
+or compare saved results without training:
 
 ```text
-python course_report.py export "my_project.mapproject" --case T_3axis_8mm_Z_init --output course_results
-```
-
-If several eligible scene items exist, specify their exact names:
-
-```text
-python course_report.py export "my_project.mapproject" --case A_3axis_8mm --field "My trained field" --layers "My layers" --toolpaths none --field-origin participant --layers-origin participant --output course_results
-```
-
-Origins: `auto`, `participant`, `provided`, `refined`, `unknown`. Optional stages
-can be omitted with `--layers none` or `--toolpaths none`. Add `--notes "..."`
-to keep an observation with the result. Filenames are generated automatically;
-the case and a unique run identifier distinguish each attempt.
-
-To compare a folder of your own saved ZIP backups and/or result JSON files:
-
-```text
+python course_report.py export "my_project.mapproject" --case A_3axis_8mm --output course_results
 python course_report.py collect course_results --output local_comparison
 ```
 
-Open `local_comparison/index.html`. Copies of the same result are deduplicated;
-different local attempts remain available, including repeats of the same case.
-Supplied-field exercises are distinguished from generated/refined results.
-Older participant-tagged reports remain readable with their original grouping.
-Invalid files are listed in the comparison's `errors`. No upload is performed.
+If several eligible items exist, select their names explicitly:
 
-## Evaluation scope
+```text
+python course_report.py export "my_project.mapproject" --case A_3axis_8mm --field "My trained field" --layers "My layers" --toolpaths none --output course_results
+```
 
-Stress alignment and T regional arm mismatch are recomputed from the selected
-tetrahedral scalar arrays using the fixed source meshes and source coordinate
-frame. Fertility uses the same area-based 132-degree convention and excluded
-2 mm base band as the supplied references. A/T/Fertility comparisons require
-the same starter cell/point identities under a rigid pose. Geometry changes
-are rejected instead of silently comparing different FEA data.
+Open `local_comparison/index.html`. Optional stages can be omitted with
+`--layers none` or `--toolpaths none`; add `--notes "..."` to retain an observation.
 
-Layer counts and toolpath points/edge lengths are recomputed from saved geometry.
-Stored normal heights and linked-run reduction diagnostics are labeled as such.
-Travel breaks remain excluded from extrusion length. Missing stages and
-unavailable measurements are not converted to zero.
+## What the reports establish
 
-A supplied nominal collision check can be reused only for an identical field
-and the corresponding reference case/tool profile. It is clearly labeled as
-a reused check. This first version does not launch a new nominal collision
-check for an arbitrary participant field: those results say **Not evaluated**.
-The T three-axis +Z reference's 14 residual origins remain visible. The T
-five-axis references have no recorded collision checks.
+Alignment uses the saved tetrahedral scalar gradients and common source data.
+Fertility's reference surface metric uses the recorded 132-degree normal-angle
+convention and excluded 2 mm base band. It is separate from training settings.
+Layer/path geometry counts and recorded height/backing diagnostics are reported
+separately from collisions. A reference collision result is reused only for the
+matching field and tool and is labelled as reused. The optional T +Z three-axis
+reference has 14 recorded residual collision origins; its five-axis references
+have no recorded collision check. Finite sampled checks and a completed export
+do not establish continuous collision freedom or physical print quality.
 
-The 8 mm and 4.5 mm tools differ in footprint as well as clearance. Alignment
-describes stress tangency to layer planes, not mechanical strength or in-layer
-hatch alignment. No continuous collision or machine-motion certificate is
-produced. The emnbossed_Shape exercise uses its own model surfaces directly;
-no volume field is needed. Select its generated layers and toolpaths and leave
-Field empty when exporting a report. See COURSE_SLICING.md for the current route.
-
-
-## Compare saved field VTUs
-
-Open **Help > Course Instructions**, then click **Compare saved fields** in the course HTML. **Tools > Compare saved scalar fields…** is an alternative shortcut. Keep the interface open while using this local page. It accepts the common solved FEA volume and 1–12 field VTUs (up to 64 MiB each). Drag files onto the file selectors or browse. Processing uses an authenticated loopback service on this computer; no files are uploaded to an external site or written to temporary folders. Closing the application stops the service.
-
-Export the common solved volume as `A_half_FEA.vtu`, and the original optimized field volumes as `A_half_5axis.vtu`, `A_half_3axis_tool4p5.vtu` and `A_half_3axis_tool8.vtu`, using File > Export Mesh As. Preserve the internal cell stress direction/signed-stress arrays and point `slicer_value`. Save Project or Export Portable Project separately to retain linked checkpoints. A raw VTU alone does not retain the full neural job.
-
-The page selects tensile, compressive or all stress cells once from the source, with an optional highest-magnitude percentage (ties included). Every accepted field uses exactly those cells. It computes equal-cell mean and P95 stress-to-layer-plane angle, an angle histogram and a planar baseline in the selected source axis. Labels are editable and the comparison JSON can be downloaded. Different topology, scaling, distorted geometry and undefined selected gradients are rejected explicitly. Rigid rotations/translations are mapped back to the source frame. No nearest-point stress projection or interpolation is performed.
-
-Use original model-correspondent field volumes, not repaired/remeshed slicing meshes. These metrics use piecewise-linear gradients of saved tetrahedral scalars, not neural derivatives. They describe stress tangency, not measured strength. This page does not run collision/support validation; use the separate job reports.
-
-Standalone alternative, using the application’s configured Python: `python course_compare_fields.py`. Keep that terminal open; Ctrl+C stops the local service. This tool is independent of the course-result JSON comparison bench.
-
-
-The guide now has one working sequence, with no Compute/Provided route selector. Saved fields are linked directly under Saved fields for comparison in the comparison bench and VTU comparison page. Begin from the model-only download; use supplied results as optional shortcuts later. The three saved half-A VTUs and their common FEA volume use the same supplied historical loading. The optional complete half-8 project is linked only as a downstream continuation shortcut.
-
-Saved VTU download buttons now provide `.vtu.zip` archives so browsers save the file instead of displaying VTK XML. Extract the VTU before importing it or selecting it in the field comparator. Local-served mesh/archive responses also explicitly request a download.
-
-
-## Supplied course files
-
-The start of the course notes links to [the classified supplied-files folder](web/supplied-files/index.html). It offers per-exercise files and one ZIP with real exercise subfolders. Models, common FEA data, optimized fields, continuation projects and reference programs are labelled separately. Rebuild the index/archive with `python -m course_reporting.build_supplied_files` when supplied assets change; previous generated archives are preserved.
-
-## Supplied files and saved-field comparison
-
-Open the [classified file catalogue](web/supplied-files/index.html) for model-only
-inputs, common FEA, saved fields, continuation projects and reference previews.
-Its all-files ZIP is a versioned release download; individual input/result files
-remain available beside the course page. Extract VTU ZIPs before importing the VTU.
-
-The current source adds **Tools → Compare saved scalar fields…**. Select the common
-FEA VTU and saved scalar-field VTUs, then choose tensile/compressive/all and top
-percentage. It uses identical source cells, supports rigid pose changes, rejects
-mesh/scale mismatches and reports mean/P95/histograms without projecting stresses.
-This does not run collision/support checks or measure mechanical strength.
-
-The standalone `python course_compare_fields.py` starts the same loopback service;
-use the configured interface Python, keep its terminal open and press Ctrl+C to
-stop. The interface closes its own service on exit. This raw-VTU comparison is
-different from loading saved `result.course.json` files into the result bench.
-
-These are source and course-material updates. Existing installer artifacts retain
-their recorded versions; the new menu/service requires the matching updated source.
-The supplied Fertility fields retain their recorded Y-up pose. Preserve that pose
-when comparing them; this catalogue does not claim a new Z-up conversion.
+The classified downloads include the stressed T input and the embossed-shape
+source mesh. Use the mesh download when an older installation lacks it; the
+embossed 3MF preview is for program inspection, not an input mesh.

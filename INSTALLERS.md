@@ -2,11 +2,17 @@
 
 Choose the installer for your operating system:
 
-| Platform | Download |
-|---|---|
-| Windows x86-64 | [MultiAxisPrinting-Setup-Windows.exe](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/MultiAxisPrinting-Setup-Windows.exe) |
-| macOS 14+, Apple Silicon or Intel | [MultiAxisPrinting-Setup-macOS.zip](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/MultiAxisPrinting-Setup-macOS.zip) |
-| Linux x86-64 | [MultiAxisPrinting-Setup-Linux.sh](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/MultiAxisPrinting-Setup-Linux.sh) |
+**Installer blocked by a security warning?** Open the instructions before running setup: [Windows / SmartScreen](DOWNLOAD_SECURITY.md#windows) · [macOS / Gatekeeper](DOWNLOAD_SECURITY.md#macos) · [Linux / permissions and launcher prompts](DOWNLOAD_SECURITY.md#linux). Each section includes exact steps and official references.
+
+Vector3DP source and release downloads are public.
+
+For Windows: [EXE setup (recommended)](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#exe-installer-recommended) or [manual setup](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup).
+
+| Platform | Download | Security help |
+|---|---|---|
+| Windows x86-64 | [MultiAxisPrinting-Setup-Windows.exe](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-Windows.exe) | [Installer blocked?](DOWNLOAD_SECURITY.md#windows) |
+| macOS 14+, Apple Silicon or Intel | [MultiAxisPrinting-Setup-macOS.zip](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-macOS.zip) | [Installer blocked?](DOWNLOAD_SECURITY.md#macos) |
+| Linux x86-64 | [MultiAxisPrinting-Setup-Linux.sh](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-Linux.sh) | [Installer blocked?](DOWNLOAD_SECURITY.md#linux) |
 
 The packages install one interface with five backend component folders. The
 backends are modules used by the interface, not five separate desktop applications.
@@ -37,6 +43,8 @@ Go to [Windows](#windows), [macOS](#macos), [Linux](#linux-installer),
 4. Later, use the **MultiAxisPrinting** Desktop or Start-menu shortcut. The
    **MultiAxisPrinting Instructions** shortcut opens the local course guide.
 
+**Course notes are shared across Windows, macOS and Linux.** The current notes, screenshots and exercise links are maintained in the [course source](https://github.com/RyanTaoLiu/Vector3DP/tree/main/course_reporting). For notes-only changes, [refresh the course reading copy](https://github.com/RyanTaoLiu/Vector3DP/blob/main/COURSE_NOTES.md) without reinstalling the application. Installer downloads retain the application and offline guide snapshot recorded for their release.
+
 No separate Python/Conda installation or environment activation is needed for
 this bootstrap route. Shortcuts target
 `<installation-base>\MultiAxisPrinting.exe --launch "<application-root>"`.
@@ -49,15 +57,22 @@ EXE takes you to the installation base, not necessarily the versioned source.
 For the default base, paste `%LOCALAPPDATA%\MultiAxisPrinting` into File
 Explorer's address bar, then open the appropriate `versions` folder.
 
+<a id="alternative-windows-setup"></a>
+#### Manual setup
+
+Follow [manual setup](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup). Already have Conda? Reuse it. Already have the application ZIP, a GitHub dev2 source ZIP or a clone? Use that folder and skip downloading.
+
 ### macOS
 
-1. Close any running interface. Extract the entire `MultiAxisPrinting-Setup-macOS.zip` and keep its contents together.
-2. Open **Install MultiAxisPrinting.app** and complete the Terminal prompts,
-   including Apple's Command Line Tools prompts if requested.
-3. After setup passes, open **MultiAxisPrinting.app** in your Home folder's
-   **Applications** directory (`~/Applications`). This is different from the
-   system-wide `/Applications` directory.
-4. Use **MultiAxisPrinting Instructions.app** there for the local course guide.
+1. Close the interface. Extract the entire `MultiAxisPrinting-Setup-macOS.zip` and keep its contents together.
+2. Choose either entry point:
+   - **Install MultiAxisPrinting.app:** opens Terminal and starts setup.
+   - **Install MultiAxisPrinting.command:** open Terminal, type `bash` followed by a space, drag this file into Terminal, and press Return. This runs the same setup directly through Bash.
+3. If Finder reports **“The file can’t be found”** for the `.app`, use the Terminal method above. Keep the `.app` bundle in place: the sibling `.command` needs its `Contents/Resources/Install.command` script and payload.
+4. Follow the setup prompts, including Apple's Command Line Tools prompts if requested. Both entry points install the same code, dependencies and destination; there is no need to run both.
+5. After setup passes, open **MultiAxisPrinting.app** in your Home folder's **Applications** directory (`~/Applications`), not the installer. **MultiAxisPrinting Instructions.app** there opens the course guide.
+
+For security alerts, use [macOS download help](DOWNLOAD_SECURITY.md#macos). The Terminal entry point does not override a malware, damaged-app or checksum alert.
 
 To find the source/data in Finder, choose **Go → Go to Folder** (**⌘ Shift G**),
 enter `~/.local/share/multiaxisprinting/`, and open `current-app.txt` to find the
@@ -72,7 +87,7 @@ For a custom base, use its `current-app.txt`. The launcher `.app` in
 
 ### Linux installer
 
-Download [MultiAxisPrinting-Setup-Linux.sh](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/MultiAxisPrinting-Setup-Linux.sh), open Terminal, and run:
+Download [MultiAxisPrinting-Setup-Linux.sh](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-Linux.sh), open Terminal, and run:
 
 ```bash
 bash "$HOME/Downloads/MultiAxisPrinting-Setup-Linux.sh"
@@ -150,10 +165,12 @@ data are not moved automatically.
 
 ## Manual installation (optional)
 
-Follow this procedure only when choosing the source ZIP instead of an automatic installer. The linked source ZIP contains all four platform profiles.
+Use the shared dev2 source ZIP or clone on any supported operating system. Already have a complete application folder? Use it and skip downloading.
 It creates the application's Python environment and installs its dependencies.
 
 #### Step 1: install Miniforge once
+
+Already have working Anaconda or Miniforge? Skip installing another Conda manager. On Windows without Conda, you can instead use the [automatic Python-download route](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_PORTABLE_STEPS.md).
 
 If `conda --version` already works in your terminal, continue to Step 2.
 Otherwise download the matching installer from the
@@ -190,15 +207,28 @@ In the new terminal, run `conda --version`. A version number confirms that Conda
 is available. These steps follow the
 [official Miniforge instructions](https://github.com/conda-forge/miniforge#install).
 
-#### Step 2: extract the application
+<a id="step-2-extract-the-application"></a>
+#### Step 2: get the application files by ZIP or clone
 
-Download **application.zip** from the
-[shared manual source download](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/application.zip)
-and extract it into a new folder you will keep at the same location.
-These examples use `%USERPROFILE%\MultiAxisPrinting` on Windows and `~/MultiAxisPrinting`
-on Mac/Linux. Open that folder and check that `setup.py`, `launch.py` and
-`MultiAxisPrinting-dev/` are directly inside it. If extraction adds another
-folder level, use that inner folder in the following commands.
+Choose one method. **Already have the application files? Skip downloading and use that folder.**
+
+| Method | Do this |
+|---|---|
+| Source ZIP — all platforms | [Download the dev2 source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
+| Git clone | Run the command below in the folder where you keep source code. |
+
+The same source ZIP or clone is used on Windows, macOS and Linux. Setup selects
+the matching environment and accelerators. Already have a complete folder from
+a release file named `application.zip`? Use it and skip downloading again.
+
+```text
+git clone --depth 1 --single-branch --branch main https://github.com/RyanTaoLiu/Vector3DP.git
+```
+
+Use the application folder containing `setup.py` and `launch.py`. A GitHub ZIP
+adds an outer `Vector3DP-main` folder; open that inner application folder.
+A clone creates `Vector3DP` under the current folder. Use its actual path
+in the commands below. Keep existing projects and other installations intact.
 
 For Linux, the supported profile is x86-64 with glibc 2.35+ (for example
 Ubuntu 22.04+), plus a working desktop/OpenGL driver. The default prebuilt
@@ -208,11 +238,11 @@ package for system-library requirements.
 
 #### Step 3: create the environment and install dependencies
 
-Windows — open **Miniforge Prompt**:
+Windows — open **Anaconda Prompt** or **Miniforge Prompt**:
 
 ```cmd
 conda activate base
-cd /d "%USERPROFILE%\MultiAxisPrinting"
+cd /d "%USERPROFILE%\Vector3DP"
 python setup.py --device auto
 ```
 
@@ -220,7 +250,7 @@ Linux/macOS — open **Terminal**:
 
 ```bash
 conda activate base
-cd "$HOME/MultiAxisPrinting"
+cd "$HOME/Vector3DP"
 python setup.py --device auto
 ```
 
@@ -379,7 +409,7 @@ Python/dependency installation can still require network access; supplying backe
 source alone is not a complete offline installer.
 
 Check downloads against the `SHA256SUMS.txt` from their own release. Read the
-[Windows/Mac verification record](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/VERIFICATION.json) or
-[Linux verification record](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/VERIFICATION.json) for that artifact's
+[Windows verification](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/VERIFICATION.json) · [macOS verification](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/VERIFICATION.json) or
+[Linux verification record](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/VERIFICATION.json) for that artifact's
 tested scope. Use the named `application.zip` and its locked backend ZIP when
 matching source to a release. Included authorship and third-party notices apply.

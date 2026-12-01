@@ -44,6 +44,8 @@ def run_cli(bundle, python, *arguments, entrypoint="pipeline_cli.py", label=None
     lines = queue.Queue()
     tail = deque(maxlen=100)
     result = None
+    from utils.algorithmProgress import publish_cli_progress
+    publish_cli_progress(label)
     with subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, encoding="utf-8", errors="replace", bufsize=1,
@@ -76,6 +78,8 @@ def run_cli(bundle, python, *arguments, entrypoint="pipeline_cli.py", label=None
                     on_output(line)
                 try:
                     value = json.loads(line)
+                    if isinstance(value, dict) and ('stage' in value or 'event' in value):
+                        publish_cli_progress(label, value)
                     if isinstance(value, dict) and "outputs" in value:
                         result = value
                 except ValueError:

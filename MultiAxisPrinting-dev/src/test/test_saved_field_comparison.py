@@ -57,6 +57,50 @@ class SavedFieldComparisonTests(unittest.TestCase):
         request.headers['Authorization']='Bearer wrong'
         with self.assertRaises(urllib.error.HTTPError) as error:urllib.request.urlopen(request)
         self.assertEqual(error.exception.code,403)
+    def test_axis_and_stress_informed_references_share_selected_cells(self):
+        result=compare_fields(self.source,[('x',self.field(0))],top_percent=20)
+        axis,stress=result['baselines']
+        self.assertEqual(axis,result['baseline'])
+        self.assertEqual(axis['baseline_kind'],'axis_aligned')
+        self.assertEqual(stress['baseline_kind'],'stress_informed')
+        self.assertAlmostEqual(axis['mean_deg'],90)
+        self.assertAlmostEqual(stress['mean_deg'],0)
+        self.assertEqual(axis['cells'],result['selection']['selected_cells'])
+        self.assertEqual(stress['cells'],axis['cells'])
+        self.assertEqual(sum(stress['histogram_counts']),axis['cells'])
+        self.assertFalse(stress['fit']['saved_training_initializer'])
+        self.assertEqual(len(json.loads(json.dumps(result))['baselines']),2)
+
+    def test_stress_planar_unique_oblique_normal(self):
+        directions=np.asarray([[1.,0.,1.],[0.,1.,1.]])/np.sqrt(2.)
+        self.source.cell_data['abs_max_principal_stress_direction']=directions[np.arange(self.source.n_cells)%2]
+        result=compare_fields(self.source,[('x',self.field(0))])
+        stress=result['baselines'][1]
+        np.testing.assert_allclose(stress['normal_source'],[-1/np.sqrt(3),-1/np.sqrt(3),1/np.sqrt(3)],atol=1e-10)
+        self.assertLess(stress['mean_deg'],1e-6)
+        self.assertAlmostEqual(result['baseline']['mean_deg'],45)
+        self.assertLessEqual(stress['fit']['quadratic_stress_loss'],stress['fit']['axis_aligned_quadratic_stress_loss']+1e-12)
+
+    def test_stress_planar_fits_only_selected_region_and_top_cells(self):
+        self.source.cell_data['abs_max_principal_stress_direction']=np.tile([1.,0.,0.],(self.source.n_cells,1))
+        self.source.cell_data['abs_max_principal_stress_direction'][-1]=[0.,0.,1.]
+        result=compare_fields(self.source,[('x',self.field(0))],top_percent=.1)
+        stress=result['baselines'][1]
+        self.assertEqual(stress['cells'],1)
+        np.testing.assert_allclose(stress['normal_source'],[1.,0.,0.],atol=1e-10)
+        self.assertAlmostEqual(stress['mean_deg'],0)
+
+    def test_stress_planar_is_sign_invariant_and_ties_prefer_requested_axis(self):
+        directions=np.eye(3)[np.arange(self.source.n_cells)%3]
+        self.source.cell_data['abs_max_principal_stress_direction']=directions
+        result=compare_fields(self.source,[('x',self.field(0))],up_axis='Y')
+        np.testing.assert_allclose(result['baselines'][1]['normal_source'],[0.,1.,0.],atol=1e-10)
+        self.source.cell_data['abs_max_principal_stress_direction']=-directions
+        flipped=compare_fields(self.source,[('x',self.field(0))],up_axis='Y')
+        np.testing.assert_allclose(flipped['baselines'][1]['normal_source'],result['baselines'][1]['normal_source'],atol=1e-10)
+        self.assertEqual(flipped['baselines'][1]['histogram_counts'],result['baselines'][1]['histogram_counts'])
+
+
     def test_menu_exists_and_uses_local_service(self):
         from components.mainWindow import MainWindow
         from PyQt5.QtWidgets import QMainWindow,QMenuBar

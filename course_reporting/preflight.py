@@ -45,6 +45,28 @@ def check_package(root=None):
             require((web/name).is_file(),'Offline page dependency missing: '+name)
         require('\ufffd' not in json.dumps(content,ensure_ascii=False),'Replacement character in lesson text.')
     check('Offline lessons, controls, screenshots and starter',lesson_checks)
+
+    def input_checks():
+        content=assignment(web/'lessons.js','window.COURSE_LESSONS=')
+        required=content.get('required_inputs',[])
+        require({r['lesson'] for r in required}=={'planar','fertility','a','t','interpolation'},'Exercise input inventory is incomplete.')
+        models=json.loads((root/'MODEL_MANIFEST.json').read_text(encoding='utf-8'))
+        for row in models:
+            path=root/'MultiAxisPrinting-dev/data/mesh'/row['file']
+            require(path.is_file(),'Supplied model missing: '+row['file'])
+            require(path.stat().st_size==row['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==row['sha256'],'Supplied model differs from its manifest: '+row['file'])
+        for row in required:
+            source=root/row['source_file'];download=web/row['download']
+            require(source.is_file() and download.is_file(),'Exercise input missing: '+row['lesson'])
+            require(hashlib.sha256(source.read_bytes()).hexdigest()==row['sha256'],'Exercise input hash mismatch: '+row['lesson'])
+            with zipfile.ZipFile(download) as archive:
+                require(archive.namelist()==[source.name],'Unexpected mesh ZIP members: '+row['download'])
+                require(archive.read(source.name)==source.read_bytes(),'Mesh ZIP differs from input: '+row['download'])
+        record=json.loads((web/'supplied-files/manifest.json').read_text(encoding='utf-8'))
+        included={r['file'] for r in record['items']}
+        require(all(row['download'] in included for row in required),'An exercise input is absent from the classified downloads.')
+    check('Every exercise input, model manifest and classified mesh download',input_checks)
+
     def reference_checks():
         catalog=json.loads((course/'references/catalog.json').read_text(encoding='utf-8'))
         require(assignment(web/'data.js','window.COURSE_DATA=')['references']==catalog,'Offline report references are stale or empty.')

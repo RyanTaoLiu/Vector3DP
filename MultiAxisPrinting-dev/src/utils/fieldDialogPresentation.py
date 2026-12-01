@@ -20,6 +20,36 @@ FIELD_SECTIONS = (
 )
 
 
+def _clear_parameter_rows(tree):
+    """Disconnect obsolete row callbacks before Qt deletes their editors.
+
+    ParameterItem is not a QObject. Clearing its QTreeWidget does not disconnect
+    its Python slots from the surviving Parameters, so later value changes can
+    call an editor whose C++ widget was already destroyed.
+    """
+    connections = (
+        ('sigValueChanged', 'valueChanged'),
+        ('sigChildAdded', 'childAdded'),
+        ('sigChildRemoved', 'childRemoved'),
+        ('sigNameChanged', 'nameChanged'),
+        ('sigLimitsChanged', 'limitsChanged'),
+        ('sigDefaultChanged', 'defaultChanged'),
+        ('sigOptionsChanged', 'optsChanged'),
+        ('sigParentChanged', 'parentChanged'),
+    )
+    for item in list(tree.listAllItems()):
+        parameter = getattr(item, 'param', None)
+        if parameter is None:
+            continue
+        for signal, slot in connections:
+            try:
+                getattr(parameter, signal).disconnect(getattr(item, slot))
+            except (TypeError, RuntimeError):
+                pass  # A row may already have disconnected that callback.
+        parameter.items.pop(item, None)
+    tree.clear()
+
+
 def install_field_presentation(dialog):
     """Same sections and applicability cues, without equating different losses."""
     name = dialog.algorithmCls.__name__
@@ -31,7 +61,7 @@ def install_field_presentation(dialog):
     # Qt removes embedded editors when QTreeWidgetItems are detached. Build
     # fresh rows on the same flat Parameter objects instead of moving rows.
     # This keeps values, validators, recipe callbacks and persistence intact.
-    tree.clear()
+    _clear_parameter_rows(tree)
     tree.setRootIsDecorated(True)
     controller.presentation_groups = []
     controller._group_expanded_before_filter.clear()

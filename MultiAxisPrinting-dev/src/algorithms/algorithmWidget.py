@@ -6,7 +6,7 @@ import traceback
 from types import UnionType
 from typing import Type, Union, get_args, get_origin
 
-from PyQt5.QtCore import pyqtSlot
+from PyQt5.QtCore import QTimer, pyqtSlot
 from PyQt5.QtWidgets import (
     QApplication,
     QComboBox,
@@ -182,8 +182,16 @@ class AlgorithmWidget(QWidget):
         if not self.has_params:
             main.addStretch()
         self.pbar = QProgressBar()
+        from utils.algorithmProgress import ProgressState
+        self._progress_state = ProgressState()
+        self._progress_timer = QTimer(self)
+        self._progress_timer.setInterval(250)
+        self._progress_timer.timeout.connect(self._render_progress)
+        self.progress_label = QLabel()
+        self.progress_label.setWordWrap(True)
         self._reset_progress_bar()
         main.addWidget(self.pbar)
+        main.addWidget(self.progress_label)
 
         btns = QHBoxLayout()
         self.default_btn = QPushButton("Default")
@@ -284,15 +292,36 @@ class AlgorithmWidget(QWidget):
         QMessageBox.information(self, self.algorithmCls.displayName(), self.algorithmCls.help())
 
     def _set_progress_running(self):
-        self.pbar.setTextVisible(True)
-        self.pbar.setRange(0, 0)
-        self.pbar.setFormat("Running...")
+        self._progress_state.start(self.algorithmCls.displayName())
+        self._progress_timer.start()
+        self._render_progress()
 
     def _reset_progress_bar(self):
-        self.pbar.setRange(0, 100)
-        self.pbar.setValue(0)
-        self.pbar.setFormat("")
+        from utils.algorithmProgress import ProgressState
+        self._progress_state = ProgressState()
+        self._progress_timer.stop()
+        self._render_progress()
+
+    def _render_progress(self):
+        label, limits, value, format_text = self._progress_state.display()
+        if self.progress_label.text() != label:
+            self.progress_label.setText(label)
+        if (self.pbar.minimum(), self.pbar.maximum()) != limits:
+            self.pbar.setRange(*limits)
+        if self.pbar.value() != value:
+            self.pbar.setValue(value)
+        if self.pbar.format() != format_text:
+            self.pbar.setFormat(format_text)
         self.pbar.setTextVisible(True)
+
+    def _finish_progress(self, phase):
+        self._progress_state.finish(phase)
+        self._progress_timer.stop()
+        self._render_progress()
+
+    @pyqtSlot(object)
+    def set_progress_detail(self, detail):
+        self._progress_state.report_detail(detail)
 
     def _supports_live_preview(self) -> bool:
         return (
@@ -566,6 +595,7 @@ class AlgorithmWidget(QWidget):
         self._sync_started_at = None
         self._sync_finished_at = None
         self.thread.progress_changed.connect(self.set_progress)
+        self.thread.progress_detail.connect(self.set_progress_detail)
         self.thread.finished.connect(self._on_thread_finished)
         if hasattr(self.thread, "failed"):
             self.thread.failed.connect(self._on_thread_failed)
@@ -580,7 +610,8 @@ class AlgorithmWidget(QWidget):
             QApplication.processEvents()
             from utils.sessionStorage import activity, route_parameters
             from utils.runHistory import process_run
-            with activity():
+            from utils.algorithmProgress import progress_reporting
+            with activity(), progress_reporting(self.set_progress_detail):
                 with process_run(self.algorithmCls,params,input_dict) as run:
                     self._run_report = run.report if run is not None else None
                     result = algorithm.run(run.parameters if run is not None else route_parameters(params), **input_dict)
@@ -588,7 +619,7 @@ class AlgorithmWidget(QWidget):
                         run.capture_result(result,input_dict)
         except Exception:
             self._sync_finished_at = time.time()
-            self._reset_progress_bar()
+            self._finish_progress('failed')
             self.apply_btn.setEnabled(True)
             QMessageBox.critical(self, "Algorithm Error", traceback.format_exc())
             return
@@ -603,11 +634,7 @@ class AlgorithmWidget(QWidget):
 
     @pyqtSlot(int)
     def set_progress(self, progress):
-        progress = max(0, min(int(progress), 100))
-        if self.pbar.minimum() == 0 and self.pbar.maximum() == 0:
-            self.pbar.setRange(0, 100)
-            self.pbar.setFormat("%p%")
-        self.pbar.setValue(progress)
+        self._progress_state.report_percent(progress)
 
     @pyqtSlot(object)
     def _on_thread_finished(self, result):
@@ -626,7 +653,7 @@ class AlgorithmWidget(QWidget):
             return
         details = getattr(self.thread, "error_traceback", "") or message
         print(details)
-        self._reset_progress_bar()
+        self._finish_progress('failed')
         self.apply_btn.setEnabled(True)
         dialog = QMessageBox(self)
         dialog.setIcon(QMessageBox.Critical)
@@ -647,6 +674,8 @@ class AlgorithmWidget(QWidget):
 
     @pyqtSlot(object)
     def _on_finished(self, result):
+        self._progress_state.loading()
+        self._render_progress()
         self.result = result
         presenter = getattr(self.algorithmCls, 'present_result', None)
         presented = bool(presenter(self, result)) if presenter is not None else False
@@ -691,11 +720,12 @@ class AlgorithmWidget(QWidget):
                 f"Algorithm-{self.algorithmCls.name()} finished in "
                 f"{self._sync_finished_at - self._sync_started_at} seconds"
             )
-        self._reset_progress_bar()
+        self._finish_progress('completed')
 
     def _disconnect_thread_signals(self, thread):
         for signal, callback in (
             (getattr(thread, "progress_changed", None), self.set_progress),
+            (getattr(thread, "progress_detail", None), self.set_progress_detail),
             (getattr(thread, "finished", None), self._on_thread_finished),
             (getattr(thread, "failed", None), self._on_thread_failed),
         ):
@@ -718,6 +748,7 @@ class AlgorithmWidget(QWidget):
             is_running = False
 
         if is_running:
+            self._finish_progress('cancelled')
             try:
                 thread.requestInterruption()
             except RuntimeError:

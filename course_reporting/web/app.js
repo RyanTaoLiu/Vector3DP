@@ -52,10 +52,10 @@
   let model=results[0]?.model||'T';let metric='mean_alignment_error_deg';
   const $=id=>document.getElementById(id);
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-  const modelName=m=>({T:'T-bracket',A:'A-bracket',Fertility:'Fertility',Yuhu8:'emnbossed_Shape','Interpolation demo':'Interpolation demo'})[m]||m;
+  const modelName=m=>({T:'T-bracket',A:'A-bracket',Fertility:'Fertility',emnbossed_Shape:'Embossed shape','Interpolation demo':'Interpolation demo'})[m]||m;
   function caseLabel(id){
     if(id==='Interpolation_demo')return 'Synthetic two-guide workflow';
-    if(id==='Yuhu8_interpolation')return 'Two-guide interpolation';
+    if(id==='emnbossed_Shape_interpolation')return 'Own-surface interpolation';
     if(id.startsWith('Fertility'))return id.includes('without')?'Collision off':'Collision on';
     const bits=[id.includes('5axis')?'5-axis':'3-axis'];
     if(id.includes('4p5'))bits.push('4.5 mm');else if(id.includes('8mm'))bits.push('8 mm');
@@ -63,17 +63,17 @@
     return bits.join(' · ');
   }
   function download(value,name){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-  function setModel(m){model=m;metric=(m==='Fertility'?'support_violating_area_fraction':m==='Yuhu8'||m==='Interpolation demo'?'toolpath_points':'mean_alignment_error_deg');render();}
+  function setModel(m){model=m;metric=(m==='Fertility'?'support_violating_area_fraction':m==='emnbossed_Shape'||m==='Interpolation demo'?'toolpath_points':'mean_alignment_error_deg');render();}
   root.CourseLab.selectModel=setModel;
   function error(message){$('error').hidden=!message;$('error').textContent=message||'';}
   function render(){
     const stats=summary(results);$('stat-results').textContent=stats.submissions;$('stat-trained').textContent=stats.participant_field_cases;$('stat-supplied').textContent=stats.supplied_field_cases;
-    const models=['Yuhu8','Fertility','A','T'];if(results.some(r=>r.model==='Interpolation demo'))models.push('Interpolation demo');
+    const models=['emnbossed_Shape','Fertility','A','T'];if(results.some(r=>r.model==='Interpolation demo'))models.push('Interpolation demo');
     const tabs=$('model-tabs');tabs.replaceChildren();for(const m of models){const b=el('button','model-tab',m==='Interpolation demo'?'Demo':modelName(m));b.type='button';b.setAttribute('aria-pressed',String(model===m));b.onclick=()=>setModel(m);tabs.append(b);}
     const known=new Set();for(const r of Object.values(refs).filter(r=>r.model===model))for(const key of Object.keys(r.metrics))known.add(key);
     for(const r of results.filter(r=>r.model===model))for(const key of Object.keys(r.metrics))known.add(key);
     if(data.references.baselines?.[model])for(const key of Object.keys(data.references.baselines[model]))known.add(key);
-    const choices=Object.keys(metrics).filter(k=>known.has(k));if(!choices.includes(metric))metric=choices[0]||(model==='Yuhu8'?'toolpath_points':'mean_alignment_error_deg');
+    const choices=Object.keys(metrics).filter(k=>known.has(k));if(!choices.includes(metric))metric=choices[0]||(model==='emnbossed_Shape'?'toolpath_points':'mean_alignment_error_deg');
     $('metric').replaceChildren();for(const key of choices.length?choices:[metric]){const opt=el('option',null,metrics[key].label);opt.value=key;$('metric').append(opt);}$('metric').value=metric;
     drawChart();drawCards();drawCollisions();
   }
@@ -93,7 +93,7 @@
     const maximum=Math.max(1e-9,...rows.map(r=>r.value*(spec.scale||1)));
     for(const row of rows){const value=row.value*(spec.scale||1);const line=el('div','bar-row'+(row.highlight?' highlight':''));const label=el('div','bar-label',row.label);label.append(el('small',null,row.detail));const track=el('div','bar-track');const fill=el('div','bar-fill'+(!row.reference?' participant':'')+(row.unknown?' unknown':''));fill.style.width=Math.max(value?0.3:0,100*value/maximum)+'%';track.append(fill);const text=Number.isInteger(value)&&!spec.unit?value.toLocaleString():value.toFixed(value>=100?1:2);const number=el('div','bar-value',text+spec.unit);line.append(label,track,number);line.setAttribute('aria-label',row.label+': '+text+spec.unit);chart.append(line);}
     $('chart-note').textContent='Supplied-field results highlight their matching reference instead of duplicating its field curve. Layer and toolpath contributions are compared using their own stage origins. Lower values are not an overall quality score.';
-    $('case-notes').textContent=model==='T'?'The supplied 3-axis +Z case retains 14 sampled collision origins. The 5-axis T cases have no requested collision check. Similar alignment can still produce very different arm orientations.':model==='A'?'The 8 mm and 4.5 mm references use different head footprints as well as different underside clearances. This comparison changes two tool-profile properties.':model==='Fertility'?'Support-angle and collision objectives can trade off. A low support-angle violation does not establish collision clearance.':model==='Interpolation demo'?'This is a synthetic curved-guide workflow test, not the Yuhu8 model. Mesh resolution, waypoint density and infill density are separate controls.':'Yuhu8-specific references are not bundled in this prototype. Use the actual model and guide surfaces before drawing model-specific conclusions.';
+    $('case-notes').textContent=model==='T'?'The supplied 3-axis +Z case retains 14 sampled collision origins. The 5-axis T cases have no requested collision check. Similar alignment can still produce very different arm orientations.':model==='A'?'The 8 mm and 4.5 mm references use different head footprints as well as different underside clearances. This comparison changes two tool-profile properties.':model==='Fertility'?'Support-angle and collision objectives can trade off. A low support-angle violation does not establish collision clearance.':model==='Interpolation demo'?'This is a synthetic curved-guide workflow test. The course uses the supplied embossed-shape mesh. Mesh resolution, waypoint density and infill density are separate controls.':'Use the supplied embossed-shape mesh for own-surface interpolation. Compare curved and planar layers from the same model.';
   }
   function drawCards(){
     const container=$('result-cards');container.replaceChildren();const items=results.filter(r=>r.model===model);
@@ -135,7 +135,7 @@
     if(incoming.length){results=latestResults([...results,...incoming]);if(results.length>500){error('Load at most 500 results at once.');results=results.slice(-500);}model=incoming[0].model;render();$('status').textContent='Loaded '+incoming.length+' result(s). Local attempts are kept separately for comparison.';}
     if(failures.length)error(failures.join(' '));
   }
-  function sample(which){const example=(data.examples||[]).find(r=>which==='interpolation'?['Interpolation demo','Yuhu8'].includes(r.model):r.model==='T');if(!example){error('No matching demonstration report is bundled. Load a result JSON to compare.');return;}results=latestResults([...results,validateResult(example)]);setModel(example.model);$('status').textContent='Loaded a supplied demonstration result. Compare it locally with your own results.';error('');$('compare').scrollIntoView({behavior:'smooth'});}
+  function sample(which){const example=(data.examples||[]).find(r=>which==='interpolation'?['Interpolation demo','emnbossed_Shape'].includes(r.model):r.model==='T');if(!example){error('No matching demonstration report is bundled. Load a result JSON to compare.');return;}results=latestResults([...results,validateResult(example)]);setModel(example.model);$('status').textContent='Loaded a supplied demonstration result. Compare it locally with your own results.';error('');$('compare').scrollIntoView({behavior:'smooth'});}
   $('result-files').addEventListener('change',e=>{loadFiles(e.target.files);e.target.value='';});
   const drop=$('drop-zone');drop.onclick=()=>$('result-files').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('result-files').click();}};
   for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragging');});
@@ -143,7 +143,7 @@
   $('metric').onchange=e=>{metric=e.target.value;drawChart();};
   $('try-example').onclick=()=>sample('T');$('load-interpolation').onclick=()=>sample('interpolation');
   $('try-example').hidden=!(data.examples||[]).some(r=>r.model==='T');
-  $('load-interpolation').hidden=!(data.examples||[]).some(r=>['Interpolation demo','Yuhu8'].includes(r.model));
+  $('load-interpolation').hidden=!(data.examples||[]).some(r=>['Interpolation demo','emnbossed_Shape'].includes(r.model));
   $('clear-results').onclick=()=>{results=[];error('');$('status').textContent='Loaded results cleared. Supplied references remain.';if(model==='Interpolation demo')model='T';render();};
   $('download-collection').onclick=()=>download({format:'siggraph-course-collection',version:1,evaluation_version:VERSION,results,summary:summary(results)},'comparison.course.json');
   for(const button of document.querySelectorAll('[data-model]'))button.onclick=()=>{setModel(button.dataset.model);$('compare').scrollIntoView({behavior:'smooth'});};

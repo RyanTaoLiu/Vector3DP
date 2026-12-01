@@ -15,7 +15,7 @@ from .metrics import fingerprint,evaluate_field,evaluate_layers,evaluate_toolpat
 
 HERE=Path(__file__).resolve().parent
 ORIGINS=('auto','participant','provided','refined','unknown')
-EXTRA_CASES={'Yuhu8_interpolation':('emnbossed_Shape','Own-surface interpolation'),
+EXTRA_CASES={'emnbossed_Shape_interpolation':('emnbossed_Shape','Own-surface interpolation'),
              'Interpolation_demo':('Interpolation demo','Synthetic interpolation workflow')}
 
 

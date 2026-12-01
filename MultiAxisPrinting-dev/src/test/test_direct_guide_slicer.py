@@ -105,7 +105,7 @@ class DirectGuideSlicerTests(TestCase):
         from PyQt5.QtWidgets import QDialog
         layers=self.run_slicer(embossed(),sliceThickness=.8)
         project=dict(scene=[dict(name='Curved layers',data=layers,mesh_type=int(meshType.SLICED_LAYERS),children=[])])
-        dialog=CourseExportDialog(project,defaults=dict(participant_id='P01',case_id='Yuhu8_interpolation'))
+        dialog=CourseExportDialog(project,defaults=dict(participant_id='P01',case_id='emnbossed_Shape_interpolation'))
         self.addCleanup(dialog.close);self.assertEqual(dialog.selections['field'].currentData(),'none')
         dialog.origins['layers'].setCurrentIndex(dialog.origins['layers'].findData('participant'))
         values=dialog.values();dialog.accept();self.assertEqual(dialog.result(),QDialog.Accepted)

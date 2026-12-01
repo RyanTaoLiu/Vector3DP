@@ -23,7 +23,7 @@
   function drawSettings(parent,settings){if(!settings||!Object.keys(settings).length)return;const table=el('table','guide-settings');for(const [name,value] of Object.entries(settings)){const row=el('tr');row.append(el('th',null,name),el('td',null,typeof value==='object'?JSON.stringify(value):String(value)));table.append(row);}parent.append(table);}
   function drawSteps(){
     body.replaceChildren();const notes=el('aside','guide-notes');for(const note of lesson.notes||[])notes.append(el('p',null,note));body.append(notes);drawSettings(body,lesson.settings);for(const item of lesson.downloads||[]){const link=el('a','button secondary',item.label);link.href=item.file;link.download=item.file.split('/').pop();body.append(link);}
-    if(lesson.id!=='start')body.append(el('div','tool-placeholder',content.tool_placeholder));
+    if(lesson.id!=='start'&&content.tool_note)body.append(el('div','tool-placeholder',content.tool_note));
     const variant=document.getElementById('guide-variant').value;
     const steps=lesson.variant_steps?.[variant]||lesson.steps;
     steps.forEach((step,index)=>{const detail=el('details','guide-step');if(index===0)detail.open=true;const summary=el('summary');summary.append(el('span','step-number',String(index+1).padStart(2,'0')),el('span',null,step.title));detail.append(summary);const inner=el('div','guide-step-body');if(step.menu)inner.append(el('p','menu-path',step.menu));inner.append(el('p',null,step.body));drawSettings(inner,step.settings);if(step.check)inner.append(el('p','guide-check',step.check));

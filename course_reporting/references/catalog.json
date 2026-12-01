@@ -1022,7 +1022,7 @@
       "axes": 5,
       "initializer": "Build axis planar",
       "collision_training": false,
-      "field_fingerprint": "de10b0a048c22da41671dac4231345b4882a85d4566280da0c69f0159576c12e",
+      "field_fingerprint": "629915acea33362c517b94f32bcd124e818d46aff3798171025c872f3618079c",
       "layers_fingerprint": "1892cf059b27eb1508c8452a7787c578cf63d2af364fdfa1d1d95a9bc3ef95a5",
       "parameters": {
         "recipe": "Support-friendly",
@@ -1038,7 +1038,7 @@
         "orientation_loss": true,
         "base_anchor_loss": true,
         "check_after_training": true,
-        "up_axis": "y",
+        "up_axis": "z",
         "device": "cuda",
         "native_threads": 4,
         "epochs": 70,
@@ -1127,27 +1127,27 @@
       "metrics": {
         "source_to_export_row_rotation": [
           [
-            1.0000000000000004,
-            6.941762892450959e-17,
-            7.912814902691868e-19
+            1.0,
+            5.184218077011079e-17,
+            6.921820467022087e-17
           ],
           [
-            1.8044123094530988e-16,
-            1.0000000000000007,
-            3.782448775606793e-18
+            6.868414705721298e-17,
+            1.4107984649277258e-16,
+            1.0000000000000004
           ],
           [
-            1.1758979452362518e-18,
-            4.638350033293336e-18,
-            1.0
+            7.273049584445234e-17,
+            -1.0,
+            4.19322628851685e-17
           ]
         ],
         "source_to_export_translation_mm": [
           -1.7763568394002505e-15,
-          -2.1316282072803006e-14,
-          -1.1102230246251565e-16
+          -4.3021142204224816e-15,
+          -1.4210854715202004e-14
         ],
-        "maximum_rigid_pose_error_mm": 5.838548780892644e-14,
+        "maximum_rigid_pose_error_mm": 3.117493601007525e-14,
         "undefined_cell_normals": 0,
         "support_angle_limit_deg": 132.0,
         "excluded_base_band_mm": 2.0,
@@ -1161,7 +1161,7 @@
           "invalid_gradient_roots": 0
         }
       },
-      "nominal_check_basis": "Supplied reference check; finite samples, not continuous motion validation"
+      "nominal_check_basis": "Original finite-sample check reused under a verified rigid Y-to-Z mapping; not a new full-cloud collision check."
     },
     "Fertility_with_collision": {
       "case_id": "Fertility_with_collision",
@@ -1170,7 +1170,7 @@
       "axes": 5,
       "initializer": "Build axis planar",
       "collision_training": true,
-      "field_fingerprint": "ddc270efc64d85f028ccd3a60210fe44e1e2521bed655f3e1b41b4da3b26e644",
+      "field_fingerprint": "15bbe2c7d63dc8eaa2fcff5d31bd2b5b4ce85c3c714e7a24f0c0b99a8575b85a",
       "layers_fingerprint": "ace9d7c1206c6bf1dd679b1ee00c16b06b7f49fd908a7a832d628a1cc3db7734",
       "parameters": {
         "recipe": "Support-friendly",
@@ -1186,7 +1186,7 @@
         "orientation_loss": true,
         "base_anchor_loss": true,
         "check_after_training": true,
-        "up_axis": "y",
+        "up_axis": "z",
         "device": "cuda",
         "native_threads": 4,
         "epochs": 70,
@@ -1275,27 +1275,27 @@
       "metrics": {
         "source_to_export_row_rotation": [
           [
-            1.0000000000000004,
-            6.941762892450959e-17,
-            7.912814902691868e-19
+            1.0,
+            5.184218077011079e-17,
+            6.921820467022087e-17
           ],
           [
-            1.8044123094530988e-16,
-            1.0000000000000007,
-            3.782448775606793e-18
+            6.868414705721298e-17,
+            1.4107984649277258e-16,
+            1.0000000000000004
           ],
           [
-            1.1758979452362518e-18,
-            4.638350033293336e-18,
-            1.0
+            7.273049584445234e-17,
+            -1.0,
+            4.19322628851685e-17
           ]
         ],
         "source_to_export_translation_mm": [
           -1.7763568394002505e-15,
-          -2.1316282072803006e-14,
-          -1.1102230246251565e-16
+          -4.3021142204224816e-15,
+          -1.4210854715202004e-14
         ],
-        "maximum_rigid_pose_error_mm": 5.838548780892644e-14,
+        "maximum_rigid_pose_error_mm": 3.117493601007525e-14,
         "undefined_cell_normals": 0,
         "support_angle_limit_deg": 132.0,
         "excluded_base_band_mm": 2.0,
@@ -1309,7 +1309,7 @@
           "invalid_gradient_roots": 0
         }
       },
-      "nominal_check_basis": "Supplied reference check; finite samples, not continuous motion validation"
+      "nominal_check_basis": "Original finite-sample check reused under a verified rigid Y-to-Z mapping; not a new full-cloud collision check."
     }
   },
   "baselines": {

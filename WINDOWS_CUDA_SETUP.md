@@ -8,8 +8,8 @@ accelerators and does not require MSVC or a separately installed CUDA Toolkit.
 - Select **CPU only** to install/use the CPU profile.
 - Setup does not install a GPU driver; use an existing compatible NVIDIA driver.
 
-For the manual source route, first follow the environment steps in
-[INSTALLERS.md](INSTALLERS.md#manual-installation-optional), then choose:
+For a **first manual setup**, follow [manual setup](INSTALLERS.md#manual-installation-optional)
+and choose the device during its setup step. For automatic selection:
 
 ```cmd
 python setup.py --device auto
@@ -18,6 +18,10 @@ python setup.py --device auto
 Use `--device cpu` to force CPU. Use `--device cuda` only when CUDA is required:
 an unavailable GPU/runtime then produces an error instead of silently falling back.
 After setup reports success, launch with `python launch.py --installed-runtime`.
+Already set up the application? Skip the first-time setup command. Use
+`python setup.py --check-only --device auto` to verify the default runtime, or
+launch with the recorded runtime. For a custom prefix, pass its original `--prefix`
+with `--check-only`.
 Keep algorithm Device controls on **Auto** for portable projects.
 
 The manual runtime is normally `.runtime\win-64\`; automatic installers use a

@@ -20,3 +20,7 @@ The half-scale A-bracket input retains `fix_mask`, `fixed_mask`, `load_mask`, `b
 Every supplied surface has zero boundary/nonmanifold edges in the edge-count check, and both VTUs contain only tetrahedral cells. These basic checks do not certify absence of all self-intersections, tetrahedral quality or physical printability.
 
 For the dense cube, start TetGen at maximum volume 1 mm³ with Preserve surface facets **off**. Inspect the actual tetrahedra and maximum/quantile volume report. A short field run checks execution only; use your normal training settings for a meaningful case-study result.
+
+## Embossed-shape OBJ download
+
+A separate [OBJ copy of the course mesh](course_reporting/web/lesson-assets/emnbossed_Shape_z_up.obj.zip) contains `emnbossed_Shape_z_up.obj`. Extract it anywhere and import it with **File > Import Mesh**. It has the same 550,747 vertices, 1,101,490 faces and Z-up pose as the supplied VTP. Choose one format; both follow the same interpolation exercise. The OBJ is a separate download, not an additional bundled input under `data/mesh`.

@@ -1,13 +1,13 @@
-# MultiAxisPrinting — combined cross-platform interface
+# Vector3DP
 
 <!-- BEGIN INTERFACE INSTALLERS -->
-**Installer packages:** [Windows and macOS](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-preview-2026-11-27-r2) · [Linux](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-linux-preview-2026-11-27).
+**Installer packages:** [Windows](https://github.com/RyanTaoLiu/Vector3DP/releases/tag/interface-course-2026-12-01) · [macOS](https://github.com/RyanTaoLiu/Vector3DP/releases/tag/interface-course-2026-12-01) · [Linux](https://github.com/RyanTaoLiu/Vector3DP/releases/tag/interface-course-2026-12-01).
 See [Install and launch](#install-and-launch) below.
 <!-- END INTERFACE INSTALLERS -->
 
-Cross-platform interface for FEA, slicing, support generation, toolpaths and
+Vector3DP is the primary repository for the cross-platform interface for FEA, slicing, support generation, toolpaths and
 export, using MAP backend algorithms. Use the installation packages below for
-initial setup.
+initial setup. The installed application and existing installer filenames use the MultiAxisPrinting name.
 
 ## Install and launch
 
@@ -15,11 +15,20 @@ initial setup.
 
 Choose the installer for your operating system from the table below.
 
-| Platform | Package | Install and launch |
-|---|---|---|
-| Windows x86-64 | [MultiAxisPrinting-Setup-Windows.exe](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/MultiAxisPrinting-Setup-Windows.exe) | Open the EXE, choose **Install / Check**, then **Launch interface**. Use the installed shortcut on later launches. |
-| macOS 14+, Apple Silicon or Intel | [MultiAxisPrinting-Setup-macOS.zip](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/MultiAxisPrinting-Setup-macOS.zip) | Extract the complete ZIP and open **Install MultiAxisPrinting.app**. Follow the prompts, then open **MultiAxisPrinting.app** in your user Applications folder. |
-| Linux x86-64 | [MultiAxisPrinting-Setup-Linux.sh](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/MultiAxisPrinting-Setup-Linux.sh) | Run `bash MultiAxisPrinting-Setup-Linux.sh` in Terminal, then open **MultiAxisPrinting** from the application menu. |
+**Installer blocked by a security warning?** Open the instructions before running setup: [Windows / SmartScreen](DOWNLOAD_SECURITY.md#windows) · [macOS / Gatekeeper](DOWNLOAD_SECURITY.md#macos) · [Linux / permissions and launcher prompts](DOWNLOAD_SECURITY.md#linux). Each section includes exact steps and official references.
+
+| Platform | Package | Install and launch | Security help |
+|---|---|---|---|
+| Windows x86-64 | [MultiAxisPrinting-Setup-Windows.exe](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-Windows.exe) (recommended) · [Manual setup](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup) | Open the EXE, choose **Install / Check**, then **Launch interface**. Use the installed shortcut on later launches. | [Installer blocked?](DOWNLOAD_SECURITY.md#windows) |
+| macOS 14+, Apple Silicon or Intel | [MultiAxisPrinting-Setup-macOS.zip](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-macOS.zip) | Extract the entire ZIP. Use the `.app` wrapper or the Terminal `.command` entry point; see the Mac setup note below. | [Installer blocked?](DOWNLOAD_SECURITY.md#macos) |
+| Linux x86-64 | [MultiAxisPrinting-Setup-Linux.sh](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Setup-Linux.sh) | Run `bash MultiAxisPrinting-Setup-Linux.sh` in Terminal, then open **MultiAxisPrinting** from the application menu. | [Installer blocked?](DOWNLOAD_SECURITY.md#linux) |
+
+**Mac installer: two entry points, the same setup.** **Install MultiAxisPrinting.app** is a clickable wrapper that opens Terminal. **Install MultiAxisPrinting.command** runs the same installer through Bash. Both install the same code, dependencies and destination. If Finder reports **“The file can’t be found”** for the `.app`, open Terminal, type `bash` followed by a space, drag **Install MultiAxisPrinting.command** into Terminal, and press Return. Keep the complete extracted folder together: the `.command` uses the installer and payload inside the `.app` bundle. After setup, launch **MultiAxisPrinting.app** from `~/Applications`; that is the installed application, not the installer.
+
+
+Vector3DP source and release downloads are public.
+
+Course notes can be refreshed independently; see the course-notes section below.
 
 **Windows, macOS and Linux installers:** setup creates a dedicated Miniforge/Python
 environment and installs the pinned dependencies. You do not need to install
@@ -27,17 +36,21 @@ Conda/Python separately or activate an environment manually. Mac setup may reque
 Apple Command Line Tools. Windows/Linux use verified prebuilt native accelerators
 and select usable NVIDIA CUDA with CPU fallback; Mac profiles use CPU.
 
-Linux download: [installer and installation notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/interface-linux-preview-2026-11-27).
+Linux download: [installer and installation notes](https://github.com/RyanTaoLiu/Vector3DP/releases/tag/interface-course-2026-12-01).
 Run `bash "$HOME/Downloads/MultiAxisPrinting-Setup-Linux.sh"` using the path to
 your downloaded file. See [Linux setup details](INSTALLERS.md#linux-installer).
 
 First setup downloads the exact tested backend from the public
 [MAP release](https://github.com/neelotpal-d/MAP/releases/tag/backends-2026-11-27-r2),
 checks its hashes and keeps it locally. Normal launch does not download code.
-Read the [package installation notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/blob/dev2/INSTALLERS.md)
+Read the [package installation notes](https://github.com/RyanTaoLiu/Vector3DP/blob/main/INSTALLERS.md)
 for prerequisites and offline backend installation. These are development releases. See the
-[Windows/Mac verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-preview-2026-11-27-r2/VERIFICATION.json) and [Linux verification notes](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/VERIFICATION.json) for tested scope and fresh-install limits. For blocked downloads,
-read **DOWNLOAD_SECURITY.md** inside the extracted application package.
+[Windows verification](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/VERIFICATION.json) · [macOS verification](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/VERIFICATION.json) and [Linux verification notes](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/VERIFICATION.json) for tested scope and fresh-install limits. For blocked downloads or launch prompts, use the
+[security help above](DOWNLOAD_SECURITY.md); it is available before installation.
+
+The three installer downloads above now share the **1 December 2026** source refresh.
+Downloading or installing an earlier release does not update it when `main` changes.
+Existing Mac users affected by deleted-widget errors can use the [Mac UI updater](https://github.com/RyanTaoLiu/Vector3DP/releases/download/interface-course-2026-12-01/MultiAxisPrinting-Mac-UI-Fix-20261201.zip) without reinstalling dependencies.
 
 ### Downloads, installed files and later launches
 
@@ -65,58 +78,59 @@ and manual/offline installation.
 
 ### Manual/source installation (fallback)
 
-Use these steps only if you choose the source ZIP instead of an automatic installer. The shared source ZIP includes all four platform profiles.
+**1. Already have Anaconda or Miniforge? Skip installing Conda and reuse it.**
+Otherwise, use the [Miniforge instructions](INSTALLERS.md#step-1-install-miniforge-once).
+On Windows, [manual setup with automatic Python download](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_PORTABLE_STEPS.md) is also
+available without an existing Git, Python or Conda installation.
 
-**1. Install Miniforge once.** Download the installer for your OS/CPU from the
-[official Miniforge page](https://github.com/conda-forge/miniforge#install).
-On Windows, open **Miniforge Prompt** after installation. On Mac/Linux, complete
-the shell-initialization prompt, then open a new Terminal. If Conda already works,
-use that installation. [Miniforge installation steps for each OS](INSTALLERS.md#step-1-install-miniforge-once).
+**2. Get the application files: ZIP or clone.**
 
-**2. Download and extract the application.** From the
-[shared manual source download](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/download/interface-linux-preview-2026-11-27/application.zip),
-download the file named **application.zip**. Extract it to `%USERPROFILE%\MultiAxisPrinting`
-on Windows, or `~/MultiAxisPrinting` on Mac/Linux. The extracted folder must
-contain `setup.py` and `launch.py`. If you choose another folder, use its path
-in the commands below.
+Choose one method. **Already have the application files? Skip downloading and use that folder.**
 
-**3. Create the application environment and launch.** Run the block for your OS:
+| Method | Do this |
+|---|---|
+| Source ZIP — all platforms | [Download the dev2 source ZIP](https://github.com/RyanTaoLiu/Vector3DP/archive/refs/heads/main.zip), or select **main > Code > Download ZIP** in the interface repository. Extract it. |
+| Git clone | Run the command below in the folder where you keep source code. |
 
-Windows — in **Miniforge Prompt**:
+The same source ZIP or clone is used on Windows, macOS and Linux. Setup selects
+the matching environment and accelerators. Already have a complete folder from
+a release file named `application.zip`? Use it and skip downloading again.
 
-```cmd
-conda activate base
-cd /d "%USERPROFILE%\MultiAxisPrinting"
-python setup.py --device auto
-python launch.py --installed-runtime
+```text
+git clone --depth 1 --single-branch --branch main https://github.com/RyanTaoLiu/Vector3DP.git
 ```
 
-Linux or macOS — in **Terminal**:
+Use the application folder containing `setup.py` and `launch.py`. A GitHub ZIP
+adds an outer `Vector3DP-main` folder; open that inner application folder.
+A clone creates `Vector3DP` under the current folder. Use its actual path
+in the commands below. Keep existing projects and other installations intact.
 
-```bash
-conda activate base
-cd "$HOME/MultiAxisPrinting"
+**3. Create the application environment.** Open **Anaconda Prompt / Miniforge Prompt**
+on Windows, or your Conda-enabled **Terminal** on Mac/Linux. Run `conda activate base`,
+then change to the application folder you downloaded or cloned.
+
+For example, use `cd /d "%USERPROFILE%\Vector3DP"` in Windows Command Prompt,
+or `cd "$HOME/Vector3DP"` on Mac/Linux. Replace that path if your files are elsewhere.
+
+```text
 python setup.py --device auto
-python launch.py --installed-runtime
 ```
 
-**`setup.py` creates the application environment for you.** It installs the
-profile's Python 3.10, pinned dependencies and matching MAP backends, then checks
-the installation. Application dependencies go into this folder's `.runtime/`,
-separately from Conda's `base` environment. Windows/Linux select usable CUDA
-or CPU fallback; Mac profiles use CPU. Continue to launch after setup reports
-**Setup passed**. Platform prerequisites are listed in the package's `INSTALL.md`.
+Already set up this folder's runtime? Use `python setup.py --check-only --device auto`
+instead. Wait for **Setup passed**. Setup creates a separate application environment
+and installs/checks its dependencies and native accelerators automatically. If it
+fails, stop and keep the existing files and error output.
 
-**4. Launch on later visits.** Open the same terminal, activate `base`, change
-to the same application folder, and run only:
+**4. Launch.** After setup passes, run:
 
 ```text
 python launch.py --installed-runtime
 ```
 
-You do not need to repeat setup. The launcher uses the recorded application
-environment. See the [manual setup guide](INSTALLERS.md#manual-installation-optional)
-for explicit Conda activation, installation checks and common setup messages. Close the interface before running setup, checks or repair.
+On later visits, activate `base`, change to the same application folder and run
+only the launch command. Skip downloading and setup after a successful installation.
+See [manual setup details](INSTALLERS.md#manual-installation-optional) and
+[simple Windows steps](https://github.com/RyanTaoLiu/Vector3DP/blob/main/WINDOWS_INSTALL.md#manual-setup). Keep the application/runtime at their original paths.
 
 
 ## Bundled MAP tools
@@ -157,21 +171,24 @@ Generated jobs, checkpoints, environments, caches and experiment reports are exc
 the bundled test models are retained. Licensing placeholders inherited from the
 source are recorded in LICENSE_STATUS.md; no new blanket licence is assigned.
 
+## Current course notes: all platforms
+
+**Course notes are shared across Windows, macOS and Linux.** The current notes, screenshots and exercise links are maintained in the [course source](https://github.com/RyanTaoLiu/Vector3DP/tree/main/course_reporting). For notes-only changes, [refresh the course reading copy](https://github.com/RyanTaoLiu/Vector3DP/blob/main/COURSE_NOTES.md) without reinstalling the application. Installer downloads retain the application and offline guide snapshot recorded for their release.
+
 ## Course instructions (offline)
 
-Open **Help → Course Instructions** in the desktop interface, or double-click the launcher for your platform: `open_course_windows.cmd`, `open_course_macos.command`, or `open_course_linux.sh`. You can also open `course_reporting/web/instructions.html` directly in any browser. Keep the complete extracted folder together so screenshots and lessons are available. No Python setup, web server, login, or submission is needed to read the guide.
+Open **Help → Course Instructions** in the desktop interface, or use `open_course_windows.cmd`, `open_course_macos.command` or `open_course_linux.sh`. You can also open [the course guide](course_reporting/web/instructions.html) directly. Begin with the [supplied files grouped by exercise](course_reporting/web/supplied-files/index.html); see [saving and comparing results](course_reporting/README.md). Keep the complete extracted folder together. Reading the guide needs no Python setup, server, login or submission.
 
 ## Course reports
 
-Use **File → Export Course Result…** to generate a local comparison report and submission ZIP from your current scene. Select a participant ID, assigned exercise, field, optional layers/toolpaths, and the contribution for each stage. The exporter keeps the starter project and saves a participant working copy. Open the generated `index.html`, or load `result.course.json` on the course website. See [course_reporting/README.md](course_reporting/README.md) for CLI and instructor collection.
+Use **File → Export Course Result…** to save a local comparison report and ZIP backup from your current scene. Choose the exercise and scene items, and record which stages you generated, loaded or refined. Keep the original working project and linked jobs for continued computation. Open the report HTML, or load `result.course.json` on the [Reports and plots page](course_reporting/web/index.html). No participant ID, account or submission is required. See [saving and comparing results](course_reporting/README.md).
 
 ## Course materials and saved-field comparison
 
 [Course instructions](course_reporting/web/instructions.html) start with the model-only
 half A-bracket and a planar field, then compare Fertility and FEA field objectives.
 The [classified file catalogue](course_reporting/web/supplied-files/index.html)
-provides individual inputs/results and the [all-files release download](https://github.com/RyanTaoLiu/MultiAxisPrinting/releases/tag/course-materials-2026-11-27).
-The FEA loading section retains an explicit instructor placeholder.
+provides individual inputs/results and the [all-files release download](https://github.com/RyanTaoLiu/Vector3DP/releases/tag/course-materials-2026-11-27).
 
 In this source version, **Help → Course Instructions** and **Tools → Compare saved
 scalar fields…** use an app-owned local service. The comparison uses common FEA

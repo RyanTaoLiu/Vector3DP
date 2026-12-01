@@ -1,13 +1,45 @@
-# Current teaching sequence
+# Slicing workflows
 
-See [the revised course order](course_reporting/COURSE_ORDER.md).
-
-# Course slicing: planar and own-surface interpolation
+Follow the [course guide](course_reporting/web/instructions.html) for the exercises,
+and use the [supplied files](course_reporting/web/supplied-files/index.html) for inputs and saved comparisons.
 
 Restart the interface after updating. Open Help > Course Instructions for the
 local illustrated hands-on guide and File > Export Course Result for reporting.
 
-## Planar baseline
+## Planar field in the introductory exercise
+
+Generate a coordinate scalar field with Axis Z, then use **Extract model layers
+from scalar field** with nominal spacing 0.2 mm. Select the resulting layer
+collection for toolpaths. This demonstrates the same field-to-layer route used
+by optimized fields.
+
+## Fertility: field and coarse layer preview
+
+**Collision loss enabled/disabled** means that training objective was on/off.
+It does not state whether actual collisions were found. The independent
+post-training check is off in this course preview.
+
+Use the supplied Z-up Fertility volume and apply Support-friendly before the
+course overrides. Keep **Optimize collisions on** and **Check nominal tool
+collisions after training off**. Under **Layer output**, enable **Generate layers**
+and set **Approximate layer spacing (mm) = 1.0**. This coarser course preview
+uses fewer layers than the 0.2 mm default. The spacing is approximate; inspect
+the saved spacing report and individual layers with distinct layer colours.
+Keep Interior sample spacing and Base band at 2.5 mm, and Up axis Z.
+
+Record a new run as **Not checked** for post-training nominal collisions.
+Supplied reference reports belong to their saved runs; these settings do not
+retrain or recheck them. Stop at the field/layer preview, before supports,
+toolpaths or export. Follow the illustrated course guide for the full checklist.
+
+For the downloads, follow one route: extract the planar, collision loss enabled and
+collision loss disabled **VTU ZIPs**, then use **File > Import Mesh** to keep them in the
+same workspace. The planar mesh is the training input; the other two are saved
+reference results. Save your own project to keep this workspace. Supplied
+portable projects are optional complete workspaces, listed separately in the
+[course file instructions](course_reporting/README.md#fertility-use-mesh-files-in-one-workspace).
+
+## Direct planar slicing (alternative)
 
 Choose **Algorithm > Slicing > Layer extraction > Model > Extract planar layers
 (exact spacing)** on the closed model surface or tetrahedral mesh. Select Z,
@@ -16,10 +48,15 @@ islands are retained. Planes advance by the requested physical spacing.
 
 ## emnbossed_Shape: interpolate its own top and bottom
 
-1. Import `MultiAxisPrinting-dev/data/mesh/emnbossed_Shape_z_up.vtp`; it is
-   already Z-up and bed-aligned. For original `Yuhu8.obj`, thin along Y, rotate
-   X by 90 degrees, centre XY and place its underside at Z = 0. Retain the pose
-   if using an already oriented Z-up starter.
+An [OBJ copy](course_reporting/web/lesson-assets/emnbossed_Shape_z_up.obj.zip)
+is also available. It has the same points, faces and Z-up pose as the VTP.
+Choose one format, extract its ZIP and import the mesh once.
+
+1. Download the [embossed-shape mesh](course_reporting/web/lesson-assets/emnbossed_Shape_z_up.vtp.zip),
+   extract the VTP and import it. The current application source also includes
+   `MultiAxisPrinting-dev/data/mesh/emnbossed_Shape_z_up.vtp`. It is already Z-up
+   and bed-aligned; retain the supplied pose. Older installed snapshots can use
+   the separate download without reinstalling.
 2. Select **Algorithm > Slicing > Layer extraction > Model > Interpolate
    top/bottom surfaces (no TetGen)**. Always use the model's own surfaces.
    No guide files, tetrahedral mesh, scalar-field generation or training is needed.
@@ -48,9 +85,10 @@ source features.
 Select the curved layer collection and choose **Slicing > Toolpath planning >
 Generate model toolpaths**. **Automatic (from layer job)** selects **Projected**
 and **Fixed-axis** for these Z-up layers. The saved matching model snapshot is
-used automatically; keep its link when moving the project. Under Advanced,
-set **Nominal slicing height** to the maximum gap chosen for these layers:
-**0.2 mm** normally, or **0.4 mm** for the fast preview.
+used automatically; keep its link when moving the project. Use **Nominal height source → Automatic (from layers)** to read the saved
+physical layer target. If the layers lack metadata, choose Manual and enter
+the maximum gap used for extraction: **0.2 mm** normally, or **0.4 mm** for
+the fast preview. This nominal value is separate from each computed local height.
 
 Start with **0.5 mm path spacing**, **0.25 mm initial waypoint spacing**, and
 **Reduce redundant waypoints** enabled. Under Advanced:
