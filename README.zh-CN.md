@@ -174,26 +174,15 @@ MAP_BACKEND_LOCK.json           # 固定的 MAP 后端版本与哈希
 
 Vector3DP 基于以下论文的方法。如果你在研究中使用了 Vector3DP，请引用这些论文。
 
-- **S³-Slicer: A General Slicing Framework for Multi-Axis 3D Printing.** Tianyu Zhang, Guoxin Fang, Yuming Huang, Neelotpal Dutta, Sylvain Lefebvre, Zekai Murat Kilic, Charlie C. L. Wang. *ACM Transactions on Graphics* 41(6), Article 277, 2022. SIGGRAPH Asia 2022 最佳论文奖。 [DOI](https://doi.org/10.1145/3550454.3555516) · [项目主页](https://guoxinfang.github.io/S3_Slicer) · [代码](https://github.com/zhangty019/S3_DeformFDM)
 - **Neural Slicer for Multi-Axis 3D Printing.** Tao Liu, Tianyu Zhang, Yongxue Chen, Yuming Huang, Charlie C. L. Wang. *ACM Transactions on Graphics* 43(4), Article 85, 2024. [DOI](https://doi.org/10.1145/3658212) · [代码](https://github.com/RyanTaoLiu/NeuralSlicer)
-- **Neural Co-Optimization of Structural Topology, Manufacturable Layers, and Path Orientations for Fiber-Reinforced Composites.** Tao Liu, Tianyu Zhang, Yongxue Chen, Weiming Wang, Yu Jiang, Yuming Huang, Charlie C. L. Wang. *ACM Transactions on Graphics* 44(4), Article 128, 2025. [DOI](https://doi.org/10.1145/3730922) · [项目主页](https://ryantaoliu.github.io/NeuralTOMO/) · [代码](https://github.com/RyanTaoLiu/NeuralTOMO)
 - **Implicit Neural Field-Based Process Planning for Multi-Axis Manufacturing: Direct Control over Collision Avoidance and Toolpath Geometry.** Neelotpal Dutta\*, Tianyu Zhang\*, Tao Liu, Yongxue Chen, Charlie C. L. Wang. *Computer-Aided Design*, 104086, 2026. \*共同第一作者。 [DOI](https://doi.org/10.1016/j.cad.2026.104086) · [arXiv](https://arxiv.org/abs/2511.17578) · [项目主页](https://neelotpal-d.github.io/Implicit_MultiAxis/)
+- **S³-Slicer: A General Slicing Framework for Multi-Axis 3D Printing.** Tianyu Zhang, Guoxin Fang, Yuming Huang, Neelotpal Dutta, Sylvain Lefebvre, Zekai Murat Kilic, Charlie C. L. Wang. *ACM Transactions on Graphics* 41(6), Article 277, 2022. SIGGRAPH Asia 2022 最佳论文奖。 [DOI](https://doi.org/10.1145/3550454.3555516) · [项目主页](https://guoxinfang.github.io/S3_Slicer) · [代码](https://github.com/zhangty019/S3_DeformFDM)
+- **Neural Co-Optimization of Structural Topology, Manufacturable Layers, and Path Orientations for Fiber-Reinforced Composites.** Tao Liu, Tianyu Zhang, Yongxue Chen, Weiming Wang, Yu Jiang, Yuming Huang, Charlie C. L. Wang. *ACM Transactions on Graphics* 44(4), Article 128, 2025. [DOI](https://doi.org/10.1145/3730922) · [项目主页](https://ryantaoliu.github.io/NeuralTOMO/) · [代码](https://github.com/RyanTaoLiu/NeuralTOMO)
 
 <details>
 <summary>BibTeX</summary>
 
 ```bibtex
-@article{zhang2022s3slicer,
-  title     = {S$^3$-Slicer: A General Slicing Framework for Multi-Axis 3D Printing},
-  author    = {Zhang, Tianyu and Fang, Guoxin and Huang, Yuming and Dutta, Neelotpal and Lefebvre, Sylvain and Kilic, Zekai Murat and Wang, Charlie C. L.},
-  journal   = {ACM Transactions on Graphics},
-  volume    = {41},
-  number    = {6},
-  articleno = {277},
-  year      = {2022},
-  doi       = {10.1145/3550454.3555516}
-}
-
 @article{liu2024neuralslicer,
   title     = {Neural Slicer for Multi-Axis 3D Printing},
   author    = {Liu, Tao and Zhang, Tianyu and Chen, Yongxue and Huang, Yuming and Wang, Charlie C. L.},
@@ -205,6 +194,26 @@ Vector3DP 基于以下论文的方法。如果你在研究中使用了 Vector3DP
   doi       = {10.1145/3658212}
 }
 
+@article{dutta2026implicit,
+  title     = {Implicit Neural Field-Based Process Planning for Multi-Axis Manufacturing: Direct Control over Collision Avoidance and Toolpath Geometry},
+  author    = {Dutta, Neelotpal and Zhang, Tianyu and Liu, Tao and Chen, Yongxue and Wang, Charlie C. L.},
+  journal   = {Computer-Aided Design},
+  pages     = {104086},
+  year      = {2026},
+  doi       = {10.1016/j.cad.2026.104086}
+}
+
+@article{zhang2022s3slicer,
+  title     = {S$^3$-Slicer: A General Slicing Framework for Multi-Axis 3D Printing},
+  author    = {Zhang, Tianyu and Fang, Guoxin and Huang, Yuming and Dutta, Neelotpal and Lefebvre, Sylvain and Kilic, Zekai Murat and Wang, Charlie C. L.},
+  journal   = {ACM Transactions on Graphics},
+  volume    = {41},
+  number    = {6},
+  articleno = {277},
+  year      = {2022},
+  doi       = {10.1145/3550454.3555516}
+}
+
 @article{liu2025neuraltomo,
   title     = {Neural Co-Optimization of Structural Topology, Manufacturable Layers, and Path Orientations for Fiber-Reinforced Composites},
   author    = {Liu, Tao and Zhang, Tianyu and Chen, Yongxue and Wang, Weiming and Jiang, Yu and Huang, Yuming and Wang, Charlie C. L.},
@@ -214,15 +223,6 @@ Vector3DP 基于以下论文的方法。如果你在研究中使用了 Vector3DP
   articleno = {128},
   year      = {2025},
   doi       = {10.1145/3730922}
-}
-
-@article{dutta2026implicit,
-  title     = {Implicit Neural Field-Based Process Planning for Multi-Axis Manufacturing: Direct Control over Collision Avoidance and Toolpath Geometry},
-  author    = {Dutta, Neelotpal and Zhang, Tianyu and Liu, Tao and Chen, Yongxue and Wang, Charlie C. L.},
-  journal   = {Computer-Aided Design},
-  pages     = {104086},
-  year      = {2026},
-  doi       = {10.1016/j.cad.2026.104086}
 }
 ```
 
