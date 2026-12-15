@@ -330,6 +330,65 @@ h3 {
   font-size: 0.9rem;
 }
 
+.place-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.place-grid figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.place-grid figure > a {
+  display: block;
+  overflow: hidden;
+}
+
+.place-grid img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform 220ms ease;
+}
+
+.place-grid figure:hover img {
+  transform: scale(1.025);
+}
+
+.place-grid figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 18px 16px;
+}
+
+.place-grid figcaption strong {
+  font-size: 1rem;
+}
+
+.place-grid figcaption a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.place-grid figcaption a:hover,
+.place-grid figcaption a:focus-visible {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.place-grid figcaption span {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
 .hero-visual,
 .result-grid figure,
 .printing-result-figure,
@@ -702,7 +761,8 @@ figcaption {
 
   .result-grid,
   .speakers,
-  .gallery-grid {
+  .gallery-grid,
+  .place-grid {
     grid-template-columns: 1fr;
   }
 
