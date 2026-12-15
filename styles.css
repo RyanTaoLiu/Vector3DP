@@ -19,6 +19,16 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .place-photo img {
+    transition: none;
+  }
+}
+
 body {
   margin: 0;
   color: var(--ink);
@@ -36,6 +46,15 @@ img {
 
 a {
   color: inherit;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+[id] {
+  scroll-margin-top: 84px;
 }
 
 .site-header {
@@ -162,7 +181,7 @@ h1 {
   width: 100%;
   max-width: 100%;
   margin: 0;
-  font-size: clamp(1.65rem, 3vw, 2.5rem);
+  font-size: clamp(1.8rem, 3.6vw, 2.75rem);
   line-height: 1.1;
   letter-spacing: 0;
 }
@@ -217,8 +236,13 @@ h3 {
   font-weight: 800;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .hero-text {
-  max-width: 680px;
+  text-wrap: balance;
+  max-width: 900px;
   margin: 18px auto 0;
   color: var(--muted);
   font-size: 0.94rem;
@@ -249,6 +273,7 @@ h3 {
 }
 
 .register-button {
+  text-align: center;
   min-height: 56px;
   padding: 0 24px;
   font-size: 1.05rem;
@@ -259,90 +284,83 @@ h3 {
   background: transparent;
 }
 
-.course-plan {
-  display: grid;
-  grid-template-columns: minmax(250px, 0.8fr) minmax(0, 2fr);
-  align-items: stretch;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
-  box-shadow: 0 10px 28px rgba(23, 32, 44, 0.08);
+.hero-venue {
+  max-width: 720px;
+  margin: 18px auto 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  text-wrap: balance;
+}
+
+.hero-venue a {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+}
+
+.hero-venue a:hover {
+  color: var(--blue);
+}
+
+.course-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 36px;
+  max-width: 100%;
+  margin: 0 0 32px;
+  padding: 18px 22px 18px 28px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--teal);
   text-align: left;
 }
 
-.course-plan-date {
+.course-date p {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 5px;
+  gap: 2px;
   margin: 0;
-  padding: 24px 28px;
-  color: #fff;
-  background: linear-gradient(145deg, #0f7b75, #145e5a);
-}
-
-.course-plan-label {
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 0.72rem;
-  font-weight: 850;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.course-plan-date strong {
-  font-size: clamp(1.35rem, 2vw, 1.75rem);
-  line-height: 1.15;
-}
-
-.course-plan-city {
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 650;
-}
-
-.course-plan-details {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  justify-content: center;
-  padding: 22px 28px;
-}
-
-.course-plan-host {
-  margin: 0 0 14px;
-  font-size: 0.98rem;
-}
-
-.course-plan-host a {
-  font-weight: 750;
-}
-
-.course-plan-venue {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.course-plan-venue-label {
-  color: var(--teal);
-  font-size: 0.72rem;
-  font-weight: 850;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.course-plan-description {
-  margin: 4px 0 0;
-  color: var(--muted);
   font-size: 0.9rem;
 }
 
+.course-date strong {
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.course-date .register-button {
+  min-height: 52px;
+  border-color: #fff;
+  color: #0b5f5a;
+  background: #fff;
+}
+
+.course-date .register-button:hover {
+  background: #e6f2f0;
+}
+
+.course-date .register-button:focus-visible {
+  outline-color: #fff;
+}
+
+.place-label {
+  color: var(--teal);
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+
+/* The team photo sets the row height at its full 16:9 frame; the venue photo
+   (only 500px wide) is cropped to match so both captions line up. */
 .place-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
 }
 
 .place-grid figure {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -351,48 +369,56 @@ h3 {
   box-shadow: var(--shadow);
 }
 
-.place-grid figure > a {
+.place-photo {
   display: block;
   overflow: hidden;
 }
 
-.place-grid img {
+.place-photo img {
   width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  transition: transform 220ms ease;
+  height: auto;
+  transition: transform 300ms ease;
 }
 
-.place-grid figure:hover img {
-  transform: scale(1.025);
+.place-photo:hover img {
+  transform: scale(1.02);
 }
 
 .place-grid figcaption {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 14px 18px 16px;
+  padding: 18px 22px 20px;
+  font-size: 0.9rem;
 }
 
 .place-grid figcaption strong {
-  font-size: 1rem;
+  color: var(--ink);
+  font-size: 1.12rem;
+  line-height: 1.3;
 }
 
-.place-grid figcaption a {
-  color: var(--ink);
+.place-grid figcaption strong a {
   text-decoration: none;
 }
 
-.place-grid figcaption a:hover,
-.place-grid figcaption a:focus-visible {
+.place-grid figcaption strong a:hover,
+.place-grid figcaption strong a:focus-visible {
   color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 0.14em;
 }
 
-.place-grid figcaption span {
-  color: var(--muted);
-  font-size: 0.84rem;
+.place-venue .place-photo {
+  position: relative;
+  flex: 1;
+}
+
+.place-venue .place-photo img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
 }
 
 .hero-visual,
@@ -400,7 +426,7 @@ h3 {
 .printing-result-figure,
 .gallery-grid figure {
   margin: 0;
-  overflow: visible;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
@@ -505,13 +531,9 @@ figcaption {
   display: block;
 }
 
-.agenda-copy {
-  max-width: 920px;
-}
-
 .agenda-intro {
   max-width: 760px;
-  margin: 0;
+  margin: 10px 0 0;
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -548,8 +570,8 @@ figcaption {
 }
 
 .agenda-list p span {
-  display: inline;
-  margin-left: 6px;
+  display: block;
+  margin-top: 2px;
   color: var(--ink);
   font-size: 0.78rem;
   font-weight: 800;
@@ -588,24 +610,25 @@ figcaption {
 }
 
 .speakers article {
-  position: relative;
-  display: flow-root;
-  min-height: 150px;
-  padding: 0;
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 22px;
+  align-content: start;
   border: 0;
   border-radius: 0;
   background: transparent;
-  overflow: visible;
+}
+
+.speaker-photo {
+  grid-row: 1 / span 2;
 }
 
 .speakers img {
-  float: left;
-  width: 25%;
-  min-width: 96px;
-  max-width: 150px;
-  height: auto;
-  margin: 0 22px 14px 0;
-  filter: none !important;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .speakers span {
@@ -615,6 +638,7 @@ figcaption {
 .speakers h3,
 .speakers p {
   padding: 0;
+  grid-column: 2;
 }
 
 .speakers h3 {
@@ -633,7 +657,7 @@ figcaption {
 }
 
 .speakers p {
-  margin-top: 0;
+  margin: 0;
   font-size: 0.86rem;
   line-height: 1.55;
 }
@@ -702,6 +726,13 @@ figcaption {
   object-fit: contain;
 }
 
+/* Keep the title on one line: it is about 28em wide. */
+@media (min-width: 900px) {
+  h1 {
+    font-size: min(2.5rem, calc((100vw - 40px) / 28.5));
+  }
+}
+
 @media (max-width: 1020px) {
   .speakers {
     grid-template-columns: 1fr;
@@ -713,6 +744,14 @@ figcaption {
 }
 
 @media (max-width: 860px) {
+  .site-header {
+    position: static;
+  }
+
+  [id] {
+    scroll-margin-top: 16px;
+  }
+
   .nav {
     align-items: flex-start;
     flex-direction: column;
@@ -736,20 +775,22 @@ figcaption {
 }
 
 @media (max-width: 680px) {
-  .course-plan {
+  .place-grid {
     grid-template-columns: 1fr;
   }
 
-  .course-plan-date {
-    padding: 18px 22px;
-  }
-
-  .course-plan-details {
-    padding: 18px 22px;
+  .place-venue .place-photo img {
+    position: static;
+    height: auto;
   }
 }
 
 @media (max-width: 560px) {
+  .course-date {
+    padding: 20px 22px;
+    text-align: center;
+  }
+
   .nav,
   .hero,
   .section,
@@ -761,7 +802,8 @@ figcaption {
     width: 100%;
   }
 
-  .hero-visual {
+  .hero-visual,
+  .printing-result-figure {
     width: 100%;
   }
 
@@ -776,13 +818,14 @@ figcaption {
     height: auto;
   }
 
-  .speakers img {
-    width: 25%;
-    min-width: 92px;
+  .speakers article {
+    grid-template-columns: 92px minmax(0, 1fr);
+    column-gap: 16px;
   }
 
   .agenda-list article {
-    grid-template-columns: 1fr;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px;
   }
 
   .footer {
