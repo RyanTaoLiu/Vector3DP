@@ -248,6 +248,12 @@ h3 {
   background: var(--blue);
 }
 
+.register-button {
+  min-height: 56px;
+  padding: 0 24px;
+  font-size: 1.05rem;
+}
+
 .button.secondary {
   color: var(--blue);
   background: transparent;
