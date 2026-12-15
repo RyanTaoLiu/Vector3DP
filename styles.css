@@ -89,11 +89,31 @@ a:focus-visible {
   text-decoration: none;
 }
 
-.brand-lockup img {
+/* Logos share one visible height. The DML file has about 9% transparent padding
+   above and below, so it is drawn larger and pulled back with negative margins. */
+.brand-lockup,
+.footer-logos {
+  --logo-h: 40px;
+}
+
+.brand-lockup img,
+.footer-logos img {
   width: auto;
-  max-width: 128px;
-  max-height: 46px;
-  object-fit: contain;
+  max-width: none;
+  height: var(--logo-h);
+}
+
+.brand-lockup .logo-dml,
+.footer-logos .logo-dml {
+  height: calc(var(--logo-h) * 1.212);
+  margin: calc(var(--logo-h) * -0.106) 0;
+}
+
+/* The navy UKRI block lines up with the other logos; the light green bar rises above it. */
+.brand-lockup .logo-epsrc,
+.footer-logos .logo-epsrc {
+  height: calc(var(--logo-h) * 1.125);
+  margin-top: calc(var(--logo-h) * -0.125);
 }
 
 .brand-lockup span {
@@ -240,14 +260,6 @@ h3 {
   white-space: nowrap;
 }
 
-.hero-text {
-  text-wrap: balance;
-  max-width: 900px;
-  margin: 18px auto 0;
-  color: var(--muted);
-  font-size: 0.94rem;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -284,7 +296,7 @@ h3 {
   background: transparent;
 }
 
-.hero-venue {
+.hero-sponsor {
   max-width: 720px;
   margin: 18px auto 0;
   color: var(--muted);
@@ -292,13 +304,23 @@ h3 {
   text-wrap: balance;
 }
 
-.hero-venue a {
-  color: var(--ink);
-  text-underline-offset: 0.2em;
+.hero-sponsor a {
+  display: inline-block;
+  text-decoration-color: rgba(49, 94, 111, 0.35);
+  text-underline-offset: 0.25em;
 }
 
-.hero-venue a:hover {
+.hero-sponsor a:hover {
   color: var(--blue);
+  text-decoration-color: currentColor;
+}
+
+.hero-sponsor-line {
+  display: block;
+}
+
+.hero-sponsor-line + .hero-sponsor-line {
+  margin-top: 6px;
 }
 
 .course-date {
@@ -319,9 +341,10 @@ h3 {
 .course-date p {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   font-size: 0.9rem;
+  text-wrap: balance;
 }
 
 .course-date strong {
@@ -419,6 +442,32 @@ h3 {
   inset: 0;
   height: 100%;
   object-fit: cover;
+}
+
+.sponsor {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-top: 20px;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.sponsor-logo {
+  flex: none;
+}
+
+.sponsor-logo img {
+  width: 240px;
+  height: auto;
+}
+
+.sponsor p {
+  max-width: 720px;
+  margin: 3px 0 0;
 }
 
 .hero-visual,
@@ -716,14 +765,8 @@ figcaption {
 }
 
 .footer-logos {
+  --logo-h: 34px;
   align-items: center;
-}
-
-.footer-logos img {
-  width: auto;
-  max-width: 118px;
-  max-height: 42px;
-  object-fit: contain;
 }
 
 /* Keep the title on one line: it is about 28em wide. */
@@ -743,7 +786,7 @@ figcaption {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1020px) {
   .site-header {
     position: static;
   }
@@ -775,6 +818,13 @@ figcaption {
 }
 
 @media (max-width: 680px) {
+  .sponsor {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 20px 22px;
+  }
+
   .place-grid {
     grid-template-columns: 1fr;
   }
@@ -786,6 +836,31 @@ figcaption {
 }
 
 @media (max-width: 560px) {
+  .brand-lockup,
+  .footer .footer-logos {
+    --logo-h: min(34px, calc((100vw - 54px) / 9.3));
+    gap: 12px;
+  }
+
+  h1 {
+    line-height: 1.18;
+  }
+
+  .authors {
+    margin-top: 14px;
+    line-height: 1.6;
+  }
+
+  .hero-sponsor {
+    max-width: 330px;
+    margin-top: 24px;
+    line-height: 1.65;
+  }
+
+  .hero .actions {
+    margin-top: 26px;
+  }
+
   .course-date {
     padding: 20px 22px;
     text-align: center;

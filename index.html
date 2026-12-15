@@ -15,7 +15,8 @@
       <nav class="nav" aria-label="Primary navigation">
         <a class="brand-lockup" href="#top" aria-label="Vector3DP Course home">
           <img src="assets/logos/university-of-manchester.png" alt="The University of Manchester logo">
-          <img src="assets/logos/dml-logo.png" alt="Digital Manufacturing Lab logo">
+          <img class="logo-dml" src="assets/logos/dml-logo.png" alt="Digital Manufacturing Lab logo">
+          <img class="logo-epsrc" src="assets/logos/epsrc-logo.svg" alt="Engineering and Physical Sciences Research Council logo">
           <span>Vector3DP Course</span>
         </a>
         <div class="nav-links">
@@ -35,7 +36,8 @@
             <p>
               <span>Manchester course</span>
               <strong><time datetime="2027-03-22">Monday, 22 March 2027</time></strong>
-              <span>Nancy Rothwell Building, Manchester, UK</span>
+              <span>Nancy Rothwell Building, <span class="nowrap">The University of Manchester, UK</span></span>
+              <span>Hosted by the <span class="nowrap">Digital Manufacturing Lab (DML)</span></span>
             </p>
             <a class="button register-button" href="https://forms.cloud.microsoft/e/gXzTfS2ime" target="_blank" rel="noopener noreferrer">Register for the course</a>
           </aside>
@@ -48,10 +50,11 @@
             <a href="https://chengkai-dai.github.io/" target="_blank" rel="noopener noreferrer">Chengkai Dai</a> ·
             <a href="https://mewangcl.github.io/publication.html" target="_blank" rel="noopener noreferrer" title="Corresponding author">Charlie C.L. Wang*</a>
           </p>
-          <p class="hero-venue">Following SIGGRAPH Asia 2026, the Digital Manufacturing Lab will host this course at the <a href="https://www.mecd.manchester.ac.uk/" target="_blank" rel="noopener noreferrer">Nancy Rothwell Building</a>, The University of Manchester.</p>
-          <p class="hero-text">
-            From geometry and material objectives to curved layers, executable
-            toolpaths, and reliable fabrication workflows.
+          <p class="hero-sponsor">
+            <a href="#sponsor">
+              <span class="hero-sponsor-line">The course is sponsored by the UK Engineering and Physical Sciences Research Council (EPSRC).</span>
+              <span class="hero-sponsor-line">“Field computation based kernel for vector 3D printing”, <span class="nowrap">EP/X032213/1</span></span>
+            </a>
           </p>
           <div class="actions">
             <a class="button secondary" href="assets/main.pdf" target="_blank" rel="noopener noreferrer">Course Notes</a>
@@ -269,6 +272,15 @@
             </figcaption>
           </figure>
         </div>
+        <div id="sponsor" class="sponsor">
+          <a class="sponsor-logo" href="https://www.ukri.org/councils/epsrc/" target="_blank" rel="noopener noreferrer">
+            <img src="assets/logos/epsrc-logo.svg" alt="Engineering and Physical Sciences Research Council (EPSRC)" width="340" height="85">
+          </a>
+          <div>
+            <span class="place-label">Sponsor</span>
+            <p>This course is sponsored by the UK Engineering and Physical Sciences Research Council (EPSRC) Open Fellowship Grant “Field computation based kernel for vector 3D printing”, <span class="nowrap">EP/X032213/1</span>.</p>
+          </div>
+        </div>
       </section>
 
       <section id="siggraph-asia-2026" class="section conference-archive">
@@ -326,7 +338,8 @@
       </div>
       <div class="footer-logos" aria-label="Affiliation logos">
         <img src="assets/logos/university-of-manchester.png" alt="The University of Manchester logo">
-        <img src="assets/logos/dml-logo.png" alt="Digital Manufacturing Lab logo">
+        <img class="logo-dml" src="assets/logos/dml-logo.png" alt="Digital Manufacturing Lab logo">
+        <img class="logo-epsrc" src="assets/logos/epsrc-logo.svg" alt="Engineering and Physical Sciences Research Council logo">
       </div>
     </footer>
   </body>
