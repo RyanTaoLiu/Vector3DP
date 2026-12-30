@@ -243,6 +243,8 @@ Vector3DP 基于以下论文的方法。如果你在研究中使用了 Vector3DP
 
 仓库及组件许可信息见 [LICENSE](LICENSE) 和 [LICENSE_STATUS.md](LICENSE_STATUS.md)。第三方组件保留其随附的许可条款。
 
+Vector3DP 根据 GNU 通用公共许可证第 3 版（GPL-3.0）发布。我们欢迎工业合作与技术转移。如需商业许可，或希望将我们的多轴切片与工具路径规划技术集成到专有产品中，请联系 [Prof. Charlie C. L. Wang](mailto:charlie.wang@manchester.ac.uk)。
+
 ---
 
 <p align="center">

@@ -245,6 +245,8 @@ The original interface and FEA retain their original authorship. MAP backend and
 
 See [LICENSE](LICENSE) and [LICENSE_STATUS.md](LICENSE_STATUS.md) for repository and component licence information. Third-party components retain their accompanying terms.
 
+Vector3DP is released under the GNU General Public License v3.0 (GPL-3.0). We welcome opportunities for industrial collaboration and technology transfer. For commercial licensing or integration of our multi-axis slicing and toolpath planning technologies into proprietary products, please contact [Prof. Charlie C. L. Wang](mailto:charlie.wang@manchester.ac.uk).
+
 ---
 
 <p align="center">
